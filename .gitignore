@@ -15,6 +15,7 @@ frontend/build/
 dist/
 *.o
 *.out
+backend/migrate
 
 # IDE
 .idea/
