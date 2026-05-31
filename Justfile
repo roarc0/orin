@@ -5,10 +5,11 @@ default:
     @just --list
 
 # Start all services (db + backend + frontend)
+# Tip: install mprocs (brew install mprocs) for a better multi-process dev experience
 dev:
     docker compose up -d db
-    just backend &
-    just frontend
+    @echo "Start backend in one terminal: just backend"
+    @echo "Start frontend in another terminal: just frontend"
 
 # Run backend only
 backend:
