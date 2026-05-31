@@ -1,0 +1,74 @@
+package reviews
+
+import (
+	"context"
+	"database/sql"
+	"fmt"
+	"time"
+
+	dbsqlc "github.com/roarc/orin/backend/internal/db/sqlc"
+)
+
+type Service struct {
+	q *dbsqlc.Queries
+}
+
+func NewService(q *dbsqlc.Queries) *Service {
+	return &Service{q: q}
+}
+
+func (s *Service) GetDueCards(ctx context.Context, userID int64, deckPublicID string, limit int32) ([]dbsqlc.GetDueCardsRow, error) {
+	rows, err := s.q.GetDueCards(ctx, dbsqlc.GetDueCardsParams{
+		PublicID: deckPublicID,
+		UserID:   userID,
+		Limit:    limit,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("get due cards: %w", err)
+	}
+	return rows, nil
+}
+
+func (s *Service) SubmitReview(ctx context.Context, userID int64, cardPublicID string, rating Rating) (time.Time, error) {
+	card, err := s.q.GetCardByPublicID(ctx, cardPublicID)
+	if err != nil {
+		return time.Time{}, fmt.Errorf("get card: %w", err)
+	}
+	if card.UserID != userID {
+		return time.Time{}, fmt.Errorf("not authorized")
+	}
+
+	state := CardState{
+		EaseFactor:   card.EaseFactor,
+		IntervalDays: card.IntervalDays,
+		Repetitions:  int(card.Repetitions),
+		Lapses:       int(card.Lapses),
+	}
+	now := time.Now()
+	next := Schedule(state, rating, now)
+	dueAt := NextDueAt(next, now)
+
+	updated, err := s.q.UpdateCardSchedule(ctx, dbsqlc.UpdateCardScheduleParams{
+		PublicID:       cardPublicID,
+		DueAt:          dueAt,
+		IntervalDays:   next.IntervalDays,
+		EaseFactor:     next.EaseFactor,
+		Repetitions:    int32(next.Repetitions),
+		Lapses:         int32(next.Lapses),
+		LastReviewedAt: sql.NullTime{Time: now, Valid: true},
+	})
+	if err != nil {
+		return time.Time{}, fmt.Errorf("update card schedule: %w", err)
+	}
+
+	if _, err := s.q.CreateReviewLog(ctx, dbsqlc.CreateReviewLogParams{
+		CardID:       updated.ID,
+		Rating:       int32(rating),
+		IntervalDays: next.IntervalDays,
+		EaseFactor:   next.EaseFactor,
+	}); err != nil {
+		return time.Time{}, fmt.Errorf("create review log: %w", err)
+	}
+
+	return dueAt, nil
+}
