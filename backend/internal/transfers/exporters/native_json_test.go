@@ -1,0 +1,47 @@
+package exporters_test
+
+import (
+	"encoding/json"
+	"testing"
+	"time"
+
+	"github.com/roarc/orin/backend/internal/transfers/exporters"
+)
+
+func TestNativeJSONExport_Structure(t *testing.T) {
+	input := exporters.ExportInput{
+		UserEmail:   "a@b.com",
+		DisplayName: "Alice",
+		Decks: []exporters.DeckExport{
+			{
+				ID: "deck1", Name: "My Deck", Description: "",
+				Notes: []exporters.NoteExport{
+					{
+						ID: "note1", CardType: "basic",
+						Fields: map[string]string{"front": "Q", "back": "A"},
+						Cards: []exporters.CardExport{
+							{ID: "card1", Template: "front", DueAt: time.Now(), IntervalDays: 1, EaseFactor: 2.5},
+						},
+					},
+				},
+			},
+		},
+	}
+
+	data, err := exporters.ExportNativeJSON(input)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var out map[string]any
+	if err := json.Unmarshal(data, &out); err != nil {
+		t.Fatal(err)
+	}
+	if out["version"] != "1" {
+		t.Errorf("want version 1, got %v", out["version"])
+	}
+	decks, ok := out["decks"].([]any)
+	if !ok || len(decks) != 1 {
+		t.Fatal("expected 1 deck in output")
+	}
+}
