@@ -2,13 +2,12 @@ package main
 
 import (
 	"context"
-	"database/sql"
 	"fmt"
 	"log/slog"
 	"net/http"
 	"os"
 
-	_ "github.com/jackc/pgx/v5/stdlib"
+	"github.com/jackc/pgx/v5/stdlib"
 	"golang.org/x/net/http2"
 	"golang.org/x/net/http2/h2c"
 	"github.com/roarc/orin/backend/internal/api"
@@ -47,12 +46,8 @@ func main() {
 		os.Exit(1)
 	}
 
-	// Use stdlib-compatible *sql.DB for sqlc queries (satisfies database/sql DBTX interface)
-	sqlDB, err := sql.Open("pgx", cfg.DatabaseURL)
-	if err != nil {
-		slog.Error("sql.Open failed", "err", err)
-		os.Exit(1)
-	}
+	// Wrap the pool in a stdlib-compatible *sql.DB so sqlc queries satisfy database/sql DBTX interface.
+	sqlDB := stdlib.OpenDBFromPool(pool)
 	defer sqlDB.Close()
 
 	q := dbsqlc.New(sqlDB)

@@ -5,7 +5,6 @@ import (
 
 	"connectrpc.com/connect"
 	deckv1 "github.com/roarc/orin/api/go/deck/v1"
-	"github.com/roarc/orin/backend/internal/auth"
 	"github.com/roarc/orin/backend/internal/decks"
 	dbsqlc "github.com/roarc/orin/backend/internal/db/sqlc"
 	"github.com/roarc/orin/backend/internal/users"
@@ -17,14 +16,6 @@ type DeckHandler struct {
 	users *users.Service
 }
 
-func (h *DeckHandler) provisionUser(ctx context.Context, p auth.Principal) (*dbsqlc.User, error) {
-	u, err := h.users.ProvisionUser(ctx, p)
-	if err != nil {
-		return nil, connect.NewError(connect.CodeInternal, err)
-	}
-	return u, nil
-}
-
 func (h *DeckHandler) ListDecks(
 	ctx context.Context,
 	req *connect.Request[deckv1.ListDecksRequest],
@@ -33,9 +24,9 @@ func (h *DeckHandler) ListDecks(
 	if err != nil {
 		return nil, err
 	}
-	u, err := h.provisionUser(ctx, p)
+	u, err := h.users.ProvisionUser(ctx, p)
 	if err != nil {
-		return nil, err
+		return nil, connect.NewError(connect.CodeInternal, err)
 	}
 	rows, err := h.decks.ListDecks(ctx, u.ID)
 	if err != nil {
@@ -56,9 +47,9 @@ func (h *DeckHandler) CreateDeck(
 	if err != nil {
 		return nil, err
 	}
-	u, err := h.provisionUser(ctx, p)
+	u, err := h.users.ProvisionUser(ctx, p)
 	if err != nil {
-		return nil, err
+		return nil, connect.NewError(connect.CodeInternal, err)
 	}
 	d, err := h.decks.CreateDeck(ctx, u.ID, req.Msg.Name, req.Msg.Description)
 	if err != nil {
@@ -75,9 +66,9 @@ func (h *DeckHandler) GetDeck(
 	if err != nil {
 		return nil, err
 	}
-	u, err := h.provisionUser(ctx, p)
+	u, err := h.users.ProvisionUser(ctx, p)
 	if err != nil {
-		return nil, err
+		return nil, connect.NewError(connect.CodeInternal, err)
 	}
 	d, err := h.decks.GetDeck(ctx, u.ID, req.Msg.Id)
 	if err != nil {
@@ -94,9 +85,9 @@ func (h *DeckHandler) UpdateDeck(
 	if err != nil {
 		return nil, err
 	}
-	u, err := h.provisionUser(ctx, p)
+	u, err := h.users.ProvisionUser(ctx, p)
 	if err != nil {
-		return nil, err
+		return nil, connect.NewError(connect.CodeInternal, err)
 	}
 	d, err := h.decks.UpdateDeck(ctx, u.ID, req.Msg.Id, req.Msg.Name, req.Msg.Description)
 	if err != nil {
@@ -113,9 +104,9 @@ func (h *DeckHandler) DeleteDeck(
 	if err != nil {
 		return nil, err
 	}
-	u, err := h.provisionUser(ctx, p)
+	u, err := h.users.ProvisionUser(ctx, p)
 	if err != nil {
-		return nil, err
+		return nil, connect.NewError(connect.CodeInternal, err)
 	}
 	if err := h.decks.DeleteDeck(ctx, u.ID, req.Msg.Id); err != nil {
 		return nil, connect.NewError(connect.CodeInternal, err)

@@ -31,7 +31,8 @@ func (h *TransferHandler) CreateExport(
 	}
 	format := req.Msg.Format.String()
 	scope := req.Msg.Scope.String()
-	job, _, err := h.transfers.CreateExport(ctx, u.ID, format, scope, req.Msg.ScopeId)
+	job, artifactData, err := h.transfers.CreateExport(ctx, u.ID, format, scope, req.Msg.ScopeId)
+	_ = artifactData // artifact returned directly to caller in future; job tracks status
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInternal, err)
 	}

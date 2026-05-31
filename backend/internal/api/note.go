@@ -64,7 +64,7 @@ func (h *NoteHandler) CreateNote(
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInternal, err)
 	}
-	return connect.NewResponse(&notev1.CreateNoteResponse{Note: noteToProto(n, req.Msg.Fields)}), nil
+	return connect.NewResponse(&notev1.CreateNoteResponse{Note: noteToProto(n)}), nil
 }
 
 func (h *NoteHandler) GetNote(
@@ -90,7 +90,7 @@ func (h *NoteHandler) UpdateNote(
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInternal, err)
 	}
-	return connect.NewResponse(&notev1.UpdateNoteResponse{Note: noteToProto(n, req.Msg.Fields)}), nil
+	return connect.NewResponse(&notev1.UpdateNoteResponse{Note: noteToProto(n)}), nil
 }
 
 func (h *NoteHandler) DeleteNote(
@@ -111,7 +111,8 @@ func (h *NoteHandler) DeleteNote(
 	return connect.NewResponse(&notev1.DeleteNoteResponse{}), nil
 }
 
-func noteToProto(n *dbsqlc.Note, fields map[string]string) *notev1.Note {
+func noteToProto(n *dbsqlc.Note) *notev1.Note {
+	fields, _ := jsonToStringMap(n.Fields)
 	return &notev1.Note{
 		Id:        n.PublicID,
 		Fields:    fields,
