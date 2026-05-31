@@ -1,0 +1,35 @@
+syntax = "proto3";
+package review.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/roarc/orin/api/go/review/v1;reviewv1";
+
+message ReviewCard {
+  string id           = 1;
+  string note_id      = 2;
+  string deck_id      = 3;
+  string card_type    = 4;
+  string template     = 5;
+  map<string, string> fields = 6;
+  google.protobuf.Timestamp due_at = 7;
+}
+
+enum Rating {
+  RATING_UNSPECIFIED = 0;
+  RATING_AGAIN       = 1;
+  RATING_HARD        = 2;
+  RATING_GOOD        = 3;
+  RATING_EASY        = 4;
+}
+
+message GetDueCardsRequest  { string deck_id = 1; int32 limit = 2; }
+message GetDueCardsResponse { repeated ReviewCard cards = 1; }
+
+message SubmitReviewRequest  { string card_id = 1; Rating rating = 2; }
+message SubmitReviewResponse { google.protobuf.Timestamp next_due_at = 1; }
+
+service ReviewService {
+  rpc GetDueCards   (GetDueCardsRequest)   returns (GetDueCardsResponse);
+  rpc SubmitReview  (SubmitReviewRequest)  returns (SubmitReviewResponse);
+}

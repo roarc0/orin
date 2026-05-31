@@ -1,0 +1,57 @@
+syntax = "proto3";
+package transfer.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/roarc/orin/api/go/transfer/v1;transferv1";
+
+enum TransferFormat {
+  TRANSFER_FORMAT_UNSPECIFIED  = 0;
+  TRANSFER_FORMAT_NATIVE_JSON  = 1;
+  TRANSFER_FORMAT_ANKI_APKG    = 2;
+}
+
+enum TransferScope {
+  TRANSFER_SCOPE_UNSPECIFIED = 0;
+  TRANSFER_SCOPE_DECK        = 1;
+  TRANSFER_SCOPE_USER        = 2;
+}
+
+enum TransferStatus {
+  TRANSFER_STATUS_UNSPECIFIED = 0;
+  TRANSFER_STATUS_PENDING     = 1;
+  TRANSFER_STATUS_PROCESSING  = 2;
+  TRANSFER_STATUS_DONE        = 3;
+  TRANSFER_STATUS_FAILED      = 4;
+}
+
+message TransferJob {
+  string          id           = 1;
+  TransferFormat  format       = 2;
+  TransferScope   scope        = 3;
+  string          scope_id     = 4;
+  TransferStatus  status       = 5;
+  string          artifact_url = 6;
+  string          error        = 7;
+  google.protobuf.Timestamp created_at = 8;
+  google.protobuf.Timestamp updated_at = 9;
+}
+
+message CreateExportRequest  { TransferFormat format = 1; TransferScope scope = 2; string scope_id = 3; }
+message CreateExportResponse { TransferJob job = 1; }
+
+message GetExportRequest  { string id = 1; }
+message GetExportResponse { TransferJob job = 1; }
+
+message CreateImportRequest  { TransferFormat format = 1; TransferScope scope = 2; bytes data = 3; }
+message CreateImportResponse { TransferJob job = 1; }
+
+message GetImportRequest  { string id = 1; }
+message GetImportResponse { TransferJob job = 1; }
+
+service TransferService {
+  rpc CreateExport (CreateExportRequest) returns (CreateExportResponse);
+  rpc GetExport    (GetExportRequest)    returns (GetExportResponse);
+  rpc CreateImport (CreateImportRequest) returns (CreateImportResponse);
+  rpc GetImport    (GetImportRequest)    returns (GetImportResponse);
+}

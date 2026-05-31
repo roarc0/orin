@@ -1,0 +1,38 @@
+syntax = "proto3";
+package note.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/roarc/orin/api/go/note/v1;notev1";
+
+message Note {
+  string id           = 1;
+  string deck_id      = 2;
+  string card_type_id = 3;
+  map<string, string> fields = 4;
+  google.protobuf.Timestamp created_at = 5;
+  google.protobuf.Timestamp updated_at = 6;
+}
+
+message ListNotesRequest  { string deck_id = 1; }
+message ListNotesResponse { repeated Note notes = 1; }
+
+message CreateNoteRequest  { string deck_id = 1; string card_type_id = 2; map<string, string> fields = 3; }
+message CreateNoteResponse { Note note = 1; }
+
+message GetNoteRequest  { string id = 1; }
+message GetNoteResponse { Note note = 1; }
+
+message UpdateNoteRequest  { string id = 1; map<string, string> fields = 2; }
+message UpdateNoteResponse { Note note = 1; }
+
+message DeleteNoteRequest  { string id = 1; }
+message DeleteNoteResponse {}
+
+service NoteService {
+  rpc ListNotes  (ListNotesRequest)  returns (ListNotesResponse);
+  rpc CreateNote (CreateNoteRequest) returns (CreateNoteResponse);
+  rpc GetNote    (GetNoteRequest)    returns (GetNoteResponse);
+  rpc UpdateNote (UpdateNoteRequest) returns (UpdateNoteResponse);
+  rpc DeleteNote (DeleteNoteRequest) returns (DeleteNoteResponse);
+}

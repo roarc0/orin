@@ -1,0 +1,22 @@
+syntax = "proto3";
+package user.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/roarc/orin/api/go/user/v1;userv1";
+
+message User {
+  string id           = 1;
+  string email        = 2;
+  string display_name = 3;
+  google.protobuf.Timestamp created_at = 4;
+}
+
+message GetCurrentUserRequest {}
+message GetCurrentUserResponse {
+  User user = 1;
+}
+
+service UserService {
+  rpc GetCurrentUser(GetCurrentUserRequest) returns (GetCurrentUserResponse);
+}
