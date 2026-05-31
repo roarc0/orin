@@ -65,6 +65,15 @@ func (s *Service) CreateNote(ctx context.Context, userID int64, deckPublicID, ca
 }
 
 func (s *Service) UpdateNote(ctx context.Context, userID int64, publicID string, fields map[string]string) (*dbsqlc.Note, error) {
+	// Verify ownership first
+	_, err := s.q.GetNoteByPublicID(ctx, dbsqlc.GetNoteByPublicIDParams{
+		PublicID: publicID,
+		UserID:   userID,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("get note: %w", err)
+	}
+
 	fieldsJSON, err := json.Marshal(fields)
 	if err != nil {
 		return nil, fmt.Errorf("marshal fields: %w", err)
