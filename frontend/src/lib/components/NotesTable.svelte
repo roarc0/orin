@@ -1,0 +1,50 @@
+<script lang="ts">
+  import { Pencil, Trash2 } from '@lucide/svelte';
+  import type { Note } from '$api/note/v1/note_pb.js';
+
+  let {
+    notes,
+    onedit,
+    ondelete,
+  }: {
+    notes: Note[];
+    onedit: (note: Note) => void;
+    ondelete: (note: Note) => void;
+  } = $props();
+</script>
+
+<div class="surface overflow-hidden">
+  <div class="overflow-x-auto">
+    <table class="table">
+      <thead>
+        <tr>
+          <th class="w-[45%]">Front</th>
+          <th>Back</th>
+          <th class="w-24 text-right">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {#each notes as note}
+          <tr>
+            <td class="align-top">
+              <div class="max-w-xl whitespace-pre-wrap font-medium">{note.fields['front'] ?? '-'}</div>
+            </td>
+            <td class="align-top">
+              <div class="max-w-xl whitespace-pre-wrap text-base-content/70">{note.fields['back'] ?? '-'}</div>
+            </td>
+            <td>
+              <div class="flex justify-end gap-1">
+                <button class="btn btn-ghost btn-sm btn-square" type="button" aria-label="Edit card" onclick={() => onedit(note)}>
+                  <Pencil size={16} />
+                </button>
+                <button class="btn btn-ghost btn-sm btn-square text-error" type="button" aria-label="Delete card" onclick={() => ondelete(note)}>
+                  <Trash2 size={16} />
+                </button>
+              </div>
+            </td>
+          </tr>
+        {/each}
+      </tbody>
+    </table>
+  </div>
+</div>

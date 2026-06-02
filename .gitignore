@@ -24,3 +24,6 @@ backend/migrate
 
 # OS
 .DS_Store
+
+# LLM
+*.png

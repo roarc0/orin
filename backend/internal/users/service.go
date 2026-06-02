@@ -6,9 +6,11 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/rs/xid"
 	"github.com/roarc/orin/backend/internal/auth"
 	dbsqlc "github.com/roarc/orin/backend/internal/db/sqlc"
+	"github.com/rs/xid"
+	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/codes"
 )
 
 type Service struct {
@@ -20,11 +22,16 @@ func NewService(q *dbsqlc.Queries) *Service {
 }
 
 func (s *Service) ProvisionUser(ctx context.Context, p auth.Principal) (*dbsqlc.User, error) {
+	ctx, span := otel.Tracer("orin.users").Start(ctx, "ProvisionUser")
+	defer span.End()
+
 	existing, err := s.q.GetUserBySubject(ctx, p.Subject)
 	if err == nil {
 		return &existing, nil
 	}
 	if !errors.Is(err, sql.ErrNoRows) {
+		span.RecordError(err)
+		span.SetStatus(codes.Error, err.Error())
 		return nil, fmt.Errorf("lookup user: %w", err)
 	}
 	u, err := s.q.CreateUser(ctx, dbsqlc.CreateUserParams{
@@ -34,14 +41,21 @@ func (s *Service) ProvisionUser(ctx context.Context, p auth.Principal) (*dbsqlc.
 		DisplayName:     p.DisplayName,
 	})
 	if err != nil {
+		span.RecordError(err)
+		span.SetStatus(codes.Error, err.Error())
 		return nil, fmt.Errorf("create user: %w", err)
 	}
 	return &u, nil
 }
 
 func (s *Service) GetByPublicID(ctx context.Context, publicID string) (*dbsqlc.User, error) {
+	ctx, span := otel.Tracer("orin.users").Start(ctx, "GetByPublicID")
+	defer span.End()
+
 	u, err := s.q.GetUserByPublicID(ctx, publicID)
 	if err != nil {
+		span.RecordError(err)
+		span.SetStatus(codes.Error, err.Error())
 		return nil, fmt.Errorf("get user: %w", err)
 	}
 	return &u, nil

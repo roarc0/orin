@@ -1,5 +1,6 @@
 import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig } from 'vite';
+import tailwindcss from '@tailwindcss/vite';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { createRequire } from 'module';
@@ -33,7 +34,11 @@ function resolveOutsideModules(): import('vite').Plugin {
 }
 
 export default defineConfig({
-  plugins: [resolveOutsideModules(), sveltekit()],
+  plugins: [tailwindcss(), resolveOutsideModules(), sveltekit()],
+  define: {
+    __BUNDLED_DEV__: 'false',
+    __SERVER_FORWARD_CONSOLE__: 'false',
+  },
   resolve: {
     alias: {
       '$api': path.resolve(__dirname, '../api/ts'),
@@ -41,6 +46,7 @@ export default defineConfig({
   },
   optimizeDeps: {
     include: ['@bufbuild/protobuf', '@connectrpc/connect', '@connectrpc/connect-web'],
+    exclude: ['@lucide/svelte'],
   },
   ssr: {
     noExternal: true,

@@ -78,14 +78,17 @@ func loggingInterceptor() connect.UnaryInterceptorFunc {
 		return func(ctx context.Context, req connect.AnyRequest) (connect.AnyResponse, error) {
 			start := time.Now()
 			resp, err := next(ctx, req)
-			code := connect.CodeOf(err)
 			dur := time.Since(start).Milliseconds()
+			
+			codeStr := "ok"
 			ev := log.Info()
 			if err != nil {
+				codeStr = connect.CodeOf(err).String()
 				ev = log.Error().Err(err)
 			}
+			
 			ev.Str("proc", req.Spec().Procedure).
-				Str("code", code.String()).
+				Str("code", codeStr).
 				Int64("ms", dur).
 				Msg("rpc")
 			return resp, err
