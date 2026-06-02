@@ -58,3 +58,11 @@ sqlc:
 # Tidy Go modules
 tidy:
     cd backend && go mod tidy
+
+# Update backend Go dependencies to latest
+update-backend:
+    cd backend && go get -u ./... && go mod tidy
+
+# Update frontend npm dependencies to latest
+update-frontend:
+    cd frontend && npm update && npm install

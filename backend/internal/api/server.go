@@ -8,6 +8,8 @@ import (
 	"time"
 
 	"connectrpc.com/connect"
+	"connectrpc.com/otelconnect"
+	"github.com/prometheus/client_golang/prometheus/promhttp"
 	"github.com/rs/zerolog/log"
 	deckv1connect "github.com/roarc/orin/api/go/deck/v1/deckv1connect"
 	notev1connect "github.com/roarc/orin/api/go/note/v1/notev1connect"
@@ -31,12 +33,14 @@ func NewMux(
 	staticFiles fs.FS,
 ) http.Handler {
 	mux := http.NewServeMux()
-	interceptors := connect.WithInterceptors(loggingInterceptor())
+	otelInterceptor, _ := otelconnect.NewInterceptor()
+	interceptors := connect.WithInterceptors(otelInterceptor, loggingInterceptor())
 
 	mux.HandleFunc("/healthz", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		w.Write([]byte(`{"status":"ok"}`)) //nolint:errcheck
 	})
+	mux.Handle("/metrics", promhttp.Handler())
 
 	mux.Handle(userv1connect.NewUserServiceHandler(&UserHandler{users: userSvc}, interceptors))
 	mux.Handle(deckv1connect.NewDeckServiceHandler(&DeckHandler{decks: deckSvc, users: userSvc}, interceptors))

@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"net/http"
 	"os"
+	"os/signal"
+	"syscall"
 	"time"
 
 	"github.com/jackc/pgx/v5/stdlib"
@@ -21,6 +23,7 @@ import (
 	"github.com/roarc/orin/backend/internal/frontend"
 	"github.com/roarc/orin/backend/internal/notes"
 	"github.com/roarc/orin/backend/internal/reviews"
+	"github.com/roarc/orin/backend/internal/telemetry"
 	"github.com/roarc/orin/backend/internal/transfers"
 	"github.com/roarc/orin/backend/internal/users"
 )
@@ -39,7 +42,19 @@ func main() {
 	}
 	zerolog.SetGlobalLevel(zerolog.InfoLevel)
 
-	ctx := context.Background()
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+
+	shutdownTel, err := telemetry.Setup(ctx, "orin")
+	if err != nil {
+		log.Fatal().Err(err).Msg("telemetry setup failed")
+	}
+	defer func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		shutdownTel(ctx)
+	}()
+
 	pool, err := db.Connect(ctx, cfg.DatabaseURL)
 	if err != nil {
 		log.Fatal().Err(err).Msg("db connect failed")
@@ -72,7 +87,23 @@ func main() {
 
 	addr := ":" + cfg.Port
 	log.Info().Str("addr", addr).Str("auth_mode", cfg.AuthMode).Msg("server starting")
-	if err := http.ListenAndServe(addr, h2c.NewHandler(handler, &http2.Server{})); err != nil {
+
+	srv := &http.Server{
+		Addr:    addr,
+		Handler: h2c.NewHandler(handler, &http2.Server{}),
+	}
+
+	go func() {
+		<-ctx.Done()
+		shutCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		if err := srv.Shutdown(shutCtx); err != nil {
+			log.Error().Err(err).Msg("graceful shutdown failed")
+		}
+	}()
+
+	if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 		log.Fatal().Err(err).Msg("server error")
 	}
+	log.Info().Msg("server stopped")
 }
