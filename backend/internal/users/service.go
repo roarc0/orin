@@ -2,10 +2,10 @@ package users
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
 
-	"github.com/jackc/pgx/v5"
 	"github.com/rs/xid"
 	"github.com/roarc/orin/backend/internal/auth"
 	dbsqlc "github.com/roarc/orin/backend/internal/db/sqlc"
@@ -24,7 +24,7 @@ func (s *Service) ProvisionUser(ctx context.Context, p auth.Principal) (*dbsqlc.
 	if err == nil {
 		return &existing, nil
 	}
-	if !errors.Is(err, pgx.ErrNoRows) {
+	if !errors.Is(err, sql.ErrNoRows) {
 		return nil, fmt.Errorf("lookup user: %w", err)
 	}
 	u, err := s.q.CreateUser(ctx, dbsqlc.CreateUserParams{

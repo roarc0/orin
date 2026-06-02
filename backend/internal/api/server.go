@@ -5,8 +5,10 @@ import (
 	"fmt"
 	"io/fs"
 	"net/http"
+	"time"
 
 	"connectrpc.com/connect"
+	"github.com/rs/zerolog/log"
 	deckv1connect "github.com/roarc/orin/api/go/deck/v1/deckv1connect"
 	notev1connect "github.com/roarc/orin/api/go/note/v1/notev1connect"
 	reviewv1connect "github.com/roarc/orin/api/go/review/v1/reviewv1connect"
@@ -29,23 +31,60 @@ func NewMux(
 	staticFiles fs.FS,
 ) http.Handler {
 	mux := http.NewServeMux()
+	interceptors := connect.WithInterceptors(loggingInterceptor())
 
 	mux.HandleFunc("/healthz", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		w.Write([]byte(`{"status":"ok"}`)) //nolint:errcheck
 	})
 
-	mux.Handle(userv1connect.NewUserServiceHandler(&UserHandler{users: userSvc}))
-	mux.Handle(deckv1connect.NewDeckServiceHandler(&DeckHandler{decks: deckSvc, users: userSvc}))
-	mux.Handle(notev1connect.NewNoteServiceHandler(&NoteHandler{notes: noteSvc, users: userSvc}))
-	mux.Handle(reviewv1connect.NewReviewServiceHandler(&ReviewHandler{reviews: reviewSvc, users: userSvc}))
-	mux.Handle(transferv1connect.NewTransferServiceHandler(&TransferHandler{transfers: transferSvc, users: userSvc}))
+	mux.Handle(userv1connect.NewUserServiceHandler(&UserHandler{users: userSvc}, interceptors))
+	mux.Handle(deckv1connect.NewDeckServiceHandler(&DeckHandler{decks: deckSvc, users: userSvc}, interceptors))
+	mux.Handle(notev1connect.NewNoteServiceHandler(&NoteHandler{notes: noteSvc, users: userSvc}, interceptors))
+	mux.Handle(reviewv1connect.NewReviewServiceHandler(&ReviewHandler{reviews: reviewSvc, users: userSvc}, interceptors))
+	mux.Handle(transferv1connect.NewTransferServiceHandler(&TransferHandler{transfers: transferSvc, users: userSvc}, interceptors))
 
 	if staticFiles != nil {
 		mux.Handle("/", http.FileServer(http.FS(staticFiles)))
 	}
 
-	return mux
+	return corsMiddleware(mux)
+}
+
+func corsMiddleware(h http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		origin := r.Header.Get("Origin")
+		if origin != "" {
+			w.Header().Set("Access-Control-Allow-Origin", origin)
+			w.Header().Set("Access-Control-Allow-Credentials", "true")
+			w.Header().Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+			w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Connect-Protocol-Version, Connect-Timeout-Ms, X-User-Subject, X-User-Email, X-User-Display-Name")
+			w.Header().Set("Access-Control-Expose-Headers", "Connect-Content-Encoding, Grpc-Status, Grpc-Message")
+		}
+		if r.Method == http.MethodOptions {
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+		h.ServeHTTP(w, r)
+	})
+}
+
+func loggingInterceptor() connect.UnaryInterceptorFunc {
+	return func(next connect.UnaryFunc) connect.UnaryFunc {
+		return func(ctx context.Context, req connect.AnyRequest) (connect.AnyResponse, error) {
+			start := time.Now()
+			resp, err := next(ctx, req)
+			dur := time.Since(start)
+			ev := log.Info()
+			if err != nil {
+				ev = log.Error().Err(err)
+			}
+			ev.Str("procedure", req.Spec().Procedure).
+				Dur("ms", dur).
+				Msg("rpc")
+			return resp, err
+		}
+	}
 }
 
 func requirePrincipal(ctx context.Context) (auth.Principal, error) {

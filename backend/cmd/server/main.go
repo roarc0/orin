@@ -3,11 +3,13 @@ package main
 import (
 	"context"
 	"fmt"
-	"log/slog"
 	"net/http"
 	"os"
+	"time"
 
 	"github.com/jackc/pgx/v5/stdlib"
+	"github.com/rs/zerolog"
+	"github.com/rs/zerolog/log"
 	"golang.org/x/net/http2"
 	"golang.org/x/net/http2/h2c"
 	"github.com/roarc/orin/backend/internal/api"
@@ -30,24 +32,24 @@ func main() {
 		os.Exit(1)
 	}
 
-	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stdout, nil)))
+	if cfg.AuthMode == "dev" {
+		log.Logger = log.Output(zerolog.ConsoleWriter{Out: os.Stdout, TimeFormat: time.RFC3339})
+	} else {
+		zerolog.TimeFieldFormat = zerolog.TimeFormatUnix
+	}
+	zerolog.SetGlobalLevel(zerolog.InfoLevel)
 
 	ctx := context.Background()
-	// Connect via pgxpool for health check / ping
 	pool, err := db.Connect(ctx, cfg.DatabaseURL)
 	if err != nil {
-		slog.Error("db connect failed", "err", err)
-		os.Exit(1)
+		log.Fatal().Err(err).Msg("db connect failed")
 	}
 	defer pool.Close()
 
-	migrationsDir := "migrations"
-	if err := db.Migrate(cfg.DatabaseURL, migrationsDir); err != nil {
-		slog.Error("migration failed", "err", err)
-		os.Exit(1)
+	if err := db.Migrate(cfg.DatabaseURL, "migrations"); err != nil {
+		log.Fatal().Err(err).Msg("migration failed")
 	}
 
-	// Wrap the pool in a stdlib-compatible *sql.DB so sqlc queries satisfy database/sql DBTX interface.
 	sqlDB := stdlib.OpenDBFromPool(pool)
 	defer sqlDB.Close()
 
@@ -58,8 +60,6 @@ func main() {
 	reviewSvc := reviews.NewService(q)
 	transferSvc := transfers.NewService(q)
 
-	// frontend.FS() returns the embedded static assets from internal/frontend/build/.
-	// In the Docker build the directory is replaced with the compiled SvelteKit output.
 	staticFS := frontend.FS()
 
 	mux := api.NewMux(userSvc, deckSvc, noteSvc, reviewSvc, transferSvc, staticFS)
@@ -71,9 +71,8 @@ func main() {
 	})(mux)
 
 	addr := ":" + cfg.Port
-	slog.Info("server starting", "addr", addr, "auth_mode", cfg.AuthMode)
+	log.Info().Str("addr", addr).Str("auth_mode", cfg.AuthMode).Msg("server starting")
 	if err := http.ListenAndServe(addr, h2c.NewHandler(handler, &http2.Server{})); err != nil {
-		slog.Error("server error", "err", err)
-		os.Exit(1)
+		log.Fatal().Err(err).Msg("server error")
 	}
 }
