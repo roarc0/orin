@@ -21,7 +21,10 @@ COPY --from=frontend-builder /app/frontend/build ./internal/frontend/build/
 RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w" -o /bin/orin ./cmd/server
 
 # Stage 3: Runtime
-FROM gcr.io/distroless/static-debian12:nonroot
+FROM scratch
+COPY --from=backend-builder /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/
+COPY --from=backend-builder /etc/passwd /etc/passwd
 COPY --from=backend-builder /bin/orin /orin
+USER nobody
 EXPOSE 8080
 ENTRYPOINT ["/orin"]
