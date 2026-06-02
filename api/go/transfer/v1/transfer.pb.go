@@ -346,6 +346,8 @@ func (x *CreateExportRequest) GetScopeId() string {
 type CreateExportResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Job           *TransferJob           `protobuf:"bytes,1,opt,name=job,proto3" json:"job,omitempty"`
+	Data          []byte                 `protobuf:"bytes,2,opt,name=data,proto3" json:"data,omitempty"`
+	FileName      string                 `protobuf:"bytes,3,opt,name=file_name,json=fileName,proto3" json:"file_name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -385,6 +387,20 @@ func (x *CreateExportResponse) GetJob() *TransferJob {
 		return x.Job
 	}
 	return nil
+}
+
+func (x *CreateExportResponse) GetData() []byte {
+	if x != nil {
+		return x.Data
+	}
+	return nil
+}
+
+func (x *CreateExportResponse) GetFileName() string {
+	if x != nil {
+		return x.FileName
+	}
+	return ""
 }
 
 type GetExportRequest struct {
@@ -538,6 +554,9 @@ func (x *CreateImportRequest) GetData() []byte {
 type CreateImportResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Job           *TransferJob           `protobuf:"bytes,1,opt,name=job,proto3" json:"job,omitempty"`
+	Decks         int32                  `protobuf:"varint,2,opt,name=decks,proto3" json:"decks,omitempty"`
+	Notes         int32                  `protobuf:"varint,3,opt,name=notes,proto3" json:"notes,omitempty"`
+	Cards         int32                  `protobuf:"varint,4,opt,name=cards,proto3" json:"cards,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -577,6 +596,27 @@ func (x *CreateImportResponse) GetJob() *TransferJob {
 		return x.Job
 	}
 	return nil
+}
+
+func (x *CreateImportResponse) GetDecks() int32 {
+	if x != nil {
+		return x.Decks
+	}
+	return 0
+}
+
+func (x *CreateImportResponse) GetNotes() int32 {
+	if x != nil {
+		return x.Notes
+	}
+	return 0
+}
+
+func (x *CreateImportResponse) GetCards() int32 {
+	if x != nil {
+		return x.Cards
+	}
+	return 0
 }
 
 type GetImportRequest struct {
@@ -687,9 +727,11 @@ const file_transfer_v1_transfer_proto_rawDesc = "" +
 	"\x13CreateExportRequest\x123\n" +
 	"\x06format\x18\x01 \x01(\x0e2\x1b.transfer.v1.TransferFormatR\x06format\x120\n" +
 	"\x05scope\x18\x02 \x01(\x0e2\x1a.transfer.v1.TransferScopeR\x05scope\x12\x19\n" +
-	"\bscope_id\x18\x03 \x01(\tR\ascopeId\"B\n" +
+	"\bscope_id\x18\x03 \x01(\tR\ascopeId\"s\n" +
 	"\x14CreateExportResponse\x12*\n" +
-	"\x03job\x18\x01 \x01(\v2\x18.transfer.v1.TransferJobR\x03job\"\"\n" +
+	"\x03job\x18\x01 \x01(\v2\x18.transfer.v1.TransferJobR\x03job\x12\x12\n" +
+	"\x04data\x18\x02 \x01(\fR\x04data\x12\x1b\n" +
+	"\tfile_name\x18\x03 \x01(\tR\bfileName\"\"\n" +
 	"\x10GetExportRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\"?\n" +
 	"\x11GetExportResponse\x12*\n" +
@@ -697,9 +739,12 @@ const file_transfer_v1_transfer_proto_rawDesc = "" +
 	"\x13CreateImportRequest\x123\n" +
 	"\x06format\x18\x01 \x01(\x0e2\x1b.transfer.v1.TransferFormatR\x06format\x120\n" +
 	"\x05scope\x18\x02 \x01(\x0e2\x1a.transfer.v1.TransferScopeR\x05scope\x12\x12\n" +
-	"\x04data\x18\x03 \x01(\fR\x04data\"B\n" +
+	"\x04data\x18\x03 \x01(\fR\x04data\"\x84\x01\n" +
 	"\x14CreateImportResponse\x12*\n" +
-	"\x03job\x18\x01 \x01(\v2\x18.transfer.v1.TransferJobR\x03job\"\"\n" +
+	"\x03job\x18\x01 \x01(\v2\x18.transfer.v1.TransferJobR\x03job\x12\x14\n" +
+	"\x05decks\x18\x02 \x01(\x05R\x05decks\x12\x14\n" +
+	"\x05notes\x18\x03 \x01(\x05R\x05notes\x12\x14\n" +
+	"\x05cards\x18\x04 \x01(\x05R\x05cards\"\"\n" +
 	"\x10GetImportRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\"?\n" +
 	"\x11GetImportResponse\x12*\n" +

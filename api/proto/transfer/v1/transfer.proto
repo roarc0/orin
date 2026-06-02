@@ -38,13 +38,22 @@ message TransferJob {
 }
 
 message CreateExportRequest  { TransferFormat format = 1; TransferScope scope = 2; string scope_id = 3; }
-message CreateExportResponse { TransferJob job = 1; }
+message CreateExportResponse {
+  TransferJob job       = 1;
+  bytes       data      = 2;
+  string      file_name = 3;
+}
 
 message GetExportRequest  { string id = 1; }
 message GetExportResponse { TransferJob job = 1; }
 
 message CreateImportRequest  { TransferFormat format = 1; TransferScope scope = 2; bytes data = 3; }
-message CreateImportResponse { TransferJob job = 1; }
+message CreateImportResponse {
+  TransferJob job      = 1;
+  int32       decks    = 2;
+  int32       notes    = 3;
+  int32       cards    = 4;
+}
 
 message GetImportRequest  { string id = 1; }
 message GetImportResponse { TransferJob job = 1; }

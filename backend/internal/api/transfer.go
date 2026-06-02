@@ -2,7 +2,6 @@ package api
 
 import (
 	"context"
-	"fmt"
 
 	"connectrpc.com/connect"
 	transferv1 "github.com/roarc/orin/api/go/transfer/v1"
@@ -31,12 +30,15 @@ func (h *TransferHandler) CreateExport(
 	}
 	format := req.Msg.Format.String()
 	scope := req.Msg.Scope.String()
-	job, artifactData, err := h.transfers.CreateExport(ctx, u.ID, format, scope, req.Msg.ScopeId)
-	_ = artifactData // artifact returned directly to caller in future; job tracks status
+	result, err := h.transfers.CreateExport(ctx, u.ID, format, scope, req.Msg.ScopeId)
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInternal, err)
 	}
-	return connect.NewResponse(&transferv1.CreateExportResponse{Job: jobToProto(job)}), nil
+	return connect.NewResponse(&transferv1.CreateExportResponse{
+		Job:      jobToProto(result.Job),
+		Data:     result.Data,
+		FileName: result.FileName,
+	}), nil
 }
 
 func (h *TransferHandler) GetExport(
@@ -62,23 +64,92 @@ func (h *TransferHandler) CreateImport(
 	ctx context.Context,
 	req *connect.Request[transferv1.CreateImportRequest],
 ) (*connect.Response[transferv1.CreateImportResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, fmt.Errorf("import not implemented"))
+	p, err := requirePrincipal(ctx)
+	if err != nil {
+		return nil, err
+	}
+	u, err := h.users.ProvisionUser(ctx, p)
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, err)
+	}
+	result, err := h.transfers.CreateImport(ctx, u.ID, req.Msg.Format.String(), req.Msg.Scope.String(), req.Msg.Data)
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, err)
+	}
+	return connect.NewResponse(&transferv1.CreateImportResponse{
+		Job:   jobToProto(result.Job),
+		Decks: result.Decks,
+		Notes: result.Notes,
+		Cards: result.Cards,
+	}), nil
 }
 
 func (h *TransferHandler) GetImport(
 	ctx context.Context,
 	req *connect.Request[transferv1.GetImportRequest],
 ) (*connect.Response[transferv1.GetImportResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, fmt.Errorf("import not implemented"))
+	p, err := requirePrincipal(ctx)
+	if err != nil {
+		return nil, err
+	}
+	u, err := h.users.ProvisionUser(ctx, p)
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, err)
+	}
+	job, err := h.transfers.GetImport(ctx, u.ID, req.Msg.Id)
+	if err != nil {
+		return nil, connect.NewError(connect.CodeNotFound, err)
+	}
+	return connect.NewResponse(&transferv1.GetImportResponse{Job: jobToProto(job)}), nil
 }
 
 func jobToProto(j *dbsqlc.TransferJob) *transferv1.TransferJob {
 	return &transferv1.TransferJob{
 		Id:          j.PublicID,
+		Format:      transferFormatToProto(j.Format),
+		Scope:       transferScopeToProto(j.Scope),
+		Status:      transferStatusToProto(j.Status),
 		ScopeId:     j.ScopeID.String,
 		Error:       j.Error.String,
 		ArtifactUrl: j.ArtifactUrl.String,
 		CreatedAt:   timestamppb.New(j.CreatedAt),
 		UpdatedAt:   timestamppb.New(j.UpdatedAt),
+	}
+}
+
+func transferFormatToProto(format string) transferv1.TransferFormat {
+	switch format {
+	case "TRANSFER_FORMAT_NATIVE_JSON":
+		return transferv1.TransferFormat_TRANSFER_FORMAT_NATIVE_JSON
+	case "TRANSFER_FORMAT_ANKI_APKG":
+		return transferv1.TransferFormat_TRANSFER_FORMAT_ANKI_APKG
+	default:
+		return transferv1.TransferFormat_TRANSFER_FORMAT_UNSPECIFIED
+	}
+}
+
+func transferScopeToProto(scope string) transferv1.TransferScope {
+	switch scope {
+	case "TRANSFER_SCOPE_DECK":
+		return transferv1.TransferScope_TRANSFER_SCOPE_DECK
+	case "TRANSFER_SCOPE_USER":
+		return transferv1.TransferScope_TRANSFER_SCOPE_USER
+	default:
+		return transferv1.TransferScope_TRANSFER_SCOPE_UNSPECIFIED
+	}
+}
+
+func transferStatusToProto(status string) transferv1.TransferStatus {
+	switch status {
+	case "pending":
+		return transferv1.TransferStatus_TRANSFER_STATUS_PENDING
+	case "processing":
+		return transferv1.TransferStatus_TRANSFER_STATUS_PROCESSING
+	case "done":
+		return transferv1.TransferStatus_TRANSFER_STATUS_DONE
+	case "failed":
+		return transferv1.TransferStatus_TRANSFER_STATUS_FAILED
+	default:
+		return transferv1.TransferStatus_TRANSFER_STATUS_UNSPECIFIED
 	}
 }

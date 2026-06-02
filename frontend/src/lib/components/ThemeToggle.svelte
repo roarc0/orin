@@ -5,7 +5,7 @@
   const storageKey = 'orin-theme';
   const themes = {
     system: { label: 'System', light: 'orinlight', dark: 'orindark' },
-    cloud: { label: 'Cloud', light: 'orinlight', dark: 'orinlight' },
+    light: { label: 'Light', light: 'orinlight', dark: 'orinlight' },
     mint: { label: 'Mint', light: 'orinmint', dark: 'orinmint' },
     dark: { label: 'Dark', light: 'orindark', dark: 'orindark' },
   };

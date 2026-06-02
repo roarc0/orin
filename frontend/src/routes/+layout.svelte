@@ -1,6 +1,6 @@
 <script lang="ts">
   import '../app.css';
-  import { BookOpen, Dumbbell, Layers3 } from '@lucide/svelte';
+  import { BookOpen, Dumbbell, Layers3, Repeat2 } from '@lucide/svelte';
   import ThemeToggle from '$lib/components/ThemeToggle.svelte';
 
   let { children } = $props();
@@ -28,6 +28,10 @@
           <Dumbbell size={16} />
           Review
         </a>
+        <a class="btn btn-ghost btn-sm" href="/transfer">
+          <Repeat2 size={16} />
+          Import/Export
+        </a>
       </nav>
 
       <div class="flex items-center gap-2">
@@ -41,7 +45,7 @@
   </main>
 
   <nav class="border-t border-base-300 bg-base-100 px-4 py-3 md:hidden" aria-label="Mobile primary">
-    <div class="mx-auto grid max-w-md grid-cols-2 gap-2">
+    <div class="mx-auto grid max-w-md grid-cols-3 gap-2">
       <a class="btn btn-ghost btn-sm" href="/decks">
         <Layers3 size={18} />
         Decks
@@ -49,6 +53,10 @@
       <a class="btn btn-ghost btn-sm" href="/review">
         <Dumbbell size={18} />
         Review
+      </a>
+      <a class="btn btn-ghost btn-sm" href="/transfer">
+        <Repeat2 size={18} />
+        Transfer
       </a>
     </div>
   </nav>
