@@ -16,6 +16,7 @@ import (
 	"github.com/roarc/orin/backend/internal/db"
 	dbsqlc "github.com/roarc/orin/backend/internal/db/sqlc"
 	"github.com/roarc/orin/backend/internal/decks"
+	"github.com/roarc/orin/backend/internal/frontend"
 	"github.com/roarc/orin/backend/internal/notes"
 	"github.com/roarc/orin/backend/internal/reviews"
 	"github.com/roarc/orin/backend/internal/transfers"
@@ -57,7 +58,11 @@ func main() {
 	reviewSvc := reviews.NewService(q)
 	transferSvc := transfers.NewService(q)
 
-	mux := api.NewMux(userSvc, deckSvc, noteSvc, reviewSvc, transferSvc)
+	// frontend.FS() returns the embedded static assets from internal/frontend/build/.
+	// In the Docker build the directory is replaced with the compiled SvelteKit output.
+	staticFS := frontend.FS()
+
+	mux := api.NewMux(userSvc, deckSvc, noteSvc, reviewSvc, transferSvc, staticFS)
 	handler := auth.Middleware(auth.Config{
 		Mode:       cfg.AuthMode,
 		DevSubject: cfg.DevAuthSubject,

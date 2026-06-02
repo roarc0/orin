@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"fmt"
+	"io/fs"
 	"net/http"
 
 	"connectrpc.com/connect"
@@ -25,13 +26,25 @@ func NewMux(
 	noteSvc *notes.Service,
 	reviewSvc *reviews.Service,
 	transferSvc *transfers.Service,
+	staticFiles fs.FS,
 ) http.Handler {
 	mux := http.NewServeMux()
+
+	mux.HandleFunc("/healthz", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		w.Write([]byte(`{"status":"ok"}`)) //nolint:errcheck
+	})
+
 	mux.Handle(userv1connect.NewUserServiceHandler(&UserHandler{users: userSvc}))
 	mux.Handle(deckv1connect.NewDeckServiceHandler(&DeckHandler{decks: deckSvc, users: userSvc}))
 	mux.Handle(notev1connect.NewNoteServiceHandler(&NoteHandler{notes: noteSvc, users: userSvc}))
 	mux.Handle(reviewv1connect.NewReviewServiceHandler(&ReviewHandler{reviews: reviewSvc, users: userSvc}))
 	mux.Handle(transferv1connect.NewTransferServiceHandler(&TransferHandler{transfers: transferSvc, users: userSvc}))
+
+	if staticFiles != nil {
+		mux.Handle("/", http.FileServer(http.FS(staticFiles)))
+	}
+
 	return mux
 }
 
