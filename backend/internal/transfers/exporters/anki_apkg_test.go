@@ -40,11 +40,24 @@ func TestAnkiAPKGExportImport_RoundTripBasicCards(t *testing.T) {
 	if imported.Decks[0].Name != "Core Concepts" {
 		t.Fatalf("expected deck name Core Concepts, got %q", imported.Decks[0].Name)
 	}
+	if imported.Decks[0].Description != "Basics" {
+		t.Fatalf("expected deck description Basics, got %q", imported.Decks[0].Description)
+	}
 	if len(imported.Decks[0].Notes) != 1 {
 		t.Fatalf("expected 1 note, got %d", len(imported.Decks[0].Notes))
 	}
 	fields := imported.Decks[0].Notes[0].Fields
 	if fields["front"] != "Question" || fields["back"] != "Answer" {
 		t.Fatalf("unexpected fields: %#v", fields)
+	}
+	if fields["anki_guid"] == "" || fields["anki_model"] != "Orin Basic" {
+		t.Fatalf("expected Anki source metadata, got %#v", fields)
+	}
+	if len(imported.Decks[0].Notes[0].Cards) != 1 {
+		t.Fatalf("expected 1 imported card, got %d", len(imported.Decks[0].Notes[0].Cards))
+	}
+	card := imported.Decks[0].Notes[0].Cards[0]
+	if card.Template != "front" || card.IntervalDays != 1 || card.EaseFactor != 2.5 {
+		t.Fatalf("unexpected card metadata: %#v", card)
 	}
 }

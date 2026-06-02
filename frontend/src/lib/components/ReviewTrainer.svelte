@@ -1,5 +1,9 @@
 <script lang="ts">
-  import { CheckCircle2, Eye, RotateCcw, Sparkles, Timer } from '@lucide/svelte';
+  import CheckCircle2 from '@lucide/svelte/icons/check-circle-2';
+import Eye from '@lucide/svelte/icons/eye';
+import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
+import Sparkles from '@lucide/svelte/icons/sparkles';
+import Timer from '@lucide/svelte/icons/timer';
   import { Rating } from '$api/review/v1/review_pb.js';
 
   let {

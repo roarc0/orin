@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { Pencil, Trash2 } from '@lucide/svelte';
+  import Pencil from '@lucide/svelte/icons/pencil';
+import Trash2 from '@lucide/svelte/icons/trash-2';
   import type { Note } from '$api/note/v1/note_pb.js';
 
   let {

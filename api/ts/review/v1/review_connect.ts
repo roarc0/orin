@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { GetDueCardsRequest, GetDueCardsResponse, SubmitReviewRequest, SubmitReviewResponse } from "./review_pb.js";
+import { GetCardsRequest, GetCardsResponse, SubmitReviewRequest, SubmitReviewResponse } from "./review_pb.js";
 import { MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -13,12 +13,12 @@ export const ReviewService = {
   typeName: "review.v1.ReviewService",
   methods: {
     /**
-     * @generated from rpc review.v1.ReviewService.GetDueCards
+     * @generated from rpc review.v1.ReviewService.GetCards
      */
-    getDueCards: {
-      name: "GetDueCards",
-      I: GetDueCardsRequest,
-      O: GetDueCardsResponse,
+    getCards: {
+      name: "GetCards",
+      I: GetCardsRequest,
+      O: GetCardsResponse,
       kind: MethodKind.Unary,
     },
     /**

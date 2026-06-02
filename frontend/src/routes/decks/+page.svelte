@@ -1,6 +1,8 @@
 <script lang="ts">
   import { invalidateAll } from '$app/navigation';
-  import { Layers3, Pencil, Trash2 } from '@lucide/svelte';
+  import Layers3 from '@lucide/svelte/icons/layers-3';
+import Pencil from '@lucide/svelte/icons/pencil';
+import Trash2 from '@lucide/svelte/icons/trash-2';
   import type { Deck } from '$api/deck/v1/deck_pb.js';
   import { deckClient } from '$lib/api/client';
   import DeckCard from '$lib/components/DeckCard.svelte';

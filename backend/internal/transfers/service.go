@@ -246,13 +246,19 @@ func (s *Service) importData(ctx context.Context, userID int64, format string, d
 		if err != nil {
 			return nil, err
 		}
-		return s.persistAnkiImport(ctx, userID, imported)
+		return s.persistExternalImport(ctx, userID, imported)
+	case "TRANSFER_FORMAT_NATIVE_JSON":
+		imported, err := exporters.ImportNativeJSON(data)
+		if err != nil {
+			return nil, err
+		}
+		return s.persistExternalImport(ctx, userID, imported)
 	default:
 		return nil, fmt.Errorf("unsupported import format %s", format)
 	}
 }
 
-func (s *Service) persistAnkiImport(ctx context.Context, userID int64, imported *exporters.ImportResult) (*ImportResult, error) {
+func (s *Service) persistExternalImport(ctx context.Context, userID int64, imported *exporters.ImportResult) (*ImportResult, error) {
 	result := &ImportResult{}
 	existingNames, err := s.deckNameSet(ctx, userID)
 	if err != nil {
@@ -261,7 +267,7 @@ func (s *Service) persistAnkiImport(ctx context.Context, userID int64, imported 
 	for _, deck := range imported.Decks {
 		deckName := strings.TrimSpace(deck.Name)
 		if deckName == "" {
-			deckName = "Imported Anki"
+			deckName = "Imported deck"
 		}
 		deckName = uniqueDeckName(deckName, existingNames)
 		existingNames[strings.ToLower(deckName)] = struct{}{}
@@ -269,7 +275,7 @@ func (s *Service) persistAnkiImport(ctx context.Context, userID int64, imported 
 			PublicID:    xid.New().String(),
 			UserID:      userID,
 			Name:        deckName,
-			Description: "Imported from Anki",
+			Description: importedDescription(deck.Description),
 		})
 		if err != nil {
 			return nil, fmt.Errorf("create imported deck: %w", err)
@@ -280,23 +286,53 @@ func (s *Service) persistAnkiImport(ctx context.Context, userID int64, imported 
 			if err != nil {
 				return nil, fmt.Errorf("marshal imported note: %w", err)
 			}
+			cardTypeID := "basic0000000000000000001"
+			if importedNote.CardType == "cloze" {
+				cardTypeID = "cloze0000000000000000001"
+			}
 			note, err := s.q.CreateNote(ctx, dbsqlc.CreateNoteParams{
 				PublicID:   xid.New().String(),
 				PublicID_2: createdDeck.PublicID,
 				UserID:     userID,
-				PublicID_3: "basic0000000000000000001",
+				PublicID_3: cardTypeID,
 				Fields:     fieldsJSON,
 			})
 			if err != nil {
 				return nil, fmt.Errorf("create imported note: %w", err)
 			}
 			result.Notes++
-			for _, tmpl := range notes.GenerateCardTemplates("basic", importedNote.Fields) {
+			cards := importedNote.Cards
+			if len(cards) == 0 {
+				for _, tmpl := range notes.GenerateCardTemplates(importedNote.CardType, importedNote.Fields) {
+					cards = append(cards, exporters.ImportedCard{Template: tmpl})
+				}
+			}
+			for _, importedCard := range cards {
+				dueAt := importedCard.DueAt
+				if dueAt.IsZero() {
+					dueAt = time.Now()
+				}
+				intervalDays := importedCard.IntervalDays
+				if intervalDays <= 0 {
+					intervalDays = 1
+				}
+				easeFactor := importedCard.EaseFactor
+				if easeFactor <= 0 {
+					easeFactor = 2.5
+				}
+				template := importedCard.Template
+				if template == "" {
+					template = "front"
+				}
 				if _, err := s.q.CreateCard(ctx, dbsqlc.CreateCardParams{
-					PublicID: xid.New().String(),
-					NoteID:   note.ID,
-					Template: tmpl,
-					DueAt:    time.Now(),
+					PublicID:     xid.New().String(),
+					NoteID:       note.ID,
+					Template:     template,
+					DueAt:        dueAt,
+					IntervalDays: intervalDays,
+					EaseFactor:   easeFactor,
+					Repetitions:  int32(importedCard.Repetitions),
+					Lapses:       int32(importedCard.Lapses),
 				}); err != nil {
 					return nil, fmt.Errorf("create imported card: %w", err)
 				}
@@ -305,6 +341,14 @@ func (s *Service) persistAnkiImport(ctx context.Context, userID int64, imported 
 		}
 	}
 	return result, nil
+}
+
+func importedDescription(description string) string {
+	description = strings.TrimSpace(description)
+	if description == "" {
+		return "Imported from external source"
+	}
+	return description
 }
 
 func (s *Service) deckNameSet(ctx context.Context, userID int64) (map[string]struct{}, error) {

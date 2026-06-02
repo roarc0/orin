@@ -4,6 +4,7 @@
 
 # Go
 backend/vendor/
+backend/tmp
 *.test
 
 # Node

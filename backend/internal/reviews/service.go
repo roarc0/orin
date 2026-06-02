@@ -19,19 +19,21 @@ func NewService(q *dbsqlc.Queries) *Service {
 	return &Service{q: q}
 }
 
-func (s *Service) GetDueCards(ctx context.Context, userID int64, deckPublicID string, limit int32) ([]dbsqlc.GetDueCardsRow, error) {
-	ctx, span := otel.Tracer("orin.reviews").Start(ctx, "GetDueCards")
+func (s *Service) GetCards(ctx context.Context, userID int64, deckPublicID string, filter int32, limit int32, offset int32) ([]dbsqlc.GetReviewCardsRow, error) {
+	ctx, span := otel.Tracer("orin.reviews").Start(ctx, "GetCards")
 	defer span.End()
 
-	rows, err := s.q.GetDueCards(ctx, dbsqlc.GetDueCardsParams{
-		PublicID: deckPublicID,
-		UserID:   userID,
-		Limit:    limit,
+	rows, err := s.q.GetReviewCards(ctx, dbsqlc.GetReviewCardsParams{
+		DeckPublicID: deckPublicID,
+		UserID:       userID,
+		Filter:       filter,
+		LimitCount:   limit,
+		OffsetCount:  offset,
 	})
 	if err != nil {
 		span.RecordError(err)
 		span.SetStatus(codes.Error, err.Error())
-		return nil, fmt.Errorf("get due cards: %w", err)
+		return nil, fmt.Errorf("get cards: %w", err)
 	}
 	return rows, nil
 }

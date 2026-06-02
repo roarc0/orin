@@ -13,16 +13,20 @@ import (
 )
 
 const createCard = `-- name: CreateCard :one
-INSERT INTO cards (public_id, note_id, template, due_at)
-VALUES ($1, $2, $3, $4)
+INSERT INTO cards (public_id, note_id, template, due_at, interval_days, ease_factor, repetitions, lapses)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
 RETURNING id, public_id, note_id, template, due_at, interval_days, ease_factor, repetitions, lapses, last_reviewed_at, created_at, updated_at
 `
 
 type CreateCardParams struct {
-	PublicID string    `json:"public_id"`
-	NoteID   int64     `json:"note_id"`
-	Template string    `json:"template"`
-	DueAt    time.Time `json:"due_at"`
+	PublicID     string    `json:"public_id"`
+	NoteID       int64     `json:"note_id"`
+	Template     string    `json:"template"`
+	DueAt        time.Time `json:"due_at"`
+	IntervalDays float64   `json:"interval_days"`
+	EaseFactor   float64   `json:"ease_factor"`
+	Repetitions  int32     `json:"repetitions"`
+	Lapses       int32     `json:"lapses"`
 }
 
 func (q *Queries) CreateCard(ctx context.Context, arg CreateCardParams) (Card, error) {
@@ -31,6 +35,10 @@ func (q *Queries) CreateCard(ctx context.Context, arg CreateCardParams) (Card, e
 		arg.NoteID,
 		arg.Template,
 		arg.DueAt,
+		arg.IntervalDays,
+		arg.EaseFactor,
+		arg.Repetitions,
+		arg.Lapses,
 	)
 	var i Card
 	err := row.Scan(
@@ -144,30 +152,38 @@ func (q *Queries) GetCardsByNoteID(ctx context.Context, noteID int64) ([]Card, e
 	return items, nil
 }
 
-const getDueCards = `-- name: GetDueCards :many
+const getReviewCards = `-- name: GetReviewCards :many
 SELECT c.public_id, c.template, c.due_at, c.interval_days, c.ease_factor,
        c.repetitions, c.lapses, c.last_reviewed_at,
        n.fields, n.public_id AS note_public_id,
        ct.name AS card_type_name,
-       d.public_id AS deck_public_id
+       d.public_id AS deck_public_id,
+       (c.due_at <= NOW()) AS is_due
 FROM cards c
 JOIN notes n ON n.id = c.note_id
 JOIN card_types ct ON ct.id = n.card_type_id
 JOIN decks d ON d.id = n.deck_id
 WHERE d.public_id = $1
   AND d.user_id = $2
-  AND c.due_at <= NOW()
-ORDER BY c.due_at ASC
-LIMIT $3
+  AND (
+    $3::int = 2
+    OR ($3::int = 1 AND c.due_at <= NOW())
+    OR ($3::int = 3 AND c.due_at > NOW())
+  )
+ORDER BY c.due_at ASC, c.last_reviewed_at ASC NULLS FIRST, c.public_id ASC
+LIMIT $5
+OFFSET $4
 `
 
-type GetDueCardsParams struct {
-	PublicID string `json:"public_id"`
-	UserID   int64  `json:"user_id"`
-	Limit    int32  `json:"limit"`
+type GetReviewCardsParams struct {
+	DeckPublicID string `json:"deck_public_id"`
+	UserID       int64  `json:"user_id"`
+	Filter       int32  `json:"filter"`
+	OffsetCount  int32  `json:"offset_count"`
+	LimitCount   int32  `json:"limit_count"`
 }
 
-type GetDueCardsRow struct {
+type GetReviewCardsRow struct {
 	PublicID       string          `json:"public_id"`
 	Template       string          `json:"template"`
 	DueAt          time.Time       `json:"due_at"`
@@ -180,17 +196,24 @@ type GetDueCardsRow struct {
 	NotePublicID   string          `json:"note_public_id"`
 	CardTypeName   string          `json:"card_type_name"`
 	DeckPublicID   string          `json:"deck_public_id"`
+	IsDue          bool            `json:"is_due"`
 }
 
-func (q *Queries) GetDueCards(ctx context.Context, arg GetDueCardsParams) ([]GetDueCardsRow, error) {
-	rows, err := q.db.QueryContext(ctx, getDueCards, arg.PublicID, arg.UserID, arg.Limit)
+func (q *Queries) GetReviewCards(ctx context.Context, arg GetReviewCardsParams) ([]GetReviewCardsRow, error) {
+	rows, err := q.db.QueryContext(ctx, getReviewCards,
+		arg.DeckPublicID,
+		arg.UserID,
+		arg.Filter,
+		arg.OffsetCount,
+		arg.LimitCount,
+	)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []GetDueCardsRow
+	var items []GetReviewCardsRow
 	for rows.Next() {
-		var i GetDueCardsRow
+		var i GetReviewCardsRow
 		if err := rows.Scan(
 			&i.PublicID,
 			&i.Template,
@@ -204,6 +227,7 @@ func (q *Queries) GetDueCards(ctx context.Context, arg GetDueCardsParams) ([]Get
 			&i.NotePublicID,
 			&i.CardTypeName,
 			&i.DeckPublicID,
+			&i.IsDue,
 		); err != nil {
 			return nil, err
 		}

@@ -13,6 +13,7 @@ message ReviewCard {
   string template     = 5;
   map<string, string> fields = 6;
   google.protobuf.Timestamp due_at = 7;
+  bool is_due = 8;
 }
 
 enum Rating {
@@ -23,13 +24,29 @@ enum Rating {
   RATING_EASY        = 4;
 }
 
-message GetDueCardsRequest  { string deck_id = 1; int32 limit = 2; }
-message GetDueCardsResponse { repeated ReviewCard cards = 1; }
+enum ReviewCardFilter {
+  REVIEW_CARD_FILTER_UNSPECIFIED = 0;
+  REVIEW_CARD_FILTER_DUE         = 1;
+  REVIEW_CARD_FILTER_ALL         = 2;
+  REVIEW_CARD_FILTER_NOT_DUE     = 3;
+}
+
+message GetCardsRequest {
+  string deck_id = 1;
+  int32 limit = 2;
+  string page_token = 3;
+  ReviewCardFilter filter = 4;
+}
+
+message GetCardsResponse {
+  repeated ReviewCard cards = 1;
+  string next_page_token = 2;
+}
 
 message SubmitReviewRequest  { string card_id = 1; Rating rating = 2; }
 message SubmitReviewResponse { google.protobuf.Timestamp next_due_at = 1; }
 
 service ReviewService {
-  rpc GetDueCards   (GetDueCardsRequest)   returns (GetDueCardsResponse);
-  rpc SubmitReview  (SubmitReviewRequest)  returns (SubmitReviewResponse);
+  rpc GetCards     (GetCardsRequest)     returns (GetCardsResponse);
+  rpc SubmitReview (SubmitReviewRequest) returns (SubmitReviewResponse);
 }

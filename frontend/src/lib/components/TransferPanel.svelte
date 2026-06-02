@@ -1,5 +1,7 @@
 <script lang="ts">
-  import { Download, FileArchive, Upload } from '@lucide/svelte';
+  import Download from '@lucide/svelte/icons/download';
+import FileArchive from '@lucide/svelte/icons/file-archive';
+import Upload from '@lucide/svelte/icons/upload';
   import {
     TransferFormat,
     TransferScope,

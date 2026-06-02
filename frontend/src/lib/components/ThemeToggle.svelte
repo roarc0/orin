@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Palette } from '@lucide/svelte';
+  import Palette from '@lucide/svelte/icons/palette';
   import { onMount } from 'svelte';
 
   const storageKey = 'orin-theme';

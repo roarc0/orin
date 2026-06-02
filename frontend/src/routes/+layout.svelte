@@ -1,6 +1,9 @@
 <script lang="ts">
   import '../app.css';
-  import { BookOpen, Dumbbell, Layers3, Repeat2 } from '@lucide/svelte';
+  import BookOpen from '@lucide/svelte/icons/book-open';
+import Dumbbell from '@lucide/svelte/icons/dumbbell';
+import Layers3 from '@lucide/svelte/icons/layers-3';
+import Repeat2 from '@lucide/svelte/icons/repeat-2';
   import ThemeToggle from '$lib/components/ThemeToggle.svelte';
 
   let { children } = $props();

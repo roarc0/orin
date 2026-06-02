@@ -13,7 +13,7 @@ dev:
 
 # Run backend only
 backend:
-    cd backend && go run ./cmd/server
+    cd backend && go run github.com/air-verse/air@latest
 
 # Run frontend dev server
 frontend:

@@ -1,5 +1,9 @@
 <script lang="ts">
-  import { BookOpen, MoreVertical, Pencil, Play, Trash2 } from '@lucide/svelte';
+  import BookOpen from '@lucide/svelte/icons/book-open';
+import MoreVertical from '@lucide/svelte/icons/more-vertical';
+import Pencil from '@lucide/svelte/icons/pencil';
+import Play from '@lucide/svelte/icons/play';
+import Trash2 from '@lucide/svelte/icons/trash-2';
   import type { Deck } from '$api/deck/v1/deck_pb.js';
 
   let {

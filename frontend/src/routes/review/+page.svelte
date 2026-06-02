@@ -1,7 +1,7 @@
 <script lang="ts">
   import { page } from '$app/stores';
   import { onMount } from 'svelte';
-  import { ArrowLeft } from '@lucide/svelte';
+  import ArrowLeft from '@lucide/svelte/icons/arrow-left';
   import { Rating } from '$api/review/v1/review_pb.js';
   import { reviewClient } from '$lib/api/client';
   import EmptyState from '$lib/components/EmptyState.svelte';

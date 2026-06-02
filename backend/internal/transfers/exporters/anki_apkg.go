@@ -11,15 +11,24 @@ import (
 	"encoding/json"
 	"fmt"
 	"hash/crc32"
+	"html"
 	"io"
 	"os"
 	"path/filepath"
+	"regexp"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
 
+	"github.com/klauspost/compress/zstd"
 	_ "modernc.org/sqlite"
 )
+
+var htmlBrRe = regexp.MustCompile(`(?i)<br\s*/?>|<\/div>|<\/p>`)
+var htmlTagRe = regexp.MustCompile(`<[^>]*>`)
+var htmlMultiNlRe = regexp.MustCompile(`\n{3,}`)
+var ankiClozeRe = regexp.MustCompile(`\{\{c\d+::`)
 
 const basicModelID = int64(1607392319000)
 
@@ -28,12 +37,26 @@ type ImportResult struct {
 }
 
 type ImportedDeck struct {
-	Name  string
-	Notes []ImportedNote
+	Name        string
+	Description string
+	Notes       []ImportedNote
 }
 
 type ImportedNote struct {
-	Fields map[string]string
+	CardType string
+	Fields   map[string]string
+	Cards    []ImportedCard
+	SourceID string
+	Tags     []string
+}
+
+type ImportedCard struct {
+	Template     string
+	DueAt        time.Time
+	IntervalDays float64
+	EaseFactor   float64
+	Repetitions  int
+	Lapses       int
 }
 
 func ExportAnkiAPKG(input ExportInput) ([]byte, error) {
@@ -88,56 +111,244 @@ func ImportAnkiAPKG(data []byte) (*ImportResult, error) {
 	}
 	defer db.Close() //nolint:errcheck
 
-	deckNames, err := readAnkiDeckNames(db)
+	decks, err := readAnkiDecks(db)
+	if err != nil {
+		return nil, err
+	}
+	models, err := readAnkiModels(db)
+	if err != nil {
+		return nil, err
+	}
+	collectionCreatedDay, err := readAnkiCollectionCreatedDay(db)
 	if err != nil {
 		return nil, err
 	}
 	rows, err := db.Query(`
-SELECT n.id, n.flds, MIN(c.did) AS did
+SELECT n.id, n.guid, n.mid, n.tags, n.flds, c.did, c.odid, c.ord, c.queue, c.due, c.ivl, c.factor, c.reps, c.lapses
 FROM notes n
 LEFT JOIN cards c ON c.nid = n.id
-GROUP BY n.id, n.flds
-ORDER BY n.id`)
+ORDER BY n.id, c.ord`)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
 
 	byDeck := map[int64]*ImportedDeck{}
+	noteByDeckAndID := map[string]*ImportedNote{}
 	for rows.Next() {
 		var noteID int64
-		var flds string
-		var did sql.NullInt64
-		if err := rows.Scan(&noteID, &flds, &did); err != nil {
+		var guid, tags, flds string
+		var mid int64
+		var did, odid, ord, queue, due, ivl, factor, reps, lapses sql.NullInt64
+		if err := rows.Scan(&noteID, &guid, &mid, &tags, &flds, &did, &odid, &ord, &queue, &due, &ivl, &factor, &reps, &lapses); err != nil {
 			return nil, err
 		}
-		deckID := did.Int64
-		if !did.Valid {
-			deckID = 1
-		}
+		deckID := resolveAnkiDeckID(did, odid, decks)
 		deck := byDeck[deckID]
 		if deck == nil {
-			name := deckNames[deckID]
+			meta := decks[deckID]
+			name := meta.Name
 			if name == "" {
 				name = "Imported Anki"
 			}
-			deck = &ImportedDeck{Name: name}
+			deck = &ImportedDeck{Name: name, Description: meta.Description}
 			byDeck[deckID] = deck
 		}
-		front, back := splitAnkiFields(flds)
-		deck.Notes = append(deck.Notes, ImportedNote{
-			Fields: map[string]string{"front": front, "back": back},
-		})
+
+		noteKey := fmt.Sprintf("%d:%d", deckID, noteID)
+		importedNote := noteByDeckAndID[noteKey]
+		if importedNote == nil {
+			model := models[mid]
+			fields := ankiFields(flds, model.Fields)
+			front, back := frontBackFromFields(fields, model.Fields)
+			cardType := "basic"
+			if ankiClozeRe.MatchString(front) {
+				cardType = "cloze"
+				fields["text"] = front
+				if back != "" {
+					fields["back"] = back
+				}
+			} else {
+				fields["front"] = front
+				fields["back"] = back
+			}
+			if guid != "" {
+				fields["anki_guid"] = guid
+			}
+			if model.Name != "" {
+				fields["anki_model"] = model.Name
+			}
+			parsedTags := parseAnkiTags(tags)
+			if len(parsedTags) > 0 {
+				fields["anki_tags"] = strings.Join(parsedTags, " ")
+			}
+
+			deck.Notes = append(deck.Notes, ImportedNote{
+				CardType: cardType,
+				Fields:   fields,
+				SourceID: guid,
+				Tags:     parsedTags,
+			})
+			importedNote = &deck.Notes[len(deck.Notes)-1]
+			noteByDeckAndID[noteKey] = importedNote
+		}
+
+		if did.Valid {
+			importedNote.Cards = append(importedNote.Cards, ImportedCard{
+				Template:     ankiTemplateName(ord),
+				DueAt:        ankiDueAt(queue, due, ivl, collectionCreatedDay),
+				IntervalDays: ankiIntervalDays(ivl),
+				EaseFactor:   ankiEaseFactor(factor),
+				Repetitions:  ankiInt(reps),
+				Lapses:       ankiInt(lapses),
+			})
+		}
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
 	}
 
 	out := &ImportResult{}
-	for _, deck := range byDeck {
-		out.Decks = append(out.Decks, *deck)
+	deckIDs := make([]int64, 0, len(byDeck))
+	for id := range byDeck {
+		deckIDs = append(deckIDs, id)
+	}
+	sort.Slice(deckIDs, func(i, j int) bool {
+		return byDeck[deckIDs[i]].Name < byDeck[deckIDs[j]].Name
+	})
+	for _, id := range deckIDs {
+		out.Decks = append(out.Decks, *byDeck[id])
 	}
 	return out, nil
+}
+
+func resolveAnkiDeckID(did, odid sql.NullInt64, decks map[int64]ankiDeck) int64 {
+	if did.Valid {
+		if _, ok := decks[did.Int64]; ok {
+			return did.Int64
+		}
+	}
+	if odid.Valid {
+		if _, ok := decks[odid.Int64]; ok {
+			return odid.Int64
+		}
+	}
+	if did.Valid {
+		return did.Int64
+	}
+	if odid.Valid {
+		return odid.Int64
+	}
+	return 1
+}
+
+func ankiFields(flds string, names []string) map[string]string {
+	parts := strings.Split(flds, "\x1f")
+	fields := map[string]string{}
+	for i, value := range parts {
+		name := fmt.Sprintf("field_%d", i+1)
+		if i < len(names) && strings.TrimSpace(names[i]) != "" {
+			name = normalizeFieldName(names[i])
+		}
+		fields[name] = sanitizeAnkiHTML(value)
+	}
+	return fields
+}
+
+func sanitizeAnkiHTML(s string) string {
+	s = htmlBrRe.ReplaceAllString(s, "\n")
+	s = htmlTagRe.ReplaceAllString(s, "")
+	s = html.UnescapeString(s)
+	s = htmlMultiNlRe.ReplaceAllString(s, "\n\n")
+	return strings.TrimSpace(s)
+}
+
+func frontBackFromFields(fields map[string]string, names []string) (string, string) {
+	front := firstNonEmpty(fields, "front", "question", "text")
+	back := firstNonEmpty(fields, "back", "answer", "extra")
+	if front == "" && len(names) > 0 {
+		front = fields[normalizeFieldName(names[0])]
+	}
+	if back == "" && len(names) > 1 {
+		back = fields[normalizeFieldName(names[1])]
+	}
+	return front, back
+}
+
+func firstNonEmpty(fields map[string]string, keys ...string) string {
+	for _, key := range keys {
+		if value := fields[key]; value != "" {
+			return value
+		}
+	}
+	return ""
+}
+
+func normalizeFieldName(name string) string {
+	name = strings.ToLower(strings.TrimSpace(name))
+	name = strings.Map(func(r rune) rune {
+		if (r >= 'a' && r <= 'z') || (r >= '0' && r <= '9') {
+			return r
+		}
+		if r == '-' || r == '_' || r == ' ' {
+			return '_'
+		}
+		return -1
+	}, name)
+	name = strings.Trim(name, "_")
+	if name == "" {
+		return "field"
+	}
+	return name
+}
+
+func parseAnkiTags(tags string) []string {
+	return strings.Fields(strings.TrimSpace(tags))
+}
+
+func ankiTemplateName(ord sql.NullInt64) string {
+	if !ord.Valid {
+		return "front"
+	}
+	if ord.Int64 == 0 {
+		return "front"
+	}
+	return fmt.Sprintf("card_%d", ord.Int64+1)
+}
+
+func ankiDueAt(queue, due, ivl sql.NullInt64, collectionCreatedDay int64) time.Time {
+	now := time.Now()
+	if due.Valid && due.Int64 > 1_000_000_000 {
+		return time.Unix(due.Int64, 0)
+	}
+	if due.Valid && collectionCreatedDay > 0 && queue.Valid && (queue.Int64 == 2 || queue.Int64 == 3) {
+		return time.Unix((collectionCreatedDay+due.Int64)*86400, 0)
+	}
+	if ivl.Valid && ivl.Int64 > 0 {
+		return now.Add(time.Duration(ivl.Int64) * 24 * time.Hour)
+	}
+	return now
+}
+
+func ankiIntervalDays(ivl sql.NullInt64) float64 {
+	if !ivl.Valid || ivl.Int64 < 1 {
+		return 1
+	}
+	return float64(ivl.Int64)
+}
+
+func ankiEaseFactor(factor sql.NullInt64) float64 {
+	if !factor.Valid || factor.Int64 <= 0 {
+		return 2.5
+	}
+	return float64(factor.Int64) / 1000
+}
+
+func ankiInt(value sql.NullInt64) int {
+	if !value.Valid {
+		return 0
+	}
+	return int(value.Int64)
 }
 
 func createAnkiSchema(db *sql.DB) error {
@@ -329,62 +540,134 @@ func unzipCollection(data []byte, outPath string) error {
 	if err != nil {
 		return err
 	}
+
+	var bestFile *zip.File
+	var bestName string
+
 	for _, file := range reader.File {
-		if file.Name != "collection.anki2" {
-			continue
+		if file.Name == "collection.anki21b" {
+			bestFile = file
+			bestName = file.Name
+			break
+		} else if file.Name == "collection.anki21" && bestName != "collection.anki21b" {
+			bestFile = file
+			bestName = file.Name
+		} else if file.Name == "collection.anki2" && bestName == "" {
+			bestFile = file
+			bestName = file.Name
 		}
-		rc, err := file.Open()
-		if err != nil {
-			return err
-		}
-		defer rc.Close() //nolint:errcheck
-		out, err := os.Create(outPath)
-		if err != nil {
-			return err
-		}
-		defer out.Close() //nolint:errcheck
-		_, err = io.Copy(out, rc)
+	}
+
+	if bestFile == nil {
+		return fmt.Errorf("collection database not found in apkg")
+	}
+
+	rc, err := bestFile.Open()
+	if err != nil {
 		return err
 	}
-	return fmt.Errorf("collection.anki2 not found")
+	defer rc.Close() //nolint:errcheck
+
+	out, err := os.Create(outPath)
+	if err != nil {
+		return err
+	}
+	defer out.Close() //nolint:errcheck
+
+	if bestName == "collection.anki21b" {
+		decoder, err := zstd.NewReader(rc)
+		if err != nil {
+			return err
+		}
+		defer decoder.Close()
+		_, err = io.Copy(out, decoder)
+		return err
+	}
+
+	_, err = io.Copy(out, rc)
+	return err
 }
 
-func readAnkiDeckNames(db *sql.DB) (map[int64]string, error) {
-	var raw string
+type ankiDeck struct {
+	Name        string `json:"name"`
+	Description string `json:"desc"`
+}
+
+func readAnkiDecks(db *sql.DB) (map[int64]ankiDeck, error) {
+	var raw sql.NullString
 	if err := db.QueryRow(`SELECT decks FROM col LIMIT 1`).Scan(&raw); err != nil {
 		return nil, err
 	}
-	var parsed map[string]struct {
-		Name string `json:"name"`
+	if !raw.Valid || strings.TrimSpace(raw.String) == "" {
+		return map[int64]ankiDeck{}, nil
 	}
-	if err := json.Unmarshal([]byte(raw), &parsed); err != nil {
-		return nil, err
+	var parsed map[string]ankiDeck
+	if err := json.Unmarshal([]byte(raw.String), &parsed); err != nil {
+		return nil, fmt.Errorf("unmarshal anki decks: %w (raw: %q)", err, raw.String)
 	}
-	out := map[int64]string{}
+	out := map[int64]ankiDeck{}
 	for id, deck := range parsed {
 		intID, err := strconv.ParseInt(id, 10, 64)
 		if err == nil {
-			out[intID] = deck.Name
+			out[intID] = deck
 		}
 	}
 	return out, nil
 }
 
-func joinAnkiFields(front, back string) string {
-	return strings.Join([]string{front, back}, "\x1f")
+type ankiModel struct {
+	Name   string
+	Fields []string
 }
 
-func splitAnkiFields(flds string) (string, string) {
-	parts := strings.Split(flds, "\x1f")
-	front := ""
-	back := ""
-	if len(parts) > 0 {
-		front = parts[0]
+func readAnkiModels(db *sql.DB) (map[int64]ankiModel, error) {
+	var raw sql.NullString
+	if err := db.QueryRow(`SELECT models FROM col LIMIT 1`).Scan(&raw); err != nil {
+		return nil, err
 	}
-	if len(parts) > 1 {
-		back = parts[1]
+	if !raw.Valid || strings.TrimSpace(raw.String) == "" {
+		return map[int64]ankiModel{}, nil
 	}
-	return front, back
+	var parsed map[string]struct {
+		Name   string `json:"name"`
+		Fields []struct {
+			Name string `json:"name"`
+			Ord  int    `json:"ord"`
+		} `json:"flds"`
+	}
+	if err := json.Unmarshal([]byte(raw.String), &parsed); err != nil {
+		return nil, fmt.Errorf("unmarshal anki models: %w (raw: %q)", err, raw.String)
+	}
+	out := map[int64]ankiModel{}
+	for id, model := range parsed {
+		intID, err := strconv.ParseInt(id, 10, 64)
+		if err != nil {
+			continue
+		}
+		fields := make([]string, len(model.Fields))
+		for _, field := range model.Fields {
+			if field.Ord >= 0 && field.Ord < len(fields) {
+				fields[field.Ord] = field.Name
+			}
+		}
+		out[intID] = ankiModel{Name: model.Name, Fields: fields}
+	}
+	return out, nil
+}
+
+func readAnkiCollectionCreatedDay(db *sql.DB) (int64, error) {
+	var createdDay sql.NullInt64
+	if err := db.QueryRow(`SELECT crt FROM col LIMIT 1`).Scan(&createdDay); err != nil {
+		return 0, err
+	}
+	if !createdDay.Valid {
+		return 0, nil
+	}
+	return createdDay.Int64, nil
+}
+
+func joinAnkiFields(front, back string) string {
+	return strings.Join([]string{front, back}, "\x1f")
 }
 
 func ankiChecksum(s string) int64 {

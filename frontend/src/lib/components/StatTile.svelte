@@ -1,5 +1,7 @@
 <script lang="ts">
-  import { BookOpen, Clock3, Layers3 } from '@lucide/svelte';
+  import BookOpen from '@lucide/svelte/icons/book-open';
+import Clock3 from '@lucide/svelte/icons/clock-3';
+import Layers3 from '@lucide/svelte/icons/layers-3';
 
   type StatIcon = 'book' | 'clock' | 'layers';
 

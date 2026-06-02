@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file review/v1/review.proto.
  */
 export const file_review_v1_review: GenFile = /*@__PURE__*/
-  fileDesc("ChZyZXZpZXcvdjEvcmV2aWV3LnByb3RvEglyZXZpZXcudjEi7QEKClJldmlld0NhcmQSCgoCaWQYASABKAkSDwoHbm90ZV9pZBgCIAEoCRIPCgdkZWNrX2lkGAMgASgJEhEKCWNhcmRfdHlwZRgEIAEoCRIQCgh0ZW1wbGF0ZRgFIAEoCRIxCgZmaWVsZHMYBiADKAsyIS5yZXZpZXcudjEuUmV2aWV3Q2FyZC5GaWVsZHNFbnRyeRIqCgZkdWVfYXQYByABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wGi0KC0ZpZWxkc0VudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEiNAoSR2V0RHVlQ2FyZHNSZXF1ZXN0Eg8KB2RlY2tfaWQYASABKAkSDQoFbGltaXQYAiABKAUiOwoTR2V0RHVlQ2FyZHNSZXNwb25zZRIkCgVjYXJkcxgBIAMoCzIVLnJldmlldy52MS5SZXZpZXdDYXJkIkkKE1N1Ym1pdFJldmlld1JlcXVlc3QSDwoHY2FyZF9pZBgBIAEoCRIhCgZyYXRpbmcYAiABKA4yES5yZXZpZXcudjEuUmF0aW5nIkcKFFN1Ym1pdFJldmlld1Jlc3BvbnNlEi8KC25leHRfZHVlX2F0GAEgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCplCgZSYXRpbmcSFgoSUkFUSU5HX1VOU1BFQ0lGSUVEEAASEAoMUkFUSU5HX0FHQUlOEAESDwoLUkFUSU5HX0hBUkQQAhIPCgtSQVRJTkdfR09PRBADEg8KC1JBVElOR19FQVNZEAQyrgEKDVJldmlld1NlcnZpY2USTAoLR2V0RHVlQ2FyZHMSHS5yZXZpZXcudjEuR2V0RHVlQ2FyZHNSZXF1ZXN0Gh4ucmV2aWV3LnYxLkdldER1ZUNhcmRzUmVzcG9uc2USTwoMU3VibWl0UmV2aWV3Eh4ucmV2aWV3LnYxLlN1Ym1pdFJldmlld1JlcXVlc3QaHy5yZXZpZXcudjEuU3VibWl0UmV2aWV3UmVzcG9uc2VCkgEKDWNvbS5yZXZpZXcudjFCC1Jldmlld1Byb3RvUAFaL2dpdGh1Yi5jb20vcm9hcmMvb3Jpbi9hcGkvZ28vcmV2aWV3L3YxO3Jldmlld3YxogIDUlhYqgIJUmV2aWV3LlYxygIJUmV2aWV3XFYx4gIVUmV2aWV3XFYxXEdQQk1ldGFkYXRh6gIKUmV2aWV3OjpWMWIGcHJvdG8z", [file_google_protobuf_timestamp]);
+  fileDesc("ChZyZXZpZXcvdjEvcmV2aWV3LnByb3RvEglyZXZpZXcudjEi/QEKClJldmlld0NhcmQSCgoCaWQYASABKAkSDwoHbm90ZV9pZBgCIAEoCRIPCgdkZWNrX2lkGAMgASgJEhEKCWNhcmRfdHlwZRgEIAEoCRIQCgh0ZW1wbGF0ZRgFIAEoCRIxCgZmaWVsZHMYBiADKAsyIS5yZXZpZXcudjEuUmV2aWV3Q2FyZC5GaWVsZHNFbnRyeRIqCgZkdWVfYXQYByABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEg4KBmlzX2R1ZRgIIAEoCBotCgtGaWVsZHNFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBInIKD0dldENhcmRzUmVxdWVzdBIPCgdkZWNrX2lkGAEgASgJEg0KBWxpbWl0GAIgASgFEhIKCnBhZ2VfdG9rZW4YAyABKAkSKwoGZmlsdGVyGAQgASgOMhsucmV2aWV3LnYxLlJldmlld0NhcmRGaWx0ZXIiUQoQR2V0Q2FyZHNSZXNwb25zZRIkCgVjYXJkcxgBIAMoCzIVLnJldmlldy52MS5SZXZpZXdDYXJkEhcKD25leHRfcGFnZV90b2tlbhgCIAEoCSJJChNTdWJtaXRSZXZpZXdSZXF1ZXN0Eg8KB2NhcmRfaWQYASABKAkSIQoGcmF0aW5nGAIgASgOMhEucmV2aWV3LnYxLlJhdGluZyJHChRTdWJtaXRSZXZpZXdSZXNwb25zZRIvCgtuZXh0X2R1ZV9hdBgBIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAqZQoGUmF0aW5nEhYKElJBVElOR19VTlNQRUNJRklFRBAAEhAKDFJBVElOR19BR0FJThABEg8KC1JBVElOR19IQVJEEAISDwoLUkFUSU5HX0dPT0QQAxIPCgtSQVRJTkdfRUFTWRAEKo4BChBSZXZpZXdDYXJkRmlsdGVyEiIKHlJFVklFV19DQVJEX0ZJTFRFUl9VTlNQRUNJRklFRBAAEhoKFlJFVklFV19DQVJEX0ZJTFRFUl9EVUUQARIaChZSRVZJRVdfQ0FSRF9GSUxURVJfQUxMEAISHgoaUkVWSUVXX0NBUkRfRklMVEVSX05PVF9EVUUQAzKlAQoNUmV2aWV3U2VydmljZRJDCghHZXRDYXJkcxIaLnJldmlldy52MS5HZXRDYXJkc1JlcXVlc3QaGy5yZXZpZXcudjEuR2V0Q2FyZHNSZXNwb25zZRJPCgxTdWJtaXRSZXZpZXcSHi5yZXZpZXcudjEuU3VibWl0UmV2aWV3UmVxdWVzdBofLnJldmlldy52MS5TdWJtaXRSZXZpZXdSZXNwb25zZUKSAQoNY29tLnJldmlldy52MUILUmV2aWV3UHJvdG9QAVovZ2l0aHViLmNvbS9yb2FyYy9vcmluL2FwaS9nby9yZXZpZXcvdjE7cmV2aWV3djGiAgNSWFiqAglSZXZpZXcuVjHKAglSZXZpZXdcVjHiAhVSZXZpZXdcVjFcR1BCTWV0YWRhdGHqAgpSZXZpZXc6OlYxYgZwcm90bzM", [file_google_protobuf_timestamp]);
 
 /**
  * @generated from message review.v1.ReviewCard
@@ -52,6 +52,11 @@ export type ReviewCard = Message<"review.v1.ReviewCard"> & {
    * @generated from field: google.protobuf.Timestamp due_at = 7;
    */
   dueAt?: Timestamp | undefined;
+
+  /**
+   * @generated from field: bool is_due = 8;
+   */
+  isDue: boolean;
 };
 
 /**
@@ -62,9 +67,9 @@ export const ReviewCardSchema: GenMessage<ReviewCard> = /*@__PURE__*/
   messageDesc(file_review_v1_review, 0);
 
 /**
- * @generated from message review.v1.GetDueCardsRequest
+ * @generated from message review.v1.GetCardsRequest
  */
-export type GetDueCardsRequest = Message<"review.v1.GetDueCardsRequest"> & {
+export type GetCardsRequest = Message<"review.v1.GetCardsRequest"> & {
   /**
    * @generated from field: string deck_id = 1;
    */
@@ -74,30 +79,45 @@ export type GetDueCardsRequest = Message<"review.v1.GetDueCardsRequest"> & {
    * @generated from field: int32 limit = 2;
    */
   limit: number;
+
+  /**
+   * @generated from field: string page_token = 3;
+   */
+  pageToken: string;
+
+  /**
+   * @generated from field: review.v1.ReviewCardFilter filter = 4;
+   */
+  filter: ReviewCardFilter;
 };
 
 /**
- * Describes the message review.v1.GetDueCardsRequest.
- * Use `create(GetDueCardsRequestSchema)` to create a new message.
+ * Describes the message review.v1.GetCardsRequest.
+ * Use `create(GetCardsRequestSchema)` to create a new message.
  */
-export const GetDueCardsRequestSchema: GenMessage<GetDueCardsRequest> = /*@__PURE__*/
+export const GetCardsRequestSchema: GenMessage<GetCardsRequest> = /*@__PURE__*/
   messageDesc(file_review_v1_review, 1);
 
 /**
- * @generated from message review.v1.GetDueCardsResponse
+ * @generated from message review.v1.GetCardsResponse
  */
-export type GetDueCardsResponse = Message<"review.v1.GetDueCardsResponse"> & {
+export type GetCardsResponse = Message<"review.v1.GetCardsResponse"> & {
   /**
    * @generated from field: repeated review.v1.ReviewCard cards = 1;
    */
   cards: ReviewCard[];
+
+  /**
+   * @generated from field: string next_page_token = 2;
+   */
+  nextPageToken: string;
 };
 
 /**
- * Describes the message review.v1.GetDueCardsResponse.
- * Use `create(GetDueCardsResponseSchema)` to create a new message.
+ * Describes the message review.v1.GetCardsResponse.
+ * Use `create(GetCardsResponseSchema)` to create a new message.
  */
-export const GetDueCardsResponseSchema: GenMessage<GetDueCardsResponse> = /*@__PURE__*/
+export const GetCardsResponseSchema: GenMessage<GetCardsResponse> = /*@__PURE__*/
   messageDesc(file_review_v1_review, 2);
 
 /**
@@ -176,16 +196,47 @@ export const RatingSchema: GenEnum<Rating> = /*@__PURE__*/
   enumDesc(file_review_v1_review, 0);
 
 /**
+ * @generated from enum review.v1.ReviewCardFilter
+ */
+export enum ReviewCardFilter {
+  /**
+   * @generated from enum value: REVIEW_CARD_FILTER_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: REVIEW_CARD_FILTER_DUE = 1;
+   */
+  DUE = 1,
+
+  /**
+   * @generated from enum value: REVIEW_CARD_FILTER_ALL = 2;
+   */
+  ALL = 2,
+
+  /**
+   * @generated from enum value: REVIEW_CARD_FILTER_NOT_DUE = 3;
+   */
+  NOT_DUE = 3,
+}
+
+/**
+ * Describes the enum review.v1.ReviewCardFilter.
+ */
+export const ReviewCardFilterSchema: GenEnum<ReviewCardFilter> = /*@__PURE__*/
+  enumDesc(file_review_v1_review, 1);
+
+/**
  * @generated from service review.v1.ReviewService
  */
 export const ReviewService: GenService<{
   /**
-   * @generated from rpc review.v1.ReviewService.GetDueCards
+   * @generated from rpc review.v1.ReviewService.GetCards
    */
-  getDueCards: {
+  getCards: {
     methodKind: "unary";
-    input: typeof GetDueCardsRequestSchema;
-    output: typeof GetDueCardsResponseSchema;
+    input: typeof GetCardsRequestSchema;
+    output: typeof GetCardsResponseSchema;
   },
   /**
    * @generated from rpc review.v1.ReviewService.SubmitReview

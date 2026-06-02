@@ -69,10 +69,12 @@ func (s *Service) CreateNote(ctx context.Context, userID int64, deckPublicID, ca
 	templates := GenerateCardTemplates(ct.Name, fields)
 	for _, tmpl := range templates {
 		if _, err := s.q.CreateCard(ctx, dbsqlc.CreateCardParams{
-			PublicID: xid.New().String(),
-			NoteID:   n.ID,
-			Template: tmpl,
-			DueAt:    time.Now(),
+			PublicID:     xid.New().String(),
+			NoteID:       n.ID,
+			Template:     tmpl,
+			DueAt:        time.Now(),
+			IntervalDays: 1,
+			EaseFactor:   2.5,
 		}); err != nil {
 			span.RecordError(err)
 			span.SetStatus(codes.Error, err.Error())

@@ -33,9 +33,8 @@ const (
 // reflection-formatted method names, remove the leading slash and convert the remaining slash to a
 // period.
 const (
-	// ReviewServiceGetDueCardsProcedure is the fully-qualified name of the ReviewService's GetDueCards
-	// RPC.
-	ReviewServiceGetDueCardsProcedure = "/review.v1.ReviewService/GetDueCards"
+	// ReviewServiceGetCardsProcedure is the fully-qualified name of the ReviewService's GetCards RPC.
+	ReviewServiceGetCardsProcedure = "/review.v1.ReviewService/GetCards"
 	// ReviewServiceSubmitReviewProcedure is the fully-qualified name of the ReviewService's
 	// SubmitReview RPC.
 	ReviewServiceSubmitReviewProcedure = "/review.v1.ReviewService/SubmitReview"
@@ -43,7 +42,7 @@ const (
 
 // ReviewServiceClient is a client for the review.v1.ReviewService service.
 type ReviewServiceClient interface {
-	GetDueCards(context.Context, *connect.Request[v1.GetDueCardsRequest]) (*connect.Response[v1.GetDueCardsResponse], error)
+	GetCards(context.Context, *connect.Request[v1.GetCardsRequest]) (*connect.Response[v1.GetCardsResponse], error)
 	SubmitReview(context.Context, *connect.Request[v1.SubmitReviewRequest]) (*connect.Response[v1.SubmitReviewResponse], error)
 }
 
@@ -58,10 +57,10 @@ func NewReviewServiceClient(httpClient connect.HTTPClient, baseURL string, opts 
 	baseURL = strings.TrimRight(baseURL, "/")
 	reviewServiceMethods := v1.File_review_v1_review_proto.Services().ByName("ReviewService").Methods()
 	return &reviewServiceClient{
-		getDueCards: connect.NewClient[v1.GetDueCardsRequest, v1.GetDueCardsResponse](
+		getCards: connect.NewClient[v1.GetCardsRequest, v1.GetCardsResponse](
 			httpClient,
-			baseURL+ReviewServiceGetDueCardsProcedure,
-			connect.WithSchema(reviewServiceMethods.ByName("GetDueCards")),
+			baseURL+ReviewServiceGetCardsProcedure,
+			connect.WithSchema(reviewServiceMethods.ByName("GetCards")),
 			connect.WithClientOptions(opts...),
 		),
 		submitReview: connect.NewClient[v1.SubmitReviewRequest, v1.SubmitReviewResponse](
@@ -75,13 +74,13 @@ func NewReviewServiceClient(httpClient connect.HTTPClient, baseURL string, opts 
 
 // reviewServiceClient implements ReviewServiceClient.
 type reviewServiceClient struct {
-	getDueCards  *connect.Client[v1.GetDueCardsRequest, v1.GetDueCardsResponse]
+	getCards     *connect.Client[v1.GetCardsRequest, v1.GetCardsResponse]
 	submitReview *connect.Client[v1.SubmitReviewRequest, v1.SubmitReviewResponse]
 }
 
-// GetDueCards calls review.v1.ReviewService.GetDueCards.
-func (c *reviewServiceClient) GetDueCards(ctx context.Context, req *connect.Request[v1.GetDueCardsRequest]) (*connect.Response[v1.GetDueCardsResponse], error) {
-	return c.getDueCards.CallUnary(ctx, req)
+// GetCards calls review.v1.ReviewService.GetCards.
+func (c *reviewServiceClient) GetCards(ctx context.Context, req *connect.Request[v1.GetCardsRequest]) (*connect.Response[v1.GetCardsResponse], error) {
+	return c.getCards.CallUnary(ctx, req)
 }
 
 // SubmitReview calls review.v1.ReviewService.SubmitReview.
@@ -91,7 +90,7 @@ func (c *reviewServiceClient) SubmitReview(ctx context.Context, req *connect.Req
 
 // ReviewServiceHandler is an implementation of the review.v1.ReviewService service.
 type ReviewServiceHandler interface {
-	GetDueCards(context.Context, *connect.Request[v1.GetDueCardsRequest]) (*connect.Response[v1.GetDueCardsResponse], error)
+	GetCards(context.Context, *connect.Request[v1.GetCardsRequest]) (*connect.Response[v1.GetCardsResponse], error)
 	SubmitReview(context.Context, *connect.Request[v1.SubmitReviewRequest]) (*connect.Response[v1.SubmitReviewResponse], error)
 }
 
@@ -102,10 +101,10 @@ type ReviewServiceHandler interface {
 // and JSON codecs. They also support gzip compression.
 func NewReviewServiceHandler(svc ReviewServiceHandler, opts ...connect.HandlerOption) (string, http.Handler) {
 	reviewServiceMethods := v1.File_review_v1_review_proto.Services().ByName("ReviewService").Methods()
-	reviewServiceGetDueCardsHandler := connect.NewUnaryHandler(
-		ReviewServiceGetDueCardsProcedure,
-		svc.GetDueCards,
-		connect.WithSchema(reviewServiceMethods.ByName("GetDueCards")),
+	reviewServiceGetCardsHandler := connect.NewUnaryHandler(
+		ReviewServiceGetCardsProcedure,
+		svc.GetCards,
+		connect.WithSchema(reviewServiceMethods.ByName("GetCards")),
 		connect.WithHandlerOptions(opts...),
 	)
 	reviewServiceSubmitReviewHandler := connect.NewUnaryHandler(
@@ -116,8 +115,8 @@ func NewReviewServiceHandler(svc ReviewServiceHandler, opts ...connect.HandlerOp
 	)
 	return "/review.v1.ReviewService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
-		case ReviewServiceGetDueCardsProcedure:
-			reviewServiceGetDueCardsHandler.ServeHTTP(w, r)
+		case ReviewServiceGetCardsProcedure:
+			reviewServiceGetCardsHandler.ServeHTTP(w, r)
 		case ReviewServiceSubmitReviewProcedure:
 			reviewServiceSubmitReviewHandler.ServeHTTP(w, r)
 		default:
@@ -129,8 +128,8 @@ func NewReviewServiceHandler(svc ReviewServiceHandler, opts ...connect.HandlerOp
 // UnimplementedReviewServiceHandler returns CodeUnimplemented from all methods.
 type UnimplementedReviewServiceHandler struct{}
 
-func (UnimplementedReviewServiceHandler) GetDueCards(context.Context, *connect.Request[v1.GetDueCardsRequest]) (*connect.Response[v1.GetDueCardsResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("review.v1.ReviewService.GetDueCards is not implemented"))
+func (UnimplementedReviewServiceHandler) GetCards(context.Context, *connect.Request[v1.GetCardsRequest]) (*connect.Response[v1.GetCardsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("review.v1.ReviewService.GetCards is not implemented"))
 }
 
 func (UnimplementedReviewServiceHandler) SubmitReview(context.Context, *connect.Request[v1.SubmitReviewRequest]) (*connect.Response[v1.SubmitReviewResponse], error) {

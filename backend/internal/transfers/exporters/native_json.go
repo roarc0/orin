@@ -2,6 +2,7 @@ package exporters
 
 import (
 	"encoding/json"
+	"fmt"
 	"time"
 )
 
@@ -99,4 +100,43 @@ func ExportNativeJSON(input ExportInput) ([]byte, error) {
 		out.Decks = append(out.Decks, nd)
 	}
 	return json.MarshalIndent(out, "", "  ")
+}
+
+func ImportNativeJSON(data []byte) (*ImportResult, error) {
+	var input nativeExport
+	if err := json.Unmarshal(data, &input); err != nil {
+		return nil, err
+	}
+	if input.Version == "" {
+		return nil, fmt.Errorf("native JSON import is missing version")
+	}
+
+	out := &ImportResult{Decks: make([]ImportedDeck, 0, len(input.Decks))}
+	for _, deck := range input.Decks {
+		importedDeck := ImportedDeck{Name: deck.Name, Description: deck.Description}
+		for _, note := range deck.Notes {
+			fields := note.Fields
+			if fields == nil {
+				fields = map[string]string{}
+			}
+			cardType := note.CardType
+			if cardType == "" {
+				cardType = "basic"
+			}
+			importedNote := ImportedNote{CardType: cardType, Fields: fields, SourceID: note.ID}
+			for _, card := range note.Cards {
+				importedNote.Cards = append(importedNote.Cards, ImportedCard{
+					Template:     card.Template,
+					DueAt:        card.DueAt,
+					IntervalDays: card.IntervalDays,
+					EaseFactor:   card.EaseFactor,
+					Repetitions:  card.Repetitions,
+					Lapses:       card.Lapses,
+				})
+			}
+			importedDeck.Notes = append(importedDeck.Notes, importedNote)
+		}
+		out.Decks = append(out.Decks, importedDeck)
+	}
+	return out, nil
 }
