@@ -5,6 +5,7 @@ import (
 	"os"
 	"testing"
 
+	"github.com/jackc/pgx/v5/stdlib"
 	"github.com/roarc/orin/backend/internal/auth"
 	"github.com/roarc/orin/backend/internal/db"
 	dbsqlc "github.com/roarc/orin/backend/internal/db/sqlc"
@@ -22,7 +23,7 @@ func TestProvisionUser_CreatesNewUser(t *testing.T) {
 	}
 	defer pool.Close()
 
-	q := dbsqlc.New(pool)
+	q := dbsqlc.New(stdlib.OpenDBFromPool(pool))
 	svc := users.NewService(q)
 
 	p := auth.Principal{Subject: "test-subject-users-1", Email: "a@b.com", DisplayName: "Alice"}

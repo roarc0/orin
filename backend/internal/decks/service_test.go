@@ -5,6 +5,7 @@ import (
 	"os"
 	"testing"
 
+	"github.com/jackc/pgx/v5/stdlib"
 	"github.com/roarc/orin/backend/internal/auth"
 	"github.com/roarc/orin/backend/internal/db"
 	dbsqlc "github.com/roarc/orin/backend/internal/db/sqlc"
@@ -23,7 +24,7 @@ func TestCreateDeck(t *testing.T) {
 	}
 	defer pool.Close()
 
-	q := dbsqlc.New(pool)
+	q := dbsqlc.New(stdlib.OpenDBFromPool(pool))
 	userSvc := users.NewService(q)
 	p := auth.Principal{Subject: "deck-test-user-1", Email: "d@d.com", DisplayName: "Deck User"}
 	u, err := userSvc.ProvisionUser(context.Background(), p)
