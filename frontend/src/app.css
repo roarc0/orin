@@ -141,3 +141,22 @@
     @apply rounded-box border border-base-300 bg-base-200/60;
   }
 }
+
+@plugin "daisyui/theme" {
+  name: "amber";
+  default: false;
+  prefersdark: false;
+  color-scheme: "light";
+  --color-base-100: oklch(99% 0.01 75);
+  --color-base-200: oklch(96% 0.02 75);
+  --color-base-300: oklch(88% 0.03 75);
+  --color-base-content: oklch(24% 0.05 75);
+  --color-primary: oklch(70% 0.17 75);
+  --color-primary-content: oklch(20% 0.05 75);
+  --color-secondary: oklch(65% 0.15 45);
+  --color-secondary-content: oklch(98% 0.01 45);
+  --color-accent: oklch(61% 0.18 302);
+  --radius-selector: 0.5rem;
+  --radius-field: 0.5rem;
+  --radius-box: 0.5rem;
+}

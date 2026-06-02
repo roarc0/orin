@@ -1,6 +1,6 @@
 <script lang="ts">
   import '../app.css';
-  import BookOpen from '@lucide/svelte/icons/book-open';
+  import Lightbulb from '@lucide/svelte/icons/lightbulb';
 import Dumbbell from '@lucide/svelte/icons/dumbbell';
 import Layers3 from '@lucide/svelte/icons/layers-3';
 import Repeat2 from '@lucide/svelte/icons/repeat-2';
@@ -14,7 +14,7 @@ import Repeat2 from '@lucide/svelte/icons/repeat-2';
     <div class="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
       <a class="flex min-w-0 items-center gap-3" href="/decks" aria-label="Orin decks">
         <span class="grid size-10 shrink-0 place-items-center rounded-box bg-primary text-primary-content">
-          <BookOpen size={22} />
+          <Lightbulb size={22} />
         </span>
         <span class="min-w-0">
           <span class="block truncate text-lg font-semibold leading-5">Orin</span>

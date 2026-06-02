@@ -2,7 +2,7 @@
   import BookOpen from '@lucide/svelte/icons/book-open';
 import MoreVertical from '@lucide/svelte/icons/more-vertical';
 import Pencil from '@lucide/svelte/icons/pencil';
-import Play from '@lucide/svelte/icons/play';
+
 import Trash2 from '@lucide/svelte/icons/trash-2';
   import type { Deck } from '$api/deck/v1/deck_pb.js';
 
@@ -63,9 +63,9 @@ import Trash2 from '@lucide/svelte/icons/trash-2';
       <div class="badge {deck.dueCount > 0 ? 'badge-warning' : 'badge-success'} badge-outline">
         {deck.dueCount} due
       </div>
-      <a class="btn btn-primary btn-sm" href="/review?deck={deck.id}" aria-label="Study {deck.name}">
-        <Play size={16} />
-        Study
+      <a class="btn btn-primary btn-sm" href="/decks/{deck.id}" aria-label="Manage {deck.name}">
+        <MoreVertical size={16} />
+        Manage
       </a>
     </div>
   </div>
