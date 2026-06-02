@@ -90,6 +90,13 @@ import Upload from '@lucide/svelte/icons/upload';
       </p>
     </div>
     <div class="flex flex-wrap gap-2">
+      {#if !deckId}
+        <label class="btn btn-secondary" class:btn-disabled={busy || importing}>
+          <Upload size={18} />
+          {importing ? 'Importing' : 'Import package'}
+          <input class="hidden" type="file" accept=".apkg,application/zip" disabled={busy || importing} onchange={importPackage} />
+        </label>
+      {/if}
       <button class="btn btn-primary" type="button" disabled={busy || importing} onclick={() => exportFile(TransferFormat.ANKI_APKG)}>
         <Download size={18} />
         Export package
@@ -98,13 +105,6 @@ import Upload from '@lucide/svelte/icons/upload';
         <Download size={18} />
         Export JSON
       </button>
-      {#if !deckId}
-        <label class="btn btn-secondary" class:btn-disabled={busy || importing}>
-          <Upload size={18} />
-          {importing ? 'Importing' : 'Import package'}
-          <input class="hidden" type="file" accept=".apkg,application/zip" disabled={busy || importing} onchange={importPackage} />
-        </label>
-      {/if}
     </div>
   </div>
   {#if message}

@@ -2,7 +2,7 @@
   import { page } from '$app/stores';
   import { onMount } from 'svelte';
   import ArrowLeft from '@lucide/svelte/icons/arrow-left';
-  import { Rating } from '$api/review/v1/review_pb.js';
+  import { Rating, ReviewCardFilter } from '$api/review/v1/review_pb.js';
   import { reviewClient } from '$lib/api/client';
   import EmptyState from '$lib/components/EmptyState.svelte';
   import PageHeader from '$lib/components/PageHeader.svelte';
@@ -17,17 +17,28 @@
 
   const deckId = $derived($page.url.searchParams.get('deck') ?? '');
 
-  onMount(async () => {
-    if (!deckId) {
-      loading = false;
-      return;
-    }
+  let practiceAll = $state(false);
+
+  async function fetchCards(filterAll: boolean) {
+    if (!deckId) return;
+    loading = true;
+    error = '';
     try {
-      const res = await reviewClient.getDueCards({ deckId, limit: 20 });
+      const filter = filterAll ? ReviewCardFilter.ALL : ReviewCardFilter.DUE;
+      const res = await reviewClient.getCards({ deckId, limit: 50, filter });
       cards = res.cards.map(c => ({ id: c.id, fields: c.fields, template: c.template }));
+      practiceAll = filterAll;
     } catch (e: unknown) {
       error = e instanceof Error ? e.message : String(e);
     } finally {
+      loading = false;
+    }
+  }
+
+  onMount(() => {
+    if (deckId) {
+      fetchCards(false);
+    } else {
       loading = false;
     }
   });
@@ -88,11 +99,14 @@
   {:else if !current}
     <EmptyState
       icon="check"
-      title="No cards due"
-      description="You are caught up for this deck. Add more cards or come back when the scheduler marks cards as due."
+      title={practiceAll ? "Done practicing" : "No cards due"}
+      description={practiceAll ? "You've reviewed all cards." : "You are caught up for this deck. Add more cards or come back when the scheduler marks cards as due."}
     >
       {#snippet actions()}
-        <a class="btn btn-primary" href="/decks/{deckId}">Back to deck</a>
+        {#if !practiceAll}
+          <button class="btn btn-primary" onclick={() => fetchCards(true)}>Practice all cards</button>
+        {/if}
+        <a class="btn btn-ghost" href="/decks/{deckId}">Back to deck</a>
       {/snippet}
     </EmptyState>
   {:else}

@@ -2,18 +2,15 @@
   import BookOpen from '@lucide/svelte/icons/book-open';
 import MoreVertical from '@lucide/svelte/icons/more-vertical';
 import Pencil from '@lucide/svelte/icons/pencil';
-
 import Trash2 from '@lucide/svelte/icons/trash-2';
   import type { Deck } from '$api/deck/v1/deck_pb.js';
 
   let {
     deck,
     ondelete,
-    onrename,
   }: {
     deck: Deck;
     ondelete: (deck: Deck) => void;
-    onrename: (deck: Deck) => void;
   } = $props();
 
   const progress = $derived(deck.cardCount > 0 ? Math.max(0, Math.min(100, Math.round(((deck.cardCount - deck.dueCount) / deck.cardCount) * 100))) : 0);
@@ -29,10 +26,6 @@ import Trash2 from '@lucide/svelte/icons/trash-2';
         <MoreVertical size={18} />
       </button>
       <div class="dropdown-content z-10 mt-2 w-44 rounded-box border border-base-300 bg-base-100 p-1 shadow-lg">
-        <button class="btn btn-ghost btn-sm w-full justify-start" type="button" onclick={() => onrename(deck)}>
-          <Pencil size={16} />
-          Rename
-        </button>
         <button class="btn btn-ghost btn-sm w-full justify-start text-error" type="button" onclick={() => ondelete(deck)}>
           <Trash2 size={16} />
           Delete
@@ -64,7 +57,7 @@ import Trash2 from '@lucide/svelte/icons/trash-2';
         {deck.dueCount} due
       </div>
       <a class="btn btn-primary btn-sm" href="/decks/{deck.id}" aria-label="Manage {deck.name}">
-        <MoreVertical size={16} />
+        <Pencil size={16} />
         Manage
       </a>
     </div>

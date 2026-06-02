@@ -2,15 +2,15 @@
   import { goto, invalidateAll } from '$app/navigation';
   import ArrowLeft from '@lucide/svelte/icons/arrow-left';
 import BookOpen from '@lucide/svelte/icons/book-open';
-import Clock3 from '@lucide/svelte/icons/clock-3';
+import Plus from '@lucide/svelte/icons/plus';
 import Pencil from '@lucide/svelte/icons/pencil';
 import Trash2 from '@lucide/svelte/icons/trash-2';
   import type { Note } from '$api/note/v1/note_pb.js';
-  import { noteClient } from '$lib/api/client';
+  import { deckClient, noteClient } from '$lib/api/client';
+  import EditableText from '$lib/components/EditableText.svelte';
   import EmptyState from '$lib/components/EmptyState.svelte';
   import NoteComposer from '$lib/components/NoteComposer.svelte';
   import NotesTable from '$lib/components/NotesTable.svelte';
-  import PageHeader from '$lib/components/PageHeader.svelte';
   import StatTile from '$lib/components/StatTile.svelte';
   import type { PageData } from './$types';
 
@@ -122,18 +122,34 @@ import Trash2 from '@lucide/svelte/icons/trash-2';
     </button>
   </div>
 
-  <PageHeader
-    eyebrow="Deck"
-    title={data.deck?.name ?? 'Deck'}
-    description={data.deck?.description || 'Add basic front/back cards and keep the deck ready for reviews.'}
-  >
-    {#snippet actions()}
-      <a class="btn btn-primary" href="/review?deck={data.deck?.id ?? ''}">
-        <Clock3 size={18} />
-        Study due
-      </a>
-    {/snippet}
-  </PageHeader>
+  <header class="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+    <div class="max-w-3xl w-full">
+      <p class="text-xs font-semibold uppercase tracking-wide text-primary">Deck</p>
+      <div class="mt-1">
+        <EditableText 
+          value={data.deck?.name ?? 'Deck'} 
+          inputClass="text-3xl font-semibold md:text-4xl !p-0 !h-auto border-transparent focus:border-primary bg-transparent w-full"
+          onsave={async (val) => {
+            if (!data.deck) return;
+            await deckClient.updateDeck({ id: data.deck.id, name: val, description: data.deck.description });
+            await invalidateAll();
+          }}
+        />
+      </div>
+      <div class="mt-2">
+        <EditableText 
+          value={data.deck?.description || ''} 
+          multiline={true}
+          inputClass="text-sm md:text-base !p-0 !min-h-0 border-transparent focus:border-primary bg-transparent w-full resize-none"
+          onsave={async (val) => {
+            if (!data.deck) return;
+            await deckClient.updateDeck({ id: data.deck.id, name: data.deck.name, description: val });
+            await invalidateAll();
+          }}
+        />
+      </div>
+    </div>
+  </header>
 
   <section class="grid gap-4 md:grid-cols-3">
     <StatTile label="Notes" value={data.notes.length} icon="book-open" />

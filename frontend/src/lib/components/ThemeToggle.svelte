@@ -6,8 +6,15 @@
   const themes = {
     system: { label: 'System', light: 'orinlight', dark: 'orindark' },
     light: { label: 'Light', light: 'orinlight', dark: 'orinlight' },
-    mint: { label: 'Mint', light: 'orinmint', dark: 'orinmint' },
     dark: { label: 'Dark', light: 'orindark', dark: 'orindark' },
+    dim: { label: 'Dim (Soft Gray)', light: 'dim', dark: 'dim' },
+    mint: { label: 'Mint', light: 'orinmint', dark: 'orinmint' },
+    corporate: { label: 'Corporate', light: 'corporate', dark: 'corporate' },
+    nord: { label: 'Nord', light: 'nord', dark: 'nord' },
+    midnight: { label: 'Midnight', light: 'midnight', dark: 'midnight' },
+    coffee: { label: 'Coffee', light: 'coffee', dark: 'coffee' },
+    rose: { label: 'Rose', light: 'rose', dark: 'rose' },
+    amber: { label: 'Amber', light: 'amber', dark: 'amber' },
   };
 
   type ThemeChoice = keyof typeof themes;

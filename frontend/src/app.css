@@ -160,3 +160,129 @@
   --radius-field: 0.5rem;
   --radius-box: 0.5rem;
 }
+
+@plugin "daisyui/theme" {
+  name: "dim";
+  default: false;
+  prefersdark: true;
+  color-scheme: "dark";
+  --color-base-100: oklch(24% 0.01 250);
+  --color-base-200: oklch(20% 0.01 250);
+  --color-base-300: oklch(16% 0.01 250);
+  --color-base-content: oklch(85% 0.01 250);
+  --color-primary: oklch(65% 0.1 250);
+  --color-primary-content: oklch(15% 0.02 250);
+  --color-secondary: oklch(65% 0.1 200);
+  --color-secondary-content: oklch(15% 0.02 200);
+  --color-accent: oklch(65% 0.1 300);
+  --color-neutral: oklch(30% 0.01 250);
+  --color-neutral-content: oklch(85% 0.01 250);
+  --radius-selector: 0.5rem;
+  --radius-field: 0.5rem;
+  --radius-box: 0.5rem;
+}
+
+@plugin "daisyui/theme" {
+  name: "corporate";
+  default: false;
+  prefersdark: false;
+  color-scheme: "light";
+  --color-base-100: oklch(100% 0 0);
+  --color-base-200: oklch(96% 0.005 250);
+  --color-base-300: oklch(92% 0.01 250);
+  --color-base-content: oklch(20% 0.02 250);
+  --color-primary: oklch(50% 0.15 250);
+  --color-primary-content: oklch(98% 0 0);
+  --color-secondary: oklch(60% 0.1 200);
+  --color-secondary-content: oklch(98% 0 0);
+  --color-accent: oklch(60% 0.1 300);
+  --color-neutral: oklch(30% 0.02 250);
+  --color-neutral-content: oklch(98% 0 0);
+  --radius-selector: 0.25rem;
+  --radius-field: 0.25rem;
+  --radius-box: 0.25rem;
+}
+
+@plugin "daisyui/theme" {
+  name: "nord";
+  default: false;
+  prefersdark: false;
+  color-scheme: "light";
+  --color-base-100: oklch(98% 0.01 220);
+  --color-base-200: oklch(94% 0.02 220);
+  --color-base-300: oklch(90% 0.03 220);
+  --color-base-content: oklch(30% 0.05 220);
+  --color-primary: oklch(55% 0.12 220);
+  --color-primary-content: oklch(98% 0.01 220);
+  --color-secondary: oklch(60% 0.1 200);
+  --color-secondary-content: oklch(98% 0.01 200);
+  --color-accent: oklch(65% 0.1 260);
+  --color-neutral: oklch(40% 0.05 220);
+  --color-neutral-content: oklch(98% 0.01 220);
+  --radius-selector: 0.5rem;
+  --radius-field: 0.5rem;
+  --radius-box: 0.5rem;
+}
+
+@plugin "daisyui/theme" {
+  name: "midnight";
+  default: false;
+  prefersdark: true;
+  color-scheme: "dark";
+  --color-base-100: oklch(14% 0.02 260);
+  --color-base-200: oklch(12% 0.02 260);
+  --color-base-300: oklch(10% 0.02 260);
+  --color-base-content: oklch(90% 0.01 260);
+  --color-primary: oklch(60% 0.15 260);
+  --color-primary-content: oklch(98% 0.01 260);
+  --color-secondary: oklch(55% 0.15 290);
+  --color-secondary-content: oklch(98% 0.01 290);
+  --color-accent: oklch(60% 0.15 320);
+  --color-neutral: oklch(25% 0.02 260);
+  --color-neutral-content: oklch(90% 0.01 260);
+  --radius-selector: 0.5rem;
+  --radius-field: 0.5rem;
+  --radius-box: 0.5rem;
+}
+
+@plugin "daisyui/theme" {
+  name: "coffee";
+  default: false;
+  prefersdark: true;
+  color-scheme: "dark";
+  --color-base-100: oklch(20% 0.02 50);
+  --color-base-200: oklch(16% 0.02 50);
+  --color-base-300: oklch(12% 0.02 50);
+  --color-base-content: oklch(85% 0.02 50);
+  --color-primary: oklch(55% 0.12 50);
+  --color-primary-content: oklch(98% 0.01 50);
+  --color-secondary: oklch(50% 0.12 80);
+  --color-secondary-content: oklch(98% 0.01 80);
+  --color-accent: oklch(55% 0.12 20);
+  --color-neutral: oklch(30% 0.02 50);
+  --color-neutral-content: oklch(85% 0.02 50);
+  --radius-selector: 0.5rem;
+  --radius-field: 0.5rem;
+  --radius-box: 0.5rem;
+}
+
+@plugin "daisyui/theme" {
+  name: "rose";
+  default: false;
+  prefersdark: false;
+  color-scheme: "light";
+  --color-base-100: oklch(99% 0.01 350);
+  --color-base-200: oklch(96% 0.02 350);
+  --color-base-300: oklch(92% 0.03 350);
+  --color-base-content: oklch(25% 0.05 350);
+  --color-primary: oklch(60% 0.15 350);
+  --color-primary-content: oklch(98% 0.01 350);
+  --color-secondary: oklch(55% 0.12 320);
+  --color-secondary-content: oklch(98% 0.01 320);
+  --color-accent: oklch(60% 0.12 20);
+  --color-neutral: oklch(40% 0.05 350);
+  --color-neutral-content: oklch(98% 0.01 350);
+  --radius-selector: 0.75rem;
+  --radius-field: 0.75rem;
+  --radius-box: 0.75rem;
+}

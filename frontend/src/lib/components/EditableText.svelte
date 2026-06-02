@@ -1,2 +1,111 @@
-"<script lang=\"ts\">\n  import { Pencil, Check, X } from '@lucide/svelte';\n\n  let {\n    value,\n    multiline = false,\n    inputClass = '',\n    onsave\n  }: {\n    value: string;\n    multiline?: boolean;\n    inputClass?: string;\n    onsave: (val: string) => Promise<void> | void;\n  } = $props();\n\n  let editing = $state(false);\n  let editValue = $state(value);\n  let saving = $state(false);\n\n  function startEdit() {\n    editValue = value;\n    editing = true;\n  }\n\n  function cancelEdit() {\n    editing = false;\n  }\n\n  async function save() {\n    if (editValue.trim() === value) {\n      editing = false;\n      return;\n    }\n    if (!editValue.trim()) return;\n\n    saving = true;\n    try {\n      await onsave(editValue.trim());\n      editing = false;\n    } catch (e: unknown) {\n      alert(e instanceof Error ? e.message : String(e));\n    } finally {\n      saving = false;\n    }\n  }\n\n  function onKeyDown(e: KeyboardEvent) {\n    if (e.key === 'Escape') cancelEdit();\n    if (e.key === 'Enter' && !multiline && !e.shiftKey) {\n      e.preventDefault();\n      save();\n    }\n  }\n\n  // Update editValue if the external value changes while not editing\n  $effect(() => {\n    if (!editing) {\n      editValue = value;\n    }\n  });\n</script>\n\n{#if editing}\n  <div class=\"flex w-full flex-col gap-2 font-sans text-base font-normal tracking-normal text-base-content\">\n    {#if multiline}\n      <textarea\n        class=\"textarea textarea-bordered w-full {inputClass}\"\n        bind:value={editValue}\n        onkeydown={onKeyDown}\n        disabled={saving}\n        autofocus\n      ></textarea>\n    {:else}\n      <input\n        class=\"input input-bordered w-full {inputClass}\"\n        bind:value={editValue}\n        onkeydown={onKeyDown}\n        disabled={saving}\n        autofocus\n      />\n    {/if}\n    <div class=\"flex gap-2\">\n      <button class=\"btn btn-sm btn-ghost\" type=\"button\" disabled={saving} onclick={cancelEdit}>\n        <X size={16} /> Cancel\n      </button>
-<truncated 711 bytes>
+<script lang="ts">
+  import Pencil from '@lucide/svelte/icons/pencil';
+  import { fade } from 'svelte/transition';
+
+  let {
+    value,
+    multiline = false,
+    inputClass = '',
+    onsave
+  }: {
+    value: string;
+    multiline?: boolean;
+    inputClass?: string;
+    onsave: (val: string) => Promise<void> | void;
+  } = $props();
+
+  let editing = $state(false);
+  let editValue = $state(value);
+  let saving = $state(false);
+
+  function startEdit() {
+    editValue = value;
+    editing = true;
+  }
+
+  function cancelEdit() {
+    editing = false;
+  }
+
+  async function save() {
+    if (editValue.trim() === value) {
+      editing = false;
+      return;
+    }
+    if (!editValue.trim()) return;
+
+    saving = true;
+    try {
+      await onsave(editValue.trim());
+      editing = false;
+    } catch (e: unknown) {
+      alert(e instanceof Error ? e.message : String(e));
+    } finally {
+      saving = false;
+    }
+  }
+
+  function onKeyDown(e: KeyboardEvent) {
+    if (e.key === 'Escape') cancelEdit();
+    if (e.key === 'Enter' && !multiline && !e.shiftKey) {
+      e.preventDefault();
+      save();
+    }
+  }
+
+  // Update editValue if the external value changes while not editing
+  $effect(() => {
+    if (!editing) {
+      editValue = value;
+    }
+  });
+</script>
+
+<div class="group font-sans tracking-normal text-base-content w-full relative">
+  {#if editing}
+    <div in:fade={{ duration: 100, delay: 100 }} out:fade={{ duration: 100 }} class="flex-1 relative w-full">
+      {#if multiline}
+        <textarea
+          class="w-full bg-transparent outline-none border-b border-base-content/30 focus:border-primary p-0 {inputClass}"
+          bind:value={editValue}
+          onkeydown={onKeyDown}
+          onblur={save}
+          disabled={saving}
+          autofocus
+        ></textarea>
+      {:else}
+        <input
+          class="w-full bg-transparent outline-none border-b border-base-content/30 focus:border-primary p-0 {inputClass}"
+          bind:value={editValue}
+          onkeydown={onKeyDown}
+          onblur={save}
+          disabled={saving}
+          autofocus
+        />
+      {/if}
+      {#if saving}
+        <div class="absolute right-0 top-1 p-1 text-base-content/40">
+          <span class="loading loading-spinner loading-xs"></span>
+        </div>
+      {/if}
+    </div>
+  {:else}
+    <div in:fade={{ duration: 100, delay: 100 }} out:fade={{ duration: 100 }} class="inline-flex items-start max-w-full">
+      <div class="cursor-text p-0 {inputClass.replace(/\bw-full\b/g, '')}" onclick={startEdit} onkeydown={(e) => e.key === 'Enter' && startEdit()} role="button" tabindex="0">
+        {#if value}
+          <span class="whitespace-pre-wrap">{value}</span>
+        {:else}
+          <span class="italic text-base-content/40">Empty...</span>
+        {/if}
+      </div>
+      <button
+        class="mt-1 ml-2 p-1 text-base-content/40 transition-colors hover:text-primary focus:text-primary opacity-0 group-hover:opacity-100 focus-within:opacity-100"
+        type="button"
+        onclick={startEdit}
+        aria-label="Edit"
+      >
+        <Pencil size={18} />
+      </button>
+    </div>
+  {/if}
+</div>
