@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: orin-config
+  namespace: orin
+data:
+  PORT: "8080"
+  AUTH_MODE: "jwt"
+  LOG_LEVEL: "info"
+  METRICS_ENABLED: "true"
+  TRACING_ENABLED: "false"
