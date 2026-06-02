@@ -1,6 +1,6 @@
 <script lang="ts">
   import Pencil from '@lucide/svelte/icons/pencil';
-import Trash2 from '@lucide/svelte/icons/trash-2';
+  import Trash2 from '@lucide/svelte/icons/trash-2';
   import type { Note } from '$api/note/v1/note_pb.js';
 
   let {
@@ -26,19 +26,19 @@ import Trash2 from '@lucide/svelte/icons/trash-2';
       </thead>
       <tbody>
         {#each notes as note}
-          <tr>
+          <tr class="hover">
             <td class="align-top">
-              <div class="max-w-xl whitespace-pre-wrap font-medium">{note.fields['front'] ?? '-'}</div>
+              <div class="max-w-xl whitespace-pre-wrap font-medium">{note.fields['front'] ?? note.fields['text'] ?? '-'}</div>
             </td>
             <td class="align-top">
               <div class="max-w-xl whitespace-pre-wrap text-base-content/70">{note.fields['back'] ?? '-'}</div>
             </td>
             <td>
               <div class="flex justify-end gap-1">
-                <button class="btn btn-ghost btn-sm btn-square" type="button" aria-label="Edit card" onclick={() => onedit(note)}>
+                <button class="btn btn-ghost btn-sm btn-square" type="button" aria-label="Edit note" onclick={() => onedit(note)}>
                   <Pencil size={16} />
                 </button>
-                <button class="btn btn-ghost btn-sm btn-square text-error" type="button" aria-label="Delete card" onclick={() => ondelete(note)}>
+                <button class="btn btn-ghost btn-sm btn-square text-error" type="button" aria-label="Delete note" onclick={() => ondelete(note)}>
                   <Trash2 size={16} />
                 </button>
               </div>

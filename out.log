@@ -1,0 +1,36 @@
+--- FOUND IN "/Users/roarc/repos/orin/frontend/src/lib/components/NotesTable.svelte" ---
+{
+  "Description": "\"Fix NotesTable to display text fields for cloze notes\"",
+  "Instruction": "\"Update NotesTable to display the \\\"text\\\" field if \\\"front\\\" is missing.\"",
+  "ReplacementChunks": "[{\"AllowMultiple\":false,\"EndLine\":30,\"ReplacementContent\":\"              <div class=\\\"max-w-xl whitespace-pre-wrap font-medium\\\">{note.fields['front'] ?? note.fields['text'] ?? '-'}</div>\",\"StartLine\":30,\"TargetContent\":\"              <div class=\\\"max-w-xl whitespace-pre-wrap font-medium\\\">{note.fields['front'] ?? '-'}</div>\"}]",
+  "TargetFile": "\"/Users/roarc/repos/orin/frontend/src/lib/components/NotesTable.svelte\"",
+  "toolAction": "\"Updating file content\"",
+  "toolSummary": "\"Update NotesTable.svelte\""
+}
+--- FOUND IN "/Users/roarc/repos/orin/frontend/src/lib/components/ReviewTrainer.svelte" ---
+{
+  "Description": "\"Update ReviewTrainer to parse and display cloze format\"",
+  "Instruction": "\"Update ReviewTrainer.svelte to parse {{c1::...}} cloze markers and render them dynamically based on the active template and flipped state.\"",
+  "ReplacementChunks": "[{\"AllowMultiple\":false,\"EndLine\":23,\"ReplacementContent\":\"  const front = $derived(card.fields['front'] ?? card.fields['text'] ?? '');\\n  const back = $derived(card.fields['back'] ?? '');\\n\\n  const isCloze = $derived(card.template.startsWith('cloze_'));\\n  const activeClozeId = $derived(isCloze ? card.template.replace('cloze_', '') : '');\\n\\n  type ClozePart = { type: 'text'; content: string } | { type: 'cloze'; id: string; content: string; hint?: string };\\n\\n  const parsedCloze = $derived.by(() => {\\n    if (!isCloze || !front) return [];\\n    const regex = /\\\\{\\\\{c(\\\\d+)::(.*?)(?:::([^}]*?))?\\\\}\\\\}/gs;\\n    const parts: ClozePart[] = [];\\n    let lastIndex = 0;\\n    let match;\\n    while ((match = regex.exec(front)) !== null) {\\n      if (match.index > lastIndex) {\\n        parts.push({ type: 'text', content: front.slice(lastIndex, match.index) });\\n      }\\n      parts.push({ type: 'cloze', id: match[1], content: match[2], hint: match[3] });\\n      lastIndex = regex.lastIndex;\\n    }\\n    if (lastIndex < front.length) {\\n      parts.push({ type: 'text', content: front.slice(lastIndex) });\\n    }\\n    return parts;\\n  });\\n</script>\",\"StartLine\":21,\"TargetContent\":\"  const front = $derived(card.fields['front'] ?? card.fields['text'] ?? '');\\n  const back = $derived(card.fields['back'] ?? '');\\n</script>\"},{\"AllowMultiple\":false,\"EndLine\":54,\"ReplacementContent\":\"        <div class=\\\"mt-4 whitespace-pre-wrap text-2xl font-semibold leading-10 md:text-4xl md:leading-[3.25rem]\\\">\\n          {#if isCloze}\\n            {#each parsedCloze as part}\\n              {#if part.type === 'text'}\\n                {part.content}\\n              {:else if part.type === 'cloze'}\\n                {#if part.id === activeClozeId}\\n                  {#if flipped}\\n                    <span class=\\\"text-primary\\\">{part.content}</span>\\n                  {:else}\\n                    <span class=\\\"text-primary/70\\\">[{part.hint ? part.hint : '...'}]</span>\\n                  {/if}\\n                {:else}\\n                  {part.cont\n<truncated 1237 bytes>",
+  "TargetFile": "\"/Users/roarc/repos/orin/frontend/src/lib/components/ReviewTrainer.svelte\"",
+  "toolAction": "\"Updating file content\"",
+  "toolSummary": "\"Update ReviewTrainer.svelte\""
+}
+--- FOUND IN "/Users/roarc/repos/orin/frontend/src/lib/components/NotesTable.svelte" ---
+{
+  "Description": "\"Fix NotesTable to display text fields for cloze notes\"",
+  "Instruction": "\"Update NotesTable to display the \\\"text\\\" field if \\\"front\\\" is missing.\"",
+  "ReplacementChunks": "[{\"AllowMultiple\":false,\"EndLine\":30,\"ReplacementContent\":\"              <div class=\\\"max-w-xl whitespace-pre-wrap font-medium\\\">{note.fields['front'] ?? note.fields['text'] ?? '-'}</div>\",\"StartLine\":30,\"TargetContent\":\"              <div class=\\\"max-w-xl whitespace-pre-wrap font-medium\\\">{note.fields['front'] ?? '-'}</div>\"}]",
+  "TargetFile": "\"/Users/roarc/repos/orin/frontend/src/lib/components/NotesTable.svelte\"",
+  "toolAction": "\"Updating file content\"",
+  "toolSummary": "\"Update NotesTable.svelte\""
+}
+--- FOUND IN "/Users/roarc/repos/orin/frontend/src/lib/components/ReviewTrainer.svelte" ---
+{
+  "Description": "\"Update ReviewTrainer to parse and display cloze format\"",
+  "Instruction": "\"Update ReviewTrainer.svelte to parse {{c1::...}} cloze markers and render them dynamically based on the active template and flipped state.\"",
+  "ReplacementChunks": "[{\"AllowMultiple\":false,\"EndLine\":23,\"ReplacementContent\":\"  const front = $derived(card.fields['front'] ?? card.fields['text'] ?? '');\\n  const back = $derived(card.fields['back'] ?? '');\\n\\n  const isCloze = $derived(card.template.startsWith('cloze_'));\\n  const activeClozeId = $derived(isCloze ? card.template.replace('cloze_', '') : '');\\n\\n  type ClozePart = { type: 'text'; content: string } | { type: 'cloze'; id: string; content: string; hint?: string };\\n\\n  const parsedCloze = $derived.by(() => {\\n    if (!isCloze || !front) return [];\\n    const regex = /\\\\{\\\\{c(\\\\d+)::(.*?)(?:::([^}]*?))?\\\\}\\\\}/gs;\\n    const parts: ClozePart[] = [];\\n    let lastIndex = 0;\\n    let match;\\n    while ((match = regex.exec(front)) !== null) {\\n      if (match.index > lastIndex) {\\n        parts.push({ type: 'text', content: front.slice(lastIndex, match.index) });\\n      }\\n      parts.push({ type: 'cloze', id: match[1], content: match[2], hint: match[3] });\\n      lastIndex = regex.lastIndex;\\n    }\\n    if (lastIndex < front.length) {\\n      parts.push({ type: 'text', content: front.slice(lastIndex) });\\n    }\\n    return parts;\\n  });\\n</script>\",\"StartLine\":21,\"TargetContent\":\"  const front = $derived(card.fields['front'] ?? card.fields['text'] ?? '');\\n  const back = $derived(card.fields['back'] ?? '');\\n</script>\"},{\"AllowMultiple\":false,\"EndLine\":54,\"ReplacementContent\":\"        <div class=\\\"mt-4 whitespace-pre-wrap text-2xl font-semibold leading-10 md:text-4xl md:leading-[3.25rem]\\\">\\n          {#if isCloze}\\n            {#each parsedCloze as part}\\n              {#if part.type === 'text'}\\n                {part.content}\\n              {:else if part.type === 'cloze'}\\n                {#if part.id === activeClozeId}\\n                  {#if flipped}\\n                    <span class=\\\"text-primary\\\">{part.content}</span>\\n                  {:else}\\n                    <span class=\\\"text-primary/70\\\">[{part.hint ? part.hint : '...'}]</span>\\n                  {/if}\\n                {:else}\\n                  {part.cont\n<truncated 1237 bytes>",
+  "TargetFile": "\"/Users/roarc/repos/orin/frontend/src/lib/components/ReviewTrainer.svelte\"",
+  "toolAction": "\"Updating file content\"",
+  "toolSummary": "\"Update ReviewTrainer.svelte\""
+}

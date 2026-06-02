@@ -1,9 +1,9 @@
 <script lang="ts">
   import CheckCircle2 from '@lucide/svelte/icons/check-circle-2';
-import Eye from '@lucide/svelte/icons/eye';
-import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
-import Sparkles from '@lucide/svelte/icons/sparkles';
-import Timer from '@lucide/svelte/icons/timer';
+  import Eye from '@lucide/svelte/icons/eye';
+  import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
+  import Sparkles from '@lucide/svelte/icons/sparkles';
+  import Timer from '@lucide/svelte/icons/timer';
   import { Rating } from '$api/review/v1/review_pb.js';
 
   let {
@@ -14,7 +14,7 @@ import Timer from '@lucide/svelte/icons/timer';
     onflip,
     onrate,
   }: {
-    card: { id: string; fields: Record<string, string>; template: string };
+    card: { id: string; fields: Record<string, string>; template: string; isDue?: boolean };
     flipped: boolean;
     remaining: number;
     reviewing?: boolean;
@@ -24,6 +24,30 @@ import Timer from '@lucide/svelte/icons/timer';
 
   const front = $derived(card.fields['front'] ?? card.fields['text'] ?? '');
   const back = $derived(card.fields['back'] ?? '');
+
+  const isCloze = $derived(card.template.startsWith('cloze_'));
+  const activeClozeId = $derived(isCloze ? card.template.replace('cloze_', '') : '');
+
+  type ClozePart = { type: 'text'; content: string } | { type: 'cloze'; id: string; content: string; hint?: string };
+
+  const parsedCloze = $derived.by(() => {
+    if (!isCloze || !front) return [];
+    const regex = /\{\{c(\d+)::(.*?)(?:::([^}]*?))?\}\}/gs;
+    const parts: ClozePart[] = [];
+    let lastIndex = 0;
+    let match;
+    while ((match = regex.exec(front)) !== null) {
+      if (match.index > lastIndex) {
+        parts.push({ type: 'text', content: front.slice(lastIndex, match.index) });
+      }
+      parts.push({ type: 'cloze', id: match[1], content: match[2], hint: match[3] });
+      lastIndex = regex.lastIndex;
+    }
+    if (lastIndex < front.length) {
+      parts.push({ type: 'text', content: front.slice(lastIndex) });
+    }
+    return parts;
+  });
 </script>
 
 <section class="mx-auto w-full max-w-4xl">
@@ -31,6 +55,9 @@ import Timer from '@lucide/svelte/icons/timer';
     <div class="badge badge-primary badge-outline gap-2 py-3">
       <Timer size={14} />
       {remaining} in queue
+    </div>
+    <div class="badge {card.isDue ? 'badge-success' : 'badge-info'} badge-outline py-3">
+      {card.isDue ? 'Due now' : 'Practice'}
     </div>
     <div class="text-sm text-base-content/60">{flipped ? 'Rate the recall quality' : 'Read the prompt, then reveal the answer'}</div>
   </div>
@@ -40,7 +67,25 @@ import Timer from '@lucide/svelte/icons/timer';
       <div class="flex-1">
         <p class="text-xs font-semibold uppercase tracking-wide text-primary">Front</p>
         <div class="mt-4 whitespace-pre-wrap text-2xl font-semibold leading-10 md:text-4xl md:leading-[3.25rem]">
-          {front || 'Empty front'}
+          {#if isCloze}
+            {#each parsedCloze as part}
+              {#if part.type === 'text'}
+                {part.content}
+              {:else if part.type === 'cloze'}
+                {#if part.id === activeClozeId}
+                  {#if flipped}
+                    <span class="text-primary">{part.content}</span>
+                  {:else}
+                    <span class="text-primary/70">[{part.hint ? part.hint : '...'}]</span>
+                  {/if}
+                {:else}
+                  {part.content}
+                {/if}
+              {/if}
+            {/each}
+          {:else}
+            {front || 'Empty front'}
+          {/if}
         </div>
       </div>
 
