@@ -1,11 +1,14 @@
 <script lang="ts">
+  import { tick } from 'svelte';
+  import { clozeIds } from '$lib/cloze';
+  import ClozePrompt from './ClozePrompt.svelte';
   import Plus from '@lucide/svelte/icons/plus';
 
   let {
     onsubmit,
     adding = false,
   }: {
-    onsubmit: (type: 'basic' | 'cloze', front: string, back: string) => Promise<void> | void;
+    onsubmit: (type: 'basic' | 'cloze', front: string, back: string) => Promise<void>;
     adding?: boolean;
   } = $props();
 
@@ -13,16 +16,15 @@
   let back = $state('');
   let frontEl: HTMLTextAreaElement | null = $state(null);
 
-  const isCloze = $derived(/\{\{c\d+::/.test(front));
-  const hasValidCloze = $derived(/\{\{c\d+::.+?\}\}/.test(front));
-  
-  const canSubmit = $derived(
-    front.trim() !== '' &&
-    (isCloze ? hasValidCloze : back.trim() !== '')
-  );
+  let error = $state('');
+  let saved = $state('');
+  const isCloze = $derived(front.includes('{{c'));
+  const ids = $derived(clozeIds(front));
+  const canSubmit = $derived(front.trim() && (isCloze ? ids.length : back.trim()));
 
   function applyCloze() {
     if (!frontEl) return;
+    saved = error = '';
     const start = frontEl.selectionStart;
     const end = frontEl.selectionEnd;
     const selectedText = front.substring(start, end);
@@ -44,15 +46,22 @@
   }
 
   async function submit() {
-    if (!canSubmit) return;
-    await onsubmit(isCloze ? 'cloze' : 'basic', front.trim(), back.trim());
-    front = '';
-    back = '';
+    if (!canSubmit || adding) return;
+    error = saved = '';
+    try {
+      await onsubmit(isCloze ? 'cloze' : 'basic', front.trim(), back.trim());
+      saved = ids.length > 1 ? ids.length + ' cards added' : 'Card added';
+      front = back = '';
+      await tick();
+      frontEl?.focus({ preventScroll: true });
+    } catch {
+      error = 'Could not confirm the save. Your draft is still here.';
+    }
   }
 </script>
 
-<form class="surface p-4 md:p-5" onsubmit={(event) => { event.preventDefault(); void submit(); }}>
-  <div class="grid gap-4 lg:grid-cols-2">
+<form class="surface p-4 md:p-5" oninput={() => saved = error = ''} onsubmit={(event) => { event.preventDefault(); void submit(); }}>
+  <fieldset disabled={adding} class="grid gap-4 sm:grid-cols-2">
     <div class="grid gap-2">
       <div class="flex items-center justify-between">
         <label class="text-sm font-medium text-base-content/70" for="new-card-front">{isCloze ? 'Text' : 'Front'}</label>
@@ -63,26 +72,39 @@
       <textarea
         id="new-card-front"
         bind:this={frontEl}
-        class="textarea textarea-bordered min-h-32 w-full resize-y"
+        class="textarea textarea-bordered min-h-24 w-full resize-y"
         placeholder={isCloze ? "Question, prompt, or term (e.g. The capital of {{c1::France}} is Paris)" : "Question, prompt, or term"}
         bind:value={front}
       ></textarea>
     </div>
     <div class="grid gap-2">
-      <label class="text-sm font-medium text-base-content/70" for="new-card-back">{isCloze ? 'Extra' : 'Back'}</label>
+      <label class="text-sm font-medium text-base-content/70" for="new-card-back">{isCloze ? 'Extra (optional)' : 'Back'}</label>
       <textarea
         id="new-card-back"
-        class="textarea textarea-bordered min-h-32 w-full resize-y"
-        placeholder={isCloze ? "Optional hints or additional info" : "Answer, explanation, or detail"}
-        disabled={isCloze}
+        class="textarea textarea-bordered min-h-24 w-full resize-y"
+        placeholder={isCloze ? "Add context to show after reveal" : "Answer, explanation, or detail"}
         bind:value={back}
       ></textarea>
     </div>
-  </div>
-  <div class="mt-4 flex items-center justify-between">
-    <div class="text-sm text-error/80">
-      {#if isCloze && front.trim() && !hasValidCloze}
-        Please add at least one cloze marker (e.g. {`{{c1::text}}`})
+  </fieldset>
+  {#if ids.length}
+    <div class="mt-4 space-y-2 rounded-xl bg-base-200 p-4 text-sm">
+      <p class="font-semibold">Preview · {ids.length} {ids.length === 1 ? 'card' : 'cards'}</p>
+      {#each ids as id}
+        <p class="whitespace-pre-wrap [overflow-wrap:anywhere]"><ClozePrompt text={front} active={id} /></p>
+      {/each}
+    </div>
+  {/if}
+  <div class="mt-4 flex items-center justify-between gap-3">
+    <div class="text-sm" role="status">
+      {#if error}
+        <span class="text-error">{error}</span>
+      {:else if isCloze && !ids.length}
+        Complete each hidden part, for example {`{{c1::Rome}}`}.
+      {:else if saved}
+        <span class="font-semibold text-primary">{saved}</span>
+      {:else}
+        <span class="text-base-content/65">{isCloze ? 'Use the same number to hide parts together.' : 'Select text to hide part of a sentence.'}</span>
       {/if}
     </div>
     <button class="btn btn-primary" type="submit" disabled={adding || !canSubmit}>

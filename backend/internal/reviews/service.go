@@ -42,6 +42,9 @@ func (s *Service) SubmitReview(ctx context.Context, userID int64, cardPublicID s
 	ctx, span := otel.Tracer("orin.reviews").Start(ctx, "SubmitReview")
 	defer span.End()
 
+	if rating < RatingAgain || rating > RatingEasy {
+		return time.Time{}, fmt.Errorf("invalid rating")
+	}
 	card, err := s.q.GetCardByPublicID(ctx, cardPublicID)
 	if err != nil {
 		span.RecordError(err)
@@ -62,7 +65,8 @@ func (s *Service) SubmitReview(ctx context.Context, userID int64, cardPublicID s
 	next := Schedule(state, rating, now)
 	dueAt := NextDueAt(next, now)
 
-	updated, err := s.q.UpdateCardSchedule(ctx, dbsqlc.UpdateCardScheduleParams{
+	_, err = s.q.RecordReview(ctx, dbsqlc.RecordReviewParams{
+		Rating:         int32(rating),
 		PublicID:       cardPublicID,
 		DueAt:          dueAt,
 		IntervalDays:   next.IntervalDays,
@@ -71,21 +75,18 @@ func (s *Service) SubmitReview(ctx context.Context, userID int64, cardPublicID s
 		Lapses:         int32(next.Lapses),
 		LastReviewedAt: sql.NullTime{Time: now, Valid: true},
 	})
+	if err == sql.ErrNoRows {
+		// Another tab or a retry already moved the card out of the due queue.
+		current, err := s.q.GetCardByPublicID(ctx, cardPublicID)
+		if err != nil {
+			return time.Time{}, err
+		}
+		return current.DueAt, nil
+	}
 	if err != nil {
 		span.RecordError(err)
 		span.SetStatus(codes.Error, err.Error())
-		return time.Time{}, fmt.Errorf("update card schedule: %w", err)
-	}
-
-	if _, err := s.q.CreateReviewLog(ctx, dbsqlc.CreateReviewLogParams{
-		CardID:       updated.ID,
-		Rating:       int32(rating),
-		IntervalDays: next.IntervalDays,
-		EaseFactor:   next.EaseFactor,
-	}); err != nil {
-		span.RecordError(err)
-		span.SetStatus(codes.Error, err.Error())
-		return time.Time{}, fmt.Errorf("create review log: %w", err)
+		return time.Time{}, fmt.Errorf("record review: %w", err)
 	}
 
 	return dueAt, nil

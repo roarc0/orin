@@ -15,8 +15,12 @@
   } = $props();
 
   let editing = $state(false);
-  let editValue = $state(value);
+  let editValue = $state('');
   let saving = $state(false);
+
+  function focusField(field: HTMLElement) {
+    field.focus();
+  }
 
   function startEdit() {
     editValue = value;
@@ -28,11 +32,12 @@
   }
 
   async function save() {
+    if (!editing || saving) return;
     if (editValue.trim() === value) {
       editing = false;
       return;
     }
-    if (!editValue.trim()) return;
+    if (!multiline && !editValue.trim()) return cancelEdit();
 
     saving = true;
     try {
@@ -53,12 +58,6 @@
     }
   }
 
-  // Update editValue if the external value changes while not editing
-  $effect(() => {
-    if (!editing) {
-      editValue = value;
-    }
-  });
 </script>
 
 <div class="group font-sans tracking-normal text-base-content w-full relative">
@@ -71,7 +70,7 @@
           onkeydown={onKeyDown}
           onblur={save}
           disabled={saving}
-          autofocus
+          use:focusField
         ></textarea>
       {:else}
         <input
@@ -80,11 +79,11 @@
           onkeydown={onKeyDown}
           onblur={save}
           disabled={saving}
-          autofocus
+          use:focusField
         />
       {/if}
       {#if saving}
-        <div class="absolute right-0 top-1 p-1 text-base-content/40">
+        <div class="absolute right-0 top-1 p-1 text-base-content/60">
           <span class="loading loading-spinner loading-xs"></span>
         </div>
       {/if}
@@ -93,13 +92,13 @@
     <div in:fade={{ duration: 100, delay: 100 }} out:fade={{ duration: 100 }} class="inline-flex items-start max-w-full">
       <div class="cursor-text p-0 {inputClass.replace(/\bw-full\b/g, '')}" onclick={startEdit} onkeydown={(e) => e.key === 'Enter' && startEdit()} role="button" tabindex="0">
         {#if value}
-          <span class="whitespace-pre-wrap">{value}</span>
+          <span class="whitespace-pre-wrap [overflow-wrap:anywhere]">{value}</span>
         {:else}
-          <span class="italic text-base-content/40">Empty...</span>
+          <span class="italic text-base-content/60">Add a description</span>
         {/if}
       </div>
       <button
-        class="mt-1 ml-2 p-1 text-base-content/40 transition-colors hover:text-primary focus:text-primary opacity-0 group-hover:opacity-100 focus-within:opacity-100"
+        class="mt-1 ml-2 p-1 text-base-content/60 transition-colors hover:text-primary focus:text-primary opacity-0 group-hover:opacity-100 focus-within:opacity-100"
         type="button"
         onclick={startEdit}
         aria-label="Edit"

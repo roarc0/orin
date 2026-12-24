@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ClozePrompt from './ClozePrompt.svelte';
   import Pencil from '@lucide/svelte/icons/pencil';
   import Trash2 from '@lucide/svelte/icons/trash-2';
   import type { Note } from '$api/note/v1/note_pb.js';
@@ -26,12 +27,16 @@
       </thead>
       <tbody>
         {#each notes as note}
+          {@const f = note.fields}
+          {@const cloze = note.cardTypeId === 'cloze'}
+          {@const front = (cloze && f.text) || f['front'] || f['text'] || f['field_1'] || Object.entries(f).find(([k, v]) => k !== 'anki_guid' && v.trim())?.[1] || '-'}
+          {@const back = cloze ? f.back ?? f.field_2 ?? '' : f['back'] || f['field_2'] || Object.entries(f).filter(([k, v]) => k !== 'anki_guid' && v.trim())[1]?.[1] || '-'}
           <tr class="hover">
             <td class="align-top">
-              <div class="max-w-xl whitespace-pre-wrap font-medium">{note.fields['front'] ?? note.fields['text'] ?? '-'}</div>
+              <div class="max-w-xl whitespace-pre-wrap font-medium [overflow-wrap:anywhere]">{#if cloze}<ClozePrompt text={front} revealed />{:else}{front}{/if}</div>
             </td>
             <td class="align-top">
-              <div class="max-w-xl whitespace-pre-wrap text-base-content/70">{note.fields['back'] ?? '-'}</div>
+              <div class="max-w-xl whitespace-pre-wrap text-base-content/70">{back}</div>
             </td>
             <td>
               <div class="flex justify-end gap-1">

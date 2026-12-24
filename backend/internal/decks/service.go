@@ -49,7 +49,7 @@ func (s *Service) CreateDeck(ctx context.Context, userID int64, name, descriptio
 	return &d, nil
 }
 
-func (s *Service) GetDeck(ctx context.Context, userID int64, publicID string) (*dbsqlc.Deck, error) {
+func (s *Service) GetDeck(ctx context.Context, userID int64, publicID string) (*dbsqlc.GetDeckByPublicIDRow, error) {
 	ctx, span := otel.Tracer("orin.decks").Start(ctx, "GetDeck")
 	defer span.End()
 

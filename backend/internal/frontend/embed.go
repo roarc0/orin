@@ -11,7 +11,7 @@ import (
 	"io/fs"
 )
 
-//go:embed build
+//go:embed all:build
 var files embed.FS
 
 // FS returns the static file system rooted at the build output directory.

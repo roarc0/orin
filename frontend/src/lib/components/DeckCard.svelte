@@ -1,65 +1,47 @@
 <script lang="ts">
-  import BookOpen from '@lucide/svelte/icons/book-open';
-import MoreVertical from '@lucide/svelte/icons/more-vertical';
-import Pencil from '@lucide/svelte/icons/pencil';
-import Trash2 from '@lucide/svelte/icons/trash-2';
+  import Layers3 from '@lucide/svelte/icons/layers-3';
+  import MoreVertical from '@lucide/svelte/icons/more-vertical';
+  import Trash2 from '@lucide/svelte/icons/trash-2';
+  import ArrowRight from '@lucide/svelte/icons/arrow-right';
   import type { Deck } from '$api/deck/v1/deck_pb.js';
 
-  let {
-    deck,
-    ondelete,
-  }: {
-    deck: Deck;
-    ondelete: (deck: Deck) => void;
-  } = $props();
-
-  const progress = $derived(deck.cardCount > 0 ? Math.max(0, Math.min(100, Math.round(((deck.cardCount - deck.dueCount) / deck.cardCount) * 100))) : 0);
+  let { deck, ondelete }: { deck: Deck; ondelete: (deck: Deck) => void } = $props();
 </script>
 
-<article class="surface group flex min-h-56 flex-col p-5 transition hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md">
-  <div class="flex items-start justify-between gap-3">
-    <div class="rounded-box bg-primary/10 p-3 text-primary">
-      <BookOpen size={24} />
-    </div>
+<article class="surface flex min-w-0 flex-col gap-3 rounded-2xl p-4 sm:gap-5 sm:p-5 transition-shadow hover:shadow-md">
+  <div class="flex items-center justify-between gap-2">
+    <span class="rounded-xl bg-primary/10 p-2.5 text-primary"><Layers3 size={21} /></span>
+    {#if deck.cardCount}
+      <span class="ml-auto rounded-full px-3 py-1 text-xs font-semibold {deck.dueCount ? 'bg-primary/10 text-primary' : 'bg-success/15'}">
+        {deck.dueCount ? deck.dueCount + ' due' : 'Caught up'}
+      </span>
+    {/if}
     <div class="dropdown dropdown-end">
-      <button class="btn btn-ghost btn-sm btn-square" type="button" aria-label="Deck actions">
+      <button class="btn btn-ghost btn-sm btn-square" type="button" aria-label="Deck actions for {deck.name}">
         <MoreVertical size={18} />
       </button>
       <div class="dropdown-content z-10 mt-2 w-44 rounded-box border border-base-300 bg-base-100 p-1 shadow-lg">
         <button class="btn btn-ghost btn-sm w-full justify-start text-error" type="button" onclick={() => ondelete(deck)}>
-          <Trash2 size={16} />
-          Delete
+          <Trash2 size={16} /> Delete
         </button>
       </div>
     </div>
   </div>
-
-  <div class="mt-5 flex-1">
-    <a class="text-xl font-semibold hover:text-primary" href="/decks/{deck.id}">{deck.name}</a>
-    {#if deck.description}
-      <p class="mt-2 line-clamp-2 text-sm leading-6 text-base-content/65">{deck.description}</p>
-    {:else}
-      <p class="mt-2 text-sm leading-6 text-base-content/45">No description yet.</p>
-    {/if}
+  <div class="flex-1 [overflow-wrap:anywhere]">
+    <a class="text-xl font-semibold tracking-tight hover:text-primary" href="/decks/{deck.id}">{deck.name}</a>
+    <p class="mt-1 line-clamp-2 text-sm text-base-content/65">
+      {deck.cardCount} {deck.cardCount === 1 ? 'card' : 'cards'}{deck.description ? ' · ' + deck.description : ''}
+    </p>
   </div>
-
-  <div class="mt-5 space-y-4">
-    <div>
-      <div class="mb-2 flex items-center justify-between text-xs font-medium text-base-content/60">
-        <span>{progress}% retained</span>
-        <span>{deck.cardCount} cards</span>
-      </div>
-      <progress class="progress progress-primary h-2 w-full" value={progress} max="100"></progress>
-    </div>
-
-    <div class="flex items-center justify-between gap-3">
-      <div class="badge {deck.dueCount > 0 ? 'badge-warning' : 'badge-success'} badge-outline">
-        {deck.dueCount} due
-      </div>
-      <a class="btn btn-primary btn-sm" href="/decks/{deck.id}" aria-label="Manage {deck.name}">
-        <Pencil size={16} />
-        Manage
+  <div class="flex items-center gap-2">
+    {#if deck.cardCount}
+      <a class="btn flex-1 {deck.dueCount ? 'btn-primary' : 'btn-soft btn-primary'}"
+        href="/review?deck={deck.id}{deck.dueCount ? '' : '&practice=1'}">
+        {deck.dueCount ? 'Study' : 'Practice'} <ArrowRight size={16} />
       </a>
-    </div>
+      <a class="btn btn-ghost" href="/decks/{deck.id}" aria-label="Manage {deck.name}">Manage</a>
+    {:else}
+      <a class="btn btn-soft btn-primary flex-1" href="/decks/{deck.id}">Add first note <ArrowRight size={16} /></a>
+    {/if}
   </div>
 </article>

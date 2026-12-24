@@ -10,7 +10,6 @@ import (
 	"connectrpc.com/connect"
 	"connectrpc.com/otelconnect"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
-	"github.com/rs/zerolog/log"
 	deckv1connect "github.com/roarc/orin/api/go/deck/v1/deckv1connect"
 	notev1connect "github.com/roarc/orin/api/go/note/v1/notev1connect"
 	reviewv1connect "github.com/roarc/orin/api/go/review/v1/reviewv1connect"
@@ -22,6 +21,7 @@ import (
 	"github.com/roarc/orin/backend/internal/reviews"
 	"github.com/roarc/orin/backend/internal/transfers"
 	"github.com/roarc/orin/backend/internal/users"
+	"github.com/rs/zerolog/log"
 )
 
 func NewMux(
@@ -49,7 +49,13 @@ func NewMux(
 	mux.Handle(transferv1connect.NewTransferServiceHandler(&TransferHandler{transfers: transferSvc, users: userSvc}, interceptors))
 
 	if staticFiles != nil {
-		mux.Handle("/", http.FileServer(http.FS(staticFiles)))
+		mux.Handle("/", http.FileServerFS(staticFiles))
+		// Serve the SPA shell on direct visits and reloads without masking missing assets.
+		for _, route := range []string{"GET /decks", "GET /decks/{id}", "GET /review", "GET /transfer"} {
+			mux.HandleFunc(route, func(w http.ResponseWriter, r *http.Request) {
+				http.ServeFileFS(w, r, staticFiles, "index.html")
+			})
+		}
 	}
 
 	return corsMiddleware(mux)
@@ -79,14 +85,14 @@ func loggingInterceptor() connect.UnaryInterceptorFunc {
 			start := time.Now()
 			resp, err := next(ctx, req)
 			dur := time.Since(start).Milliseconds()
-			
+
 			codeStr := "ok"
 			ev := log.Info()
 			if err != nil {
 				codeStr = connect.CodeOf(err).String()
 				ev = log.Error().Err(err)
 			}
-			
+
 			ev.Str("proc", req.Spec().Procedure).
 				Str("code", codeStr).
 				Int64("ms", dur).

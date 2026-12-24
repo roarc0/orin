@@ -71,7 +71,7 @@ func main() {
 	q := dbsqlc.New(sqlDB)
 	userSvc := users.NewService(q)
 	deckSvc := decks.NewService(q)
-	noteSvc := notes.NewService(q)
+	noteSvc := notes.NewService(sqlDB)
 	reviewSvc := reviews.NewService(q)
 	transferSvc := transfers.NewService(q)
 

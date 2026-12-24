@@ -4,7 +4,7 @@ SELECT d.*,
     COUNT(c.id) FILTER (WHERE c.due_at <= NOW())::INT AS due_count
 FROM decks d
 LEFT JOIN notes n ON n.deck_id = d.id
-LEFT JOIN cards c ON c.note_id = n.id
+LEFT JOIN cards c ON c.note_id = n.id AND NOT c.retired
 WHERE d.user_id = $1
 GROUP BY d.id
 ORDER BY d.created_at DESC;
@@ -15,7 +15,14 @@ VALUES ($1, $2, $3, $4)
 RETURNING *;
 
 -- name: GetDeckByPublicID :one
-SELECT * FROM decks WHERE public_id = $1 AND user_id = $2 LIMIT 1;
+SELECT d.*,
+    COUNT(c.id)::INT AS card_count,
+    COUNT(c.id) FILTER (WHERE c.due_at <= NOW())::INT AS due_count
+FROM decks d
+LEFT JOIN notes n ON n.deck_id = d.id
+LEFT JOIN cards c ON c.note_id = n.id AND NOT c.retired
+WHERE d.public_id = $1 AND d.user_id = $2
+GROUP BY d.id;
 
 -- name: UpdateDeck :one
 UPDATE decks SET name = $3, description = $4, updated_at = NOW()

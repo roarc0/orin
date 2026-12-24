@@ -1,157 +1,154 @@
 <script lang="ts">
-  import { invalidateAll } from '$app/navigation';
-  import Layers3 from '@lucide/svelte/icons/layers-3';
-import Plus from '@lucide/svelte/icons/plus';
-import Trash2 from '@lucide/svelte/icons/trash-2';
+  import { tick } from 'svelte';
+  import { goto, invalidateAll } from '$app/navigation';
+  import ArrowRight from '@lucide/svelte/icons/arrow-right';
+  import Plus from '@lucide/svelte/icons/plus';
   import type { Deck } from '$api/deck/v1/deck_pb.js';
   import { deckClient } from '$lib/api/client';
+  import DailyActions from '$lib/components/DailyActions.svelte';
   import DeckCard from '$lib/components/DeckCard.svelte';
-  import EmptyState from '$lib/components/EmptyState.svelte';
-  import PageHeader from '$lib/components/PageHeader.svelte';
-  import StatTile from '$lib/components/StatTile.svelte';
   import type { PageData } from './$types';
 
   let { data }: { data: PageData } = $props();
-  let creating = $state(false);
-  let showAddModal = $state(false);
-  let deletingDeck = $state<Deck | null>(null);
+  let dialog: HTMLDialogElement;
+  let deleting = $state<Deck | null>(null);
   let saving = $state(false);
-  
-  let newDeckName = $state('');
-  let newDeckDescription = $state('');
+  let error = $state('');
+  let name = $state('');
+  let description = $state('');
+  let query = $state('');
 
-  const totalCards = $derived(data.decks.reduce((sum, deck) => sum + deck.cardCount, 0));
-  const totalDue = $derived(data.decks.reduce((sum, deck) => sum + deck.dueCount, 0));
+  const decks = $derived([...data.decks].sort((a,b) => b.dueCount - a.dueCount));
+  const visible = $derived(decks.filter(d => d.name.toLowerCase().includes(query.trim().toLowerCase())));
+  const dueDecks = $derived(decks.filter(d => d.dueCount));
+  const due = $derived(decks.reduce((sum, d) => sum + d.dueCount, 0));
+  const cards = $derived(decks.reduce((sum, d) => sum + d.cardCount, 0));
 
-  async function createDeck() {
-    if (!newDeckName.trim()) return;
-    creating = true;
-    try {
-      await deckClient.createDeck({ name: newDeckName.trim(), description: newDeckDescription.trim() });
-      await invalidateAll();
-      showAddModal = false;
-      newDeckName = '';
-      newDeckDescription = '';
-    } catch (e: unknown) {
-      alert(e instanceof Error ? e.message : String(e));
-    } finally {
-      creating = false;
-    }
+  async function open(deck: Deck | null = null) {
+    deleting = deck;
+    error = '';
+    await tick();
+    dialog.showModal();
   }
 
-  async function deleteDeck() {
-    if (!deletingDeck) return;
+  async function save(event: SubmitEvent) {
+    event.preventDefault();
+    if (saving || (!deleting && !name.trim())) return;
     saving = true;
     try {
-      await deckClient.deleteDeck({ id: deletingDeck.id });
-      deletingDeck = null;
-      await invalidateAll();
-    } catch (e: unknown) {
-      alert(e instanceof Error ? e.message : String(e));
+      if (deleting) {
+        await deckClient.deleteDeck({ id: deleting.id });
+        dialog.close();
+        await invalidateAll();
+      } else {
+        const { deck } = await deckClient.createDeck({ name: name.trim(), description: description.trim() });
+        dialog.close();
+        name = description = '';
+        await goto('/decks/' + deck!.id);
+      }
+    } catch {
+      error = 'Could not save your changes. Check your connection and try again.';
     } finally {
       saving = false;
     }
   }
 </script>
 
-<svelte:head>
-  <title>Decks | Orin</title>
-</svelte:head>
+<svelte:head><title>Decks | Orin</title></svelte:head>
 
-<div class="space-y-6">
-  <PageHeader
-    eyebrow="Library"
-    title="Decks"
-    description="Create focused decks, keep card counts visible, and jump straight into due reviews."
-  >
-    {#snippet actions()}
-      <button class="btn btn-primary" type="button" onclick={() => showAddModal = true}>
-        <Plus size={18} />
-        Add deck
-      </button>
-    {/snippet}
-  </PageHeader>
+<section class="hero-panel relative isolate overflow-hidden rounded-3xl px-5 py-5 text-white sm:px-10 sm:py-10">
+  <svg class="absolute top-1/2 right-[4%] -z-10 hidden w-[34%] -translate-y-1/2 sm:block" viewBox="0 0 360 280" fill="none" aria-hidden="true">
+    <circle cx="185" cy="145" r="127" stroke="white" opacity=".18"/>
+    <circle cx="185" cy="145" r="105" fill="white" opacity=".08"/>
+    <g transform="rotate(-18 160 148)">
+      <rect x="65" y="76" width="172" height="128" rx="17" fill="#87e1da"/>
+      <rect x="81" y="91" width="172" height="128" rx="17" fill="#9dacf9" stroke="#bccaff"/>
+    </g>
+    <g transform="rotate(10 200 138)">
+      <rect x="111" y="69" width="170" height="129" rx="17" fill="#fff"/>
+      <path d="M143 100h47m-47 17h87" stroke="#ccdafa" stroke-width="8" stroke-linecap="round"/>
+      <path d="M203 157l13 13 30-34" stroke="#2864df" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    <path d="M83 26q0 26 26 26-26 0-26 26 0-26-26-26 26 0 26-26M288 179q0 20 20 20-20 0-20 20 0-20-20-20 20 0 20-20" fill="#ffda88"/>
+  </svg>
+  <p class="text-xs font-bold tracking-[.18em] text-white/85 uppercase">{cards ? 'Today' : 'Welcome to Orin'}</p>
+  <h1 class="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">
+    {due ? due + (due === 1 ? ' card due' : ' cards due') : cards ? 'All caught up' : 'What will you learn?'}
+  </h1>
+  <p class="mt-2 text-white/85 sm:max-w-[58%]">
+    {#if due}
+      {#if dueDecks.length > 1}
+        Across {dueDecks.length} decks · Previously studied cards come first.
+      {:else}
+        <strong class="text-white [overflow-wrap:anywhere]">{decks[0].name}</strong>
+      {/if}
+    {:else if cards}
+      Practice anytime without changing your schedule.
+    {:else}
+      Add a question and answer to make your first flashcard.
+    {/if}
+  </p>
+  <div class="mt-4 flex flex-wrap sm:mt-6 items-center gap-2">
+    {#if due}
+      <DailyActions {due} onDark />
+    {:else if cards}
+      <a class="btn border-0 bg-white text-blue-900 shadow-none hover:bg-blue-50" href="/review">Choose a deck <ArrowRight size={17} /></a>
+    {:else}
+      {#if decks.length}
+        <a class="btn border-0 bg-white text-blue-900" href="/decks/{decks[0].id}">Add first note</a>
+      {:else}
+        <button class="btn border-0 bg-white text-blue-900" onclick={() => open()}><Plus size={17} /> Create a deck</button>
+      {/if}
+      <a class="btn btn-ghost hover:bg-white/10" href="/transfer">Import a deck</a>
+    {/if}
+  </div>
+</section>
 
-  <section class="grid gap-4 md:grid-cols-3">
-    <StatTile label="Decks" value={data.decks.length} icon="layers" />
-    <StatTile label="Cards" value={totalCards} icon="book" tone="secondary" />
-    <StatTile label="Due now" value={totalDue} icon="clock" tone="accent" />
-  </section>
-
-
-
-  {#if data.decks.length === 0}
-    <EmptyState
-      icon="layers"
-      title="No decks yet"
-      description="Start with one deck for a subject or habit. Add cards on the deck page, then review them when they become due."
-    >
-      {#snippet actions()}
-        <button class="btn btn-primary" type="button" onclick={() => showAddModal = true}>Create a deck</button>
-      {/snippet}
-    </EmptyState>
-  {:else}
-    <section class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-      {#each data.decks as deck}
-        <DeckCard deck={deck} ondelete={(deck) => deletingDeck = deck} />
+{#if decks.length}
+  <section class="mt-5 sm:mt-8">
+    <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h2 class="text-2xl font-semibold tracking-tight">Your decks</h2>
+        <p class="text-sm text-base-content/65">{decks.length} {decks.length === 1 ? 'deck' : 'decks'} · {cards} {cards === 1 ? 'card' : 'cards'}</p>
+      </div>
+      <button class="btn btn-outline border-base-300 bg-base-100" onclick={() => open()}><Plus size={17} /> Add deck</button>
+    </div>
+    {#if decks.length > 6 || query}
+      <input type="search" class="input mb-4 w-full" aria-label="Search decks" placeholder="Search decks" bind:value={query} />
+    {/if}
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {#each visible as deck (deck.id)}
+        <DeckCard {deck} ondelete={open} />
+      {:else}
+        <p>No matching decks.</p>
       {/each}
-    </section>
-  {/if}
-</div>
-
-
-{#if deletingDeck}
-  <div class="fixed inset-0 z-[100] grid place-items-center bg-neutral/50 p-4" role="dialog" aria-modal="true">
-    <button class="absolute inset-0" type="button" aria-label="Close" onclick={() => deletingDeck = null}></button>
-    <div class="relative z-10 w-full max-w-lg rounded-box border border-base-300 bg-base-100 p-6 shadow-2xl">
-      <h2 class="flex items-center gap-2 text-xl font-semibold text-error">
-        <Trash2 size={20} />
-        Delete deck
-      </h2>
-      <p class="mt-3 text-sm leading-6 text-base-content/70">
-        Delete <strong>{deletingDeck.name}</strong>? This uses the existing delete API and may remove associated cards depending on backend behavior.
-      </p>
-      <div class="mt-6 flex justify-end gap-2">
-        <button class="btn btn-ghost" type="button" onclick={() => deletingDeck = null}>Cancel</button>
-        <button class="btn btn-error" type="button" disabled={saving} onclick={deleteDeck}>Delete</button>
-      </div>
     </div>
-  </div>
+  </section>
 {/if}
 
-{#if showAddModal}
-  <div class="fixed inset-0 z-[100] grid place-items-center bg-neutral/50 p-4" role="dialog" aria-modal="true">
-    <button class="absolute inset-0" type="button" aria-label="Close" onclick={() => showAddModal = false}></button>
-    <div class="relative z-10 w-full max-w-xl rounded-box border border-base-300 bg-base-100 p-6 shadow-2xl">
-      <h2 class="flex items-center gap-2 text-xl font-semibold mb-5">
-        <Plus size={20} />
-        Add deck
-      </h2>
-      <div class="mt-5 grid gap-4">
-        <div class="grid gap-2">
-          <label class="text-sm font-medium text-base-content/70" for="new-deck-name">Name</label>
-          <input id="new-deck-name" class="input input-bordered w-full" placeholder="Core concepts" bind:value={newDeckName} />
-        </div>
-        <div class="grid gap-2">
-          <label class="text-sm font-medium text-base-content/70" for="new-deck-description">Description</label>
-          <textarea
-            id="new-deck-description"
-            class="textarea textarea-bordered min-h-24 w-full resize-y"
-            placeholder="Key ideas, definitions, and examples"
-            bind:value={newDeckDescription}
-          ></textarea>
-        </div>
-      </div>
-      <div class="mt-6 flex justify-end gap-2">
-        <button class="btn btn-ghost" type="button" onclick={() => showAddModal = false}>Cancel</button>
-        <button class="btn btn-primary" type="button" disabled={creating || !newDeckName.trim()} onclick={createDeck}>
-          {#if creating}
-            <span class="loading loading-spinner loading-xs"></span>
-          {:else}
-            Create deck
-          {/if}
-        </button>
-      </div>
+<dialog class="modal" bind:this={dialog} aria-labelledby="dialog-title" oncancel={(e) => saving && e.preventDefault()}>
+  <form class="modal-box space-y-5" onsubmit={save}>
+    <h2 id="dialog-title" class="text-xl font-semibold">{deleting ? 'Delete deck?' : 'Add deck'}</h2>
+    {#if deleting}
+      <p>Deleting <strong>{deleting.name}</strong> permanently removes all its notes, cards and review history.</p>
+    {:else}
+      <label class="grid gap-2 text-sm font-medium">Name
+        <input id="new-deck-name" class="input w-full" placeholder="Italian vocabulary" bind:value={name} required />
+      </label>
+      <label class="grid gap-2 text-sm font-medium">Description (optional)
+        <textarea id="new-deck-description" class="textarea w-full" placeholder="What are you studying?" bind:value={description}></textarea>
+      </label>
+    {/if}
+    {#if error}<p role="alert" class="text-error">{error}</p>{/if}
+    <div class="flex justify-end gap-2">
+      <button class="btn btn-ghost" type="button" disabled={saving} onclick={() => dialog.close()}>Cancel</button>
+      <button class="btn {deleting ? 'btn-error' : 'btn-primary'}" disabled={saving || (!deleting && !name.trim())}>
+        {deleting ? 'Delete' : 'Create deck'}
+      </button>
     </div>
-  </div>
-{/if}
+  </form>
+</dialog>
+
+<style>
+  .hero-panel { background: radial-gradient(ellipse at top right, #5d62d9, transparent 62%), linear-gradient(115deg, #173671, #215ac1); }
+</style>

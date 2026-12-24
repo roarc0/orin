@@ -9,7 +9,7 @@ COPY frontend/ ./
 RUN npm run build
 
 # Stage 2: Build backend (embeds frontend)
-FROM golang:1.24-alpine AS backend-builder
+FROM golang:1.25-alpine AS backend-builder
 WORKDIR /app
 COPY api/go/ ./api/go/
 WORKDIR /app/backend
@@ -24,6 +24,7 @@ RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w" -o /bin/orin ./cmd/server
 FROM scratch
 COPY --from=backend-builder /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/
 COPY --from=backend-builder /etc/passwd /etc/passwd
+COPY --from=backend-builder /app/backend/migrations /migrations
 COPY --from=backend-builder /bin/orin /orin
 USER nobody
 EXPOSE 8080

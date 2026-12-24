@@ -1,131 +1,245 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
+  import ArrowLeft from '@lucide/svelte/icons/arrow-left';
   import CheckCircle2 from '@lucide/svelte/icons/check-circle-2';
   import Eye from '@lucide/svelte/icons/eye';
-  import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
-  import Sparkles from '@lucide/svelte/icons/sparkles';
-  import Timer from '@lucide/svelte/icons/timer';
-  import { Rating } from '$api/review/v1/review_pb.js';
+  import type { Deck } from '$api/deck/v1/deck_pb.js';
+  import { Rating, ReviewCardFilter, type ReviewCard } from '$api/review/v1/review_pb.js';
+  import { deckClient, reviewClient } from '$lib/api/client';
+  import { clozeIds } from '$lib/cloze';
+  import ClozePrompt from './ClozePrompt.svelte';
 
-  let {
-    card,
-    flipped,
-    remaining,
-    reviewing = false,
-    onflip,
-    onrate,
-  }: {
-    card: { id: string; fields: Record<string, string>; template: string; isDue?: boolean };
-    flipped: boolean;
-    remaining: number;
-    reviewing?: boolean;
-    onflip: () => void;
-    onrate: (rating: Rating) => Promise<void> | void;
+  let { deck, decks, practice, quick }: {
+    deck?: Deck;
+    decks: Deck[];
+    practice: boolean;
+    quick: boolean;
   } = $props();
+  const next = $derived(deck && decks.find(d => d.id !== deck.id && d.dueCount));
+  const names = $derived(new Map(decks.map(d => [d.id, d.name])));
+  const due = $derived(deck?.dueCount ?? decks.reduce((sum, d) => sum + d.dueCount, 0));
+  const grades = [
+    { label: 'Again', value: Rating.AGAIN, style: 'btn-error' },
+    { label: 'Hard', value: Rating.HARD, style: 'btn-warning' },
+    { label: 'Good', value: Rating.GOOD, style: 'btn-success' },
+    { label: 'Easy', value: Rating.EASY, style: 'btn-info' },
+  ];
 
-  const front = $derived(card.fields['front'] ?? card.fields['text'] ?? '');
-  const back = $derived(card.fields['back'] ?? '');
+  let cards = $state.raw<ReviewCard[]>([]);
+  let missed = $state.raw<ReviewCard[]>([]);
+  let retrying = $state(false);
+  let pageToken = $state('');
+  let completed = $state(0);
+  let remaining = $state(0);
+  let ratings = $state<number[]>([]);
+  let revealed = $state(false);
+  let loading = $state(true);
+  let saving = $state(false);
+  let error = $state('');
+  const readOnly = $derived(practice || retrying);
+  const card = $derived(cards[0]);
+  const total = $derived(quick || retrying
+    ? completed + cards.length
+    : Math.max(completed + cards.length, practice && deck ? deck.cardCount : due));
+  const checkingRemaining = $derived(quick && completed === 10 && !retrying);
 
-  const isCloze = $derived(card.template.startsWith('cloze_'));
-  const activeClozeId = $derived(isCloze ? card.template.replace('cloze_', '') : '');
-
-  type ClozePart = { type: 'text'; content: string } | { type: 'cloze'; id: string; content: string; hint?: string };
-
-  const parsedCloze = $derived.by(() => {
-    if (!isCloze || !front) return [];
-    const regex = /\{\{c(\d+)::(.*?)(?:::([^}]*?))?\}\}/gs;
-    const parts: ClozePart[] = [];
-    let lastIndex = 0;
-    let match;
-    while ((match = regex.exec(front)) !== null) {
-      if (match.index > lastIndex) {
-        parts.push({ type: 'text', content: front.slice(lastIndex, match.index) });
+  async function loadCards() {
+    loading = true;
+    error = '';
+    try {
+      if (checkingRemaining) {
+        const latest = await deckClient.listDecks({});
+        remaining = latest.decks.reduce((sum, d) => sum + d.dueCount, 0);
+        return;
       }
-      parts.push({ type: 'cloze', id: match[1], content: match[2], hint: match[3] });
-      lastIndex = regex.lastIndex;
+      // Grading removes rows from the due queue, so only practice advances the offset.
+      const res = await reviewClient.getCards({
+        deckId: deck?.id ?? '',
+        limit: quick ? 10 - completed : 50,
+        pageToken: practice ? pageToken : '',
+        filter: practice ? ReviewCardFilter.ALL : ReviewCardFilter.DUE,
+      });
+      cards = res.cards;
+      pageToken = res.nextPageToken;
+    } catch {
+      error = checkingRemaining
+        ? 'Reviews saved. Retry to check how many cards remain.'
+        : 'Could not load your cards. Check your connection and retry.';
+    } finally {
+      loading = false;
     }
-    if (lastIndex < front.length) {
-      parts.push({ type: 'text', content: front.slice(lastIndex) });
+  }
+
+  onMount(() => { void loadCards(); });
+
+  function studyMore() {
+    completed = remaining = 0;
+    ratings = [];
+    missed = [];
+    retrying = false;
+    window.scrollTo(0, 0);
+    void loadCards();
+  }
+
+  function retryMissed() {
+    retrying = true;
+    cards = missed;
+    completed = 0;
+    window.scrollTo(0, 0);
+  }
+
+  async function advance(rating?: Rating) {
+    if (!card || !revealed || saving || loading) return;
+    if (!readOnly) {
+      if (!rating) return;
+      saving = true;
+      error = '';
+      try {
+        await reviewClient.submitReview({ cardId: card.id, rating });
+        ratings[rating] = (ratings[rating] ?? 0) + 1;
+        if (rating === Rating.AGAIN) missed = [...missed, card];
+      } catch {
+        error = 'Could not confirm your rating. Choose it again to retry.';
+        return;
+      } finally {
+        saving = false;
+      }
     }
-    return parts;
-  });
+    completed++;
+    revealed = false;
+    cards = cards.slice(1);
+    window.scrollTo(0, 0);
+    if (!cards.length && !retrying && (!practice || pageToken)) await loadCards();
+  }
+
+  function shortcut(e: KeyboardEvent) {
+    if (e.repeat && (e.code === 'Space' || /^[1-4]$/.test(e.key))) return e.preventDefault();
+    if (!card || loading || saving || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    if (e.target instanceof Element && e.target.closest('input, textarea, select, [contenteditable], dialog, a')) return;
+    if (e.code === 'Space' && !(e.target instanceof HTMLButtonElement)) {
+      e.preventDefault();
+      if (!revealed) revealed = true;
+      else if (readOnly) void advance();
+    } else if (revealed && !readOnly && /^[1-4]$/.test(e.key)) {
+      e.preventDefault();
+      void advance(grades[Number(e.key) - 1].value);
+    }
+  }
 </script>
 
-<section class="mx-auto w-full max-w-4xl">
-  <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-    <div class="badge badge-primary badge-outline gap-2 py-3">
-      <Timer size={14} />
-      {remaining} in queue
-    </div>
-    <div class="badge {card.isDue ? 'badge-success' : 'badge-info'} badge-outline py-3">
-      {card.isDue ? 'Due now' : 'Practice'}
-    </div>
-    <div class="text-sm text-base-content/60">{flipped ? 'Rate the recall quality' : 'Read the prompt, then reveal the answer'}</div>
-  </div>
+<svelte:window onkeydown={shortcut} />
 
-  <div class="surface min-h-[28rem] p-5 md:p-8">
-    <div class="flex min-h-[22rem] flex-col">
-      <div class="flex-1">
-        <p class="text-xs font-semibold uppercase tracking-wide text-primary">Front</p>
-        <div class="mt-4 whitespace-pre-wrap text-2xl font-semibold leading-10 md:text-4xl md:leading-[3.25rem]">
-          {#if isCloze}
-            {#each parsedCloze as part}
-              {#if part.type === 'text'}
-                {part.content}
-              {:else if part.type === 'cloze'}
-                {#if part.id === activeClozeId}
-                  {#if flipped}
-                    <span class="text-primary">{part.content}</span>
-                  {:else}
-                    <span class="text-primary/70">[{part.hint ? part.hint : '...'}]</span>
-                  {/if}
-                {:else}
-                  {part.content}
-                {/if}
-              {/if}
-            {/each}
-          {:else}
-            {front || 'Empty front'}
-          {/if}
-        </div>
+<section class="mx-auto max-w-3xl">
+  <header class="mb-5 flex items-center justify-between gap-3">
+    <a class="btn btn-ghost btn-sm -ml-2" href="/decks"><ArrowLeft size={17} /> Exit</a>
+    <h1 class="truncate text-base font-semibold">{deck?.name ?? (quick ? 'Quick review' : 'Daily review')}</h1>
+    <span class="shrink-0 text-sm font-medium tabular-nums text-base-content/70">
+      {#if card}{completed + 1} of {total}{:else}{completed} done{/if}
+    </span>
+  </header>
+
+  {#if loading}
+    <div class="grid min-h-64 place-items-center" role="status">
+      <span class="loading loading-spinner loading-lg text-primary"></span><span class="sr-only">Loading cards</span>
+    </div>
+  {:else if !card && error}
+    <div class="alert" role="alert">{error}<button class="btn btn-primary" onclick={loadCards}>Retry</button></div>
+  {:else if card}
+    {@const cloze = card.cardType === 'cloze'}
+    {@const front = (cloze && card.fields.text) || card.fields.front || card.fields.field_1 || card.fields.text || ''}
+    {@const back = card.fields.back ?? card.fields.field_2 ?? ''}
+    {@const ids = cloze ? clozeIds(front) : []}
+    {@const index = Number(card.template.split('_')[1] ?? 1)}
+    {@const active = ids.includes(index) ? index : ids[0]}
+    <div class="mb-5 h-1.5 overflow-hidden rounded-full bg-base-300">
+      <div class="h-full bg-primary motion-safe:transition-all" style:width={100 * completed / total + '%'}></div>
+    </div>
+    <div class="surface flex min-h-[min(48dvh,26rem)] flex-col rounded-3xl p-6 text-center sm:p-10">
+      <p class="truncate text-xs font-semibold tracking-widest text-primary uppercase">
+        {deck ? (readOnly ? 'Practice · dates stay the same' : 'Scheduled review') : names.get(card.deckId) ?? 'Daily review'}
+      </p>
+      {#if !deck && readOnly}
+        <p class="mt-1 text-sm text-base-content/65">Practice · dates stay the same</p>
+      {/if}
+      <div class="my-auto py-6 [overflow-wrap:anywhere]" aria-live="polite" aria-atomic="true">
+        <p class="whitespace-pre-wrap text-2xl leading-snug font-semibold tracking-tight sm:text-4xl">{#if cloze && active}<ClozePrompt text={front} {active} {revealed} />{:else}{front}{/if}</p>
+        {#if revealed && back}
+          <div class="mx-auto my-6 h-px w-16 bg-base-300"></div>
+          <p class="whitespace-pre-wrap text-xl leading-relaxed text-base-content/85 sm:text-2xl">{back}</p>
+        {/if}
       </div>
+    </div>
 
-      {#if flipped}
-        <div class="divider my-6"></div>
-        <div class="flex-1">
-          <p class="text-xs font-semibold uppercase tracking-wide text-secondary">Back</p>
-          <div class="mt-4 whitespace-pre-wrap text-xl leading-9 text-base-content/85 md:text-3xl md:leading-[2.75rem]">
-            {back || 'Empty back'}
-          </div>
+    <div class="sticky bottom-0 bg-base-200 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+      {#if error}<p class="mb-3 text-center text-error" role="alert">{error}</p>{/if}
+      {#if !revealed || readOnly}
+        <button class="btn btn-primary btn-lg w-full" onclick={() => revealed ? advance() : revealed = true}>
+          {#if !revealed}<Eye size={19} /> Show answer{:else}Next card{/if}
+          <kbd aria-hidden="true" class="ml-2 hidden rounded border border-current/40 px-2 py-0.5 text-xs sm:block">Space</kbd>
+        </button>
+      {:else}
+        <p class="mb-3 text-center text-sm text-base-content/70">{saving ? 'Saving…' : 'How well did you remember?'}</p>
+        <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {#each grades as grade, i}
+            <button class="btn btn-soft h-12 text-base-content {grade.style}" disabled={saving} onclick={() => advance(grade.value)}>
+              {grade.label} <kbd aria-hidden="true" class="hidden rounded border border-current/30 px-1.5 sm:block">{i + 1}</kbd>
+            </button>
+          {/each}
         </div>
       {/if}
     </div>
-
-    {#if flipped}
-      <div class="mt-6 grid gap-2 sm:grid-cols-4">
-        <button class="btn btn-error" type="button" disabled={reviewing} onclick={() => onrate(Rating.AGAIN)}>
-          <RotateCcw size={18} />
-          Again
-        </button>
-        <button class="btn btn-warning" type="button" disabled={reviewing} onclick={() => onrate(Rating.HARD)}>
-          <Timer size={18} />
-          Hard
-        </button>
-        <button class="btn btn-success" type="button" disabled={reviewing} onclick={() => onrate(Rating.GOOD)}>
-          <CheckCircle2 size={18} />
-          Good
-        </button>
-        <button class="btn btn-accent" type="button" disabled={reviewing} onclick={() => onrate(Rating.EASY)}>
-          <Sparkles size={18} />
-          Easy
-        </button>
+  {:else}
+    <div class="surface rounded-3xl px-5 py-12 text-center">
+      <CheckCircle2 class="mx-auto mb-5 text-success" size={46} />
+      <h2 class="text-3xl font-semibold tracking-tight">
+        {#if deck && !deck.cardCount}Add your first card
+        {:else if readOnly}Practice complete
+        {:else if remaining}Session complete
+        {:else}All caught up{/if}
+      </h2>
+      <p class="mt-3 text-base-content/70" role="status">
+        {#if completed}
+          {completed} {completed === 1 ? 'card' : 'cards'} {readOnly ? 'practiced' : 'reviewed'}.
+          {#if readOnly}Your schedule is unchanged.{/if}
+        {:else if !deck || deck.cardCount}
+          No cards due right now.
+        {/if}
+        {#if remaining}
+          <strong class="text-base-content">{remaining} {remaining === 1 ? 'card' : 'cards'} still due.</strong>
+        {/if}
+      </p>
+      {#if !readOnly && completed}
+        <dl class="mx-auto mt-6 grid max-w-sm grid-cols-4 divide-x divide-base-300 rounded-2xl bg-base-200 py-3">
+          {#each grades as grade}
+            <div class="flex flex-col-reverse">
+              <dt class="text-xs text-base-content/70">{grade.label}</dt>
+              <dd class="text-xl font-semibold tabular-nums">{ratings[grade.value] ?? 0}</dd>
+            </div>
+          {/each}
+        </dl>
+      {/if}
+      <div class="mt-7 flex flex-wrap items-center justify-center gap-3">
+        {#if remaining}
+          <button class="btn btn-primary" onclick={studyMore}>Study {Math.min(10, remaining)} more</button>
+        {/if}
+        {#if !readOnly && missed.length}
+          <button class="btn btn-primary" class:btn-soft={remaining > 0} onclick={retryMissed}>Retry missed cards</button>
+        {/if}
+        {#if next}
+          <a class="btn btn-soft btn-primary max-w-full" href="/review?deck={next.id}"><span class="truncate">Study {next.name}</span></a>
+        {/if}
+        {#if deck}
+          {#if !practice && deck.cardCount}
+            <a class="btn btn-soft" href="/review?deck={deck.id}&practice=1">Practice all cards</a>
+          {/if}
+          <a class="btn btn-ghost" href="/decks/{deck.id}">{deck.cardCount ? 'Back to deck' : 'Add note'}</a>
+        {:else}
+          {#if remaining > 10}
+            <a class="btn btn-soft" href="/review?session=all">Review all {remaining}</a>
+          {/if}
+          <a class="btn btn-ghost" href="/decks">Finish</a>
+        {/if}
       </div>
-    {:else}
-      <div class="mt-6 flex justify-end">
-        <button class="btn btn-primary btn-lg" type="button" onclick={onflip}>
-          <Eye size={20} />
-          Show answer
-        </button>
-      </div>
-    {/if}
-  </div>
+    </div>
+  {/if}
 </section>

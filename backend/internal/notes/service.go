@@ -2,8 +2,10 @@ package notes
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"time"
 
 	dbsqlc "github.com/roarc/orin/backend/internal/db/sqlc"
@@ -13,11 +15,12 @@ import (
 )
 
 type Service struct {
-	q *dbsqlc.Queries
+	db *sql.DB
+	q  *dbsqlc.Queries
 }
 
-func NewService(q *dbsqlc.Queries) *Service {
-	return &Service{q: q}
+func NewService(db *sql.DB) *Service {
+	return &Service{db: db, q: dbsqlc.New(db)}
 }
 
 func (s *Service) ListNotes(ctx context.Context, userID int64, deckPublicID string) ([]dbsqlc.ListNotesByDeckRow, error) {
@@ -40,6 +43,15 @@ func (s *Service) CreateNote(ctx context.Context, userID int64, deckPublicID, ca
 	ctx, span := otel.Tracer("orin.notes").Start(ctx, "CreateNote")
 	defer span.End()
 
+	ct, err := s.q.GetCardTypeByPublicID(ctx, cardTypePublicID)
+	if err != nil {
+		span.RecordError(err)
+		span.SetStatus(codes.Error, err.Error())
+		return nil, fmt.Errorf("get card type: %w", err)
+	}
+	if err := validateFields(ct.Name, fields); err != nil {
+		return nil, err
+	}
 	fieldsJSON, err := json.Marshal(fields)
 	if err != nil {
 		span.RecordError(err)
@@ -47,7 +59,13 @@ func (s *Service) CreateNote(ctx context.Context, userID int64, deckPublicID, ca
 		return nil, fmt.Errorf("marshal fields: %w", err)
 	}
 
-	n, err := s.q.CreateNote(ctx, dbsqlc.CreateNoteParams{
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+	q := s.q.WithTx(tx)
+	n, err := q.CreateNote(ctx, dbsqlc.CreateNoteParams{
 		PublicID:   xid.New().String(),
 		PublicID_2: deckPublicID,
 		UserID:     userID,
@@ -60,28 +78,28 @@ func (s *Service) CreateNote(ctx context.Context, userID int64, deckPublicID, ca
 		return nil, fmt.Errorf("create note: %w", err)
 	}
 
-	ct, err := s.q.GetCardTypeByPublicID(ctx, cardTypePublicID)
-	if err != nil {
+	if err := createCards(ctx, q, n.ID, GenerateCardTemplates(ct.Name, fields)); err != nil {
 		span.RecordError(err)
 		span.SetStatus(codes.Error, err.Error())
-		return nil, fmt.Errorf("get card type: %w", err)
+		return nil, err
 	}
-	templates := GenerateCardTemplates(ct.Name, fields)
+	return &n, tx.Commit()
+}
+
+func createCards(ctx context.Context, q *dbsqlc.Queries, noteID int64, templates []string) error {
 	for _, tmpl := range templates {
-		if _, err := s.q.CreateCard(ctx, dbsqlc.CreateCardParams{
+		if _, err := q.CreateCard(ctx, dbsqlc.CreateCardParams{
 			PublicID:     xid.New().String(),
-			NoteID:       n.ID,
+			NoteID:       noteID,
 			Template:     tmpl,
 			DueAt:        time.Now(),
 			IntervalDays: 1,
 			EaseFactor:   2.5,
 		}); err != nil {
-			span.RecordError(err)
-			span.SetStatus(codes.Error, err.Error())
-			return nil, fmt.Errorf("create card %q: %w", tmpl, err)
+			return fmt.Errorf("create card %q: %w", tmpl, err)
 		}
 	}
-	return &n, nil
+	return nil
 }
 
 func (s *Service) UpdateNote(ctx context.Context, userID int64, publicID string, fields map[string]string) (*dbsqlc.Note, error) {
@@ -89,7 +107,7 @@ func (s *Service) UpdateNote(ctx context.Context, userID int64, publicID string,
 	defer span.End()
 
 	// Verify ownership first
-	_, err := s.q.GetNoteByPublicID(ctx, dbsqlc.GetNoteByPublicIDParams{
+	existing, err := s.q.GetNoteByPublicID(ctx, dbsqlc.GetNoteByPublicIDParams{
 		PublicID: publicID,
 		UserID:   userID,
 	})
@@ -105,13 +123,44 @@ func (s *Service) UpdateNote(ctx context.Context, userID int64, publicID string,
 		span.SetStatus(codes.Error, err.Error())
 		return nil, fmt.Errorf("marshal fields: %w", err)
 	}
-	n, err := s.q.UpdateNote(ctx, dbsqlc.UpdateNoteParams{PublicID: publicID, Fields: fieldsJSON})
+	if err := validateFields(existing.CardTypeName, fields); err != nil {
+		return nil, err
+	}
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+	q := s.q.WithTx(tx)
+	n, err := q.UpdateNote(ctx, dbsqlc.UpdateNoteParams{PublicID: publicID, Fields: fieldsJSON})
 	if err != nil {
 		span.RecordError(err)
 		span.SetStatus(codes.Error, err.Error())
 		return nil, fmt.Errorf("update note: %w", err)
 	}
-	return &n, nil
+	if existing.CardTypeName == "cloze" {
+		templates := GenerateCardTemplates("cloze", fields)
+		cards, err := q.ListNoteCardStates(ctx, n.ID)
+		if err != nil {
+			return nil, err
+		}
+		for _, card := range cards {
+			i := slices.Index(templates, card.Template)
+			retired := i < 0
+			if !retired {
+				templates = slices.Delete(templates, i, i+1)
+			}
+			if retired != card.Retired {
+				if err := q.SetCardRetired(ctx, dbsqlc.SetCardRetiredParams{ID: card.ID, Retired: retired}); err != nil {
+					return nil, err
+				}
+			}
+		}
+		if err := createCards(ctx, q, n.ID, templates); err != nil {
+			return nil, err
+		}
+	}
+	return &n, tx.Commit()
 }
 
 func (s *Service) DeleteNote(ctx context.Context, userID int64, publicID string) error {

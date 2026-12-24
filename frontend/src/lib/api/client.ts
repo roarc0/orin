@@ -7,7 +7,7 @@ import { ReviewService } from '$api/review/v1/review_pb.js';
 import { TransferService } from '$api/transfer/v1/transfer_pb.js';
 
 const transport = createConnectTransport({
-  baseUrl: import.meta.env.VITE_API_URL ?? 'http://localhost:8080',
+  baseUrl: import.meta.env.VITE_API_URL ?? (import.meta.env.DEV ? 'http://localhost:8080' : ''),
 });
 
 export const userClient     = createClient(UserService, transport);

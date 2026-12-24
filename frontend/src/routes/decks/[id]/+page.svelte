@@ -1,17 +1,15 @@
 <script lang="ts">
   import { goto, invalidateAll } from '$app/navigation';
   import ArrowLeft from '@lucide/svelte/icons/arrow-left';
-import BookOpen from '@lucide/svelte/icons/book-open';
-import Plus from '@lucide/svelte/icons/plus';
-import Pencil from '@lucide/svelte/icons/pencil';
-import Trash2 from '@lucide/svelte/icons/trash-2';
+  import { clozeIds } from '$lib/cloze';
+  import Pencil from '@lucide/svelte/icons/pencil';
+  import Trash2 from '@lucide/svelte/icons/trash-2';
   import type { Note } from '$api/note/v1/note_pb.js';
   import { deckClient, noteClient } from '$lib/api/client';
   import EditableText from '$lib/components/EditableText.svelte';
   import EmptyState from '$lib/components/EmptyState.svelte';
   import NoteComposer from '$lib/components/NoteComposer.svelte';
   import NotesTable from '$lib/components/NotesTable.svelte';
-  import StatTile from '$lib/components/StatTile.svelte';
   import type { PageData } from './$types';
 
   const BASIC_TYPE_ID = 'basic0000000000000000001';
@@ -19,6 +17,7 @@ import Trash2 from '@lucide/svelte/icons/trash-2';
 
   let { data }: { data: PageData } = $props();
   let adding = $state(false);
+  let refreshFailed = $state(false);
   let editingNote = $state<Note | null>(null);
   let deletingNote = $state<Note | null>(null);
   let editFront = $state('');
@@ -27,7 +26,12 @@ import Trash2 from '@lucide/svelte/icons/trash-2';
   let editCardType = $state<'basic' | 'cloze'>('basic');
   let saving = $state(false);
 
-  const hasValidEditCloze = $derived(/\{\{c\d+::.+?\}\}/.test(editFront));
+  let search = $state('');
+  const term = $derived(search.trim().toLowerCase());
+  const visibleNotes = $derived(!term ? data.notes : data.notes.filter(note =>
+    Object.values(note.fields).some(value => value.toLowerCase().includes(term))
+  ));
+  const hasValidEditCloze = $derived(clozeIds(editFront).length > 0);
   const canSave = $derived(
     editingNote &&
     editFront.trim() !== '' &&
@@ -57,7 +61,6 @@ import Trash2 from '@lucide/svelte/icons/trash-2';
   }
 
   async function addNote(type: 'basic' | 'cloze', front: string, back: string) {
-    if (!front.trim() || !back.trim()) return;
     adding = true;
     try {
       await noteClient.createNote({
@@ -65,26 +68,42 @@ import Trash2 from '@lucide/svelte/icons/trash-2';
         cardTypeId: type === 'cloze' ? CLOZE_TYPE_ID : BASIC_TYPE_ID,
         fields: type === 'cloze' ? { text: front, back } : { front, back },
       });
-      await invalidateAll();
-    } catch (e: unknown) {
-      alert(e instanceof Error ? e.message : String(e));
+      refreshFailed = false;
+      await invalidateAll().catch(() => { refreshFailed = true; });
     } finally {
       adding = false;
     }
   }
 
+  let editFrontKey = $state('');
+  let editBackKey = $state('');
+
   function startEdit(note: Note) {
     editingNote = note;
-    editCardType = note.cardTypeId === CLOZE_TYPE_ID ? 'cloze' : 'basic';
-    editFront = note.fields[editCardType === 'cloze' ? 'text' : 'front'] ?? '';
-    editBack = note.fields['back'] ?? '';
+    editCardType = note.cardTypeId === CLOZE_TYPE_ID || note.cardTypeId === 'cloze' ? 'cloze' : 'basic';
+    const f = note.fields;
+
+    if (editCardType === 'cloze') {
+      editFrontKey = ('text' in f && f['text']) ? 'text' : ('front' in f && f['front']) ? 'front' : ('field_1' in f && f['field_1']) ? 'field_1' : 'text';
+    } else {
+      editFrontKey = ('front' in f && f['front']) ? 'front' : ('field_1' in f && f['field_1']) ? 'field_1' : 'front';
+    }
+    editFront = f[editFrontKey] || '';
+
+    editBackKey = ('back' in f && f['back']) ? 'back' : ('field_2' in f && f['field_2']) ? 'field_2' : 'back';
+    editBack = f[editBackKey] || '';
   }
 
   async function saveNote() {
     if (!canSave || !editingNote) return;
     saving = true;
     try {
-      const fields = editCardType === 'cloze' ? { text: editFront.trim(), back: editBack.trim() } : { front: editFront.trim(), back: editBack.trim() };
+      const fields = { ...editingNote.fields };
+      fields[editFrontKey] = editFront.trim();
+      fields[editBackKey] = editBack.trim();
+
+      fields[editCardType === 'cloze' ? 'text' : 'front'] = editFront.trim();
+      fields.back = editBack.trim();
       await noteClient.updateNote({ id: editingNote.id, fields });
       editingNote = null;
       await invalidateAll();
@@ -114,7 +133,7 @@ import Trash2 from '@lucide/svelte/icons/trash-2';
   <title>{data.deck?.name ?? 'Deck'} | Orin</title>
 </svelte:head>
 
-<div class="space-y-6">
+<div class="space-y-5">
   <div>
     <button class="btn btn-ghost btn-sm" type="button" onclick={() => goto('/decks')}>
       <ArrowLeft size={16} />
@@ -123,11 +142,11 @@ import Trash2 from '@lucide/svelte/icons/trash-2';
   </div>
 
   <header class="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
-    <div class="max-w-3xl w-full">
+    <div class="min-w-0 max-w-3xl flex-1">
       <p class="text-xs font-semibold uppercase tracking-wide text-primary">Deck</p>
       <div class="mt-1">
-        <EditableText 
-          value={data.deck?.name ?? 'Deck'} 
+        <EditableText
+          value={data.deck?.name ?? 'Deck'}
           inputClass="text-3xl font-semibold md:text-4xl !p-0 !h-auto border-transparent focus:border-primary bg-transparent w-full"
           onsave={async (val) => {
             if (!data.deck) return;
@@ -137,8 +156,8 @@ import Trash2 from '@lucide/svelte/icons/trash-2';
         />
       </div>
       <div class="mt-2">
-        <EditableText 
-          value={data.deck?.description || ''} 
+        <EditableText
+          value={data.deck?.description || ''}
           multiline={true}
           inputClass="text-sm md:text-base !p-0 !min-h-0 border-transparent focus:border-primary bg-transparent w-full resize-none"
           onsave={async (val) => {
@@ -149,32 +168,43 @@ import Trash2 from '@lucide/svelte/icons/trash-2';
         />
       </div>
     </div>
+    {#if data.deck?.cardCount}
+      <a class="btn btn-primary w-full md:w-auto" href="/review?deck={data.deck.id}{data.deck.dueCount ? '' : '&practice=1'}">
+        {data.deck.dueCount ? 'Study ' + data.deck.dueCount + ' due' : 'Practice'}
+      </a>
+    {/if}
   </header>
 
-  <section class="grid gap-4 md:grid-cols-3">
-    <StatTile label="Notes" value={data.notes.length} icon="book-open" />
-    <StatTile label="Flashcards" value={data.deck?.cardCount ?? data.notes.length} icon="layers" tone="secondary" />
-    <StatTile label="Due now" value={data.deck?.dueCount ?? 0} icon="clock" tone="accent" />
-  </section>
+  <p class="text-sm text-base-content/70">
+    {data.notes.length} {data.notes.length === 1 ? 'note' : 'notes'} ·
+    {data.deck?.cardCount} {data.deck?.cardCount === 1 ? 'card' : 'cards'} · {data.deck?.dueCount} due now
+  </p>
 
   <section class="space-y-3">
     <h2 class="text-lg font-semibold">Add note</h2>
-    <NoteComposer onsubmit={addNote} {adding} />
+    {#if refreshFailed}
+      <p role="alert">Saved. <button class="link" onclick={() => location.reload()}>Reload the list</button></p>
+    {/if}
+    {#key data.deck?.id}<NoteComposer onsubmit={addNote} {adding} />{/key}
   </section>
 
   <section class="space-y-3">
     <div class="flex items-center justify-between gap-3">
       <h2 class="text-lg font-semibold">Notes</h2>
-      <span class="badge badge-neutral badge-outline">{data.notes.length}</span>
+      {#if data.notes.length}
+        <input type="search" class="input input-sm w-48" placeholder="Search notes" aria-label="Search notes" bind:value={search} />
+      {/if}
     </div>
     {#if data.notes.length === 0}
       <EmptyState
-        icon="book-open"
+        icon="book"
         title="No notes yet"
         description="Add a note above. Orin will automatically generate flashcards for your reviews."
       />
+    {:else if !visibleNotes.length}
+      <p>No matching notes.</p>
     {:else}
-      <NotesTable notes={data.notes} onedit={startEdit} ondelete={(note) => deletingNote = note} />
+      <NotesTable notes={visibleNotes} onedit={startEdit} ondelete={(note) => deletingNote = note} />
     {/if}
   </section>
 </div>
@@ -182,7 +212,7 @@ import Trash2 from '@lucide/svelte/icons/trash-2';
 {#if editingNote}
   <div class="fixed inset-0 z-[100] grid place-items-center bg-neutral/50 p-4" role="dialog" aria-modal="true">
     <button class="absolute inset-0" type="button" aria-label="Close" onclick={() => editingNote = null}></button>
-    <div class="relative z-10 w-full max-w-2xl rounded-box border border-base-300 bg-base-100 p-6 shadow-2xl">
+    <div class="relative z-10 max-h-[90dvh] w-full overflow-y-auto max-w-2xl rounded-box border border-base-300 bg-base-100 p-6 shadow-2xl">
       <h2 class="flex items-center gap-2 text-xl font-semibold">
         <Pencil size={20} />
         Edit note
@@ -209,7 +239,6 @@ import Trash2 from '@lucide/svelte/icons/trash-2';
           <textarea
             id="card-edit-back"
             class="textarea textarea-bordered min-h-36 w-full resize-y"
-            disabled={editCardType === 'cloze'}
             bind:value={editBack}
           ></textarea>
         </div>

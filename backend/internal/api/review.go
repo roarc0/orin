@@ -44,6 +44,9 @@ func (h *ReviewHandler) GetCards(
 		return nil, connect.NewError(connect.CodeInvalidArgument, err)
 	}
 	filter := normalizeReviewCardFilter(req.Msg.Filter)
+	if req.Msg.DeckId == "" && filter != reviewv1.ReviewCardFilter_REVIEW_CARD_FILTER_DUE {
+		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("choose a deck for this filter"))
+	}
 	rows, err := h.reviews.GetCards(ctx, u.ID, req.Msg.DeckId, int32(filter), limit+1, offset)
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInternal, err)

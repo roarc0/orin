@@ -13,6 +13,12 @@ just dev
 
 Open http://localhost:5173 (frontend) or http://localhost:8080 (API).
 
+## Daily review
+
+Open **Decks** or **Review** to study due cards across your decks. With more than ten due, choose **Study 10** for a short session or **Review all** to work through the queue. Previously studied cards come first. To focus on one subject, use **Study** on its deck.
+
+Press Space to reveal an answer and 1–4 to rate it from Again to Easy. The summary shows how many cards remain. Retrying missed cards and practicing a deck leave the schedule unchanged.
+
 ## Requirements
 
 - Go 1.24+

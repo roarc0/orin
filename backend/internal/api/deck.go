@@ -74,7 +74,7 @@ func (h *DeckHandler) GetDeck(
 	if err != nil {
 		return nil, connect.NewError(connect.CodeNotFound, err)
 	}
-	return connect.NewResponse(&deckv1.GetDeckResponse{Deck: deckToPb(d)}), nil
+	return connect.NewResponse(&deckv1.GetDeckResponse{Deck: rowToDeck(dbsqlc.ListDecksRow(*d))}), nil
 }
 
 func (h *DeckHandler) UpdateDeck(
