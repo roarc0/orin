@@ -5,17 +5,18 @@ default:
     @just --list
 
 # Start all services (db + backend + frontend); Ctrl-C stops everything
-# Override ports if busy: just dev 8081 5174
+# Busy ports are skipped to the next free one; preferred ports: just dev 8090 5180
 dev api_port=env("PORT", "8080") ui_port="5173":
     #!/usr/bin/env bash
     set -euo pipefail
-    for p in {{api_port}} {{ui_port}}; do
-        if lsof -nP -iTCP:$p -sTCP:LISTEN >/dev/null 2>&1; then
-            echo "Port $p already in use:"; lsof -nP -iTCP:$p -sTCP:LISTEN
-            echo "Pick other ports, e.g.: just dev 8081 5174"; exit 1
-        fi
-    done
-    export PORT={{api_port}} VITE_API_URL=http://localhost:{{api_port}}
+    free_port() {
+        local p=$1
+        while lsof -nP -iTCP:$p -sTCP:LISTEN >/dev/null 2>&1; do p=$((p + 1)); done
+        echo $p
+    }
+    API_PORT=$(free_port {{api_port}})
+    UI_PORT=$(free_port {{ui_port}})
+    export PORT=$API_PORT VITE_API_URL=http://localhost:$API_PORT
     docker compose up -d --wait db
     cleanup() {
         trap '' INT TERM EXIT
@@ -28,14 +29,19 @@ dev api_port=env("PORT", "8080") ui_port="5173":
     }
     trap cleanup INT TERM EXIT
     (cd backend && go run github.com/air-verse/air@latest 2>&1 | sed 's/^/[backend]  /') &
-    (cd frontend && npm run dev -- --port {{ui_port}} --strictPort 2>&1 | sed 's/^/[frontend] /') &
+    BACKEND=$!
+    (cd frontend && npm run dev -- --port $UI_PORT --strictPort 2>&1 | sed 's/^/[frontend] /') &
+    FRONTEND=$!
     echo ""
-    echo "  UI:      http://localhost:{{ui_port}}"
-    echo "  API:     http://localhost:{{api_port}}"
-    echo "  Metrics: http://localhost:{{api_port}}/metrics"
+    echo "  UI:      http://localhost:$UI_PORT"
+    echo "  API:     http://localhost:$API_PORT"
+    echo "  Metrics: http://localhost:$API_PORT/metrics"
     echo "  Ctrl-C to stop all"
     echo ""
-    wait
+    # Stop everything as soon as either service exits
+    while kill -0 $BACKEND 2>/dev/null && kill -0 $FRONTEND 2>/dev/null; do sleep 1; done
+    echo "A service exited; stopping all"
+    exit 1
 
 # Run backend only
 backend:
