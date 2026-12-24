@@ -5,6 +5,7 @@
   import Plus from '@lucide/svelte/icons/plus';
   import type { Deck } from '$api/deck/v1/deck_pb.js';
   import { deckClient } from '#lib/api/client.ts';
+  import Landscape from '#lib/components/Landscape.svelte';
   import DailyActions from '#lib/components/DailyActions.svelte';
   import DeckCard from '#lib/components/DeckCard.svelte';
   import type { PageData } from './$types';
@@ -56,50 +57,33 @@
 
 <svelte:head><title>Decks | Orin</title></svelte:head>
 
-<section class="hero-panel relative isolate overflow-hidden rounded-3xl px-5 py-5 text-white sm:px-10 sm:py-10">
-  <svg class="absolute top-1/2 right-[4%] -z-10 hidden w-[34%] -translate-y-1/2 sm:block" viewBox="0 0 360 280" fill="none" aria-hidden="true">
-    <circle cx="185" cy="145" r="127" stroke="white" opacity=".18"/>
-    <circle cx="185" cy="145" r="105" fill="white" opacity=".08"/>
-    <g transform="rotate(-18 160 148)">
-      <rect x="65" y="76" width="172" height="128" rx="17" fill="#87e1da"/>
-      <rect x="81" y="91" width="172" height="128" rx="17" fill="#9dacf9" stroke="#bccaff"/>
-    </g>
-    <g transform="rotate(10 200 138)">
-      <rect x="111" y="69" width="170" height="129" rx="17" fill="#fff"/>
-      <path d="M143 100h47m-47 17h87" stroke="#ccdafa" stroke-width="8" stroke-linecap="round"/>
-      <path d="M203 157l13 13 30-34" stroke="#2864df" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
-    </g>
-    <path d="M83 26q0 26 26 26-26 0-26 26 0-26-26-26 26 0 26-26M288 179q0 20 20 20-20 0-20 20 0-20-20-20 20 0 20-20" fill="#ffda88"/>
-  </svg>
-  <p class="text-xs font-bold tracking-[.18em] text-white/85 uppercase">{cards ? 'Today' : 'Welcome to Orin'}</p>
-  <h1 class="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">
+<section class="hero-panel relative isolate overflow-hidden rounded-2xl border border-base-300 p-5 sm:px-9 sm:py-8">
+  <Landscape />
+  <p class="text-xs font-semibold tracking-[.15em] text-base-content/65 uppercase">{cards ? 'Today' : 'Welcome to Orin'}</p>
+  <h1 class="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">
     {due ? due + (due === 1 ? ' card due' : ' cards due') : cards ? 'All caught up' : 'What will you learn?'}
   </h1>
-  <p class="mt-2 text-white/85 sm:max-w-[58%]">
+  <p class="mt-1.5 max-w-[75%] text-sm text-base-content/75 [overflow-wrap:anywhere] sm:max-w-[52%] sm:text-base">
     {#if due}
-      {#if dueDecks.length > 1}
-        Across {dueDecks.length} decks · Previously studied cards come first.
-      {:else}
-        <strong class="text-white [overflow-wrap:anywhere]">{decks[0].name}</strong>
-      {/if}
+      {dueDecks.length > 1 ? 'Across ' + dueDecks.length + ' decks' : decks[0].name}
     {:else if cards}
       Practice anytime without changing your schedule.
     {:else}
       Add a question and answer to make your first flashcard.
     {/if}
   </p>
-  <div class="mt-4 flex flex-wrap sm:mt-6 items-center gap-2">
+  <div class="mt-5 flex flex-wrap items-center gap-1 sm:gap-2">
     {#if due}
-      <DailyActions {due} onDark />
+      <DailyActions {due} />
     {:else if cards}
-      <a class="btn border-0 bg-white text-blue-900 shadow-none hover:bg-blue-50" href="/review">Choose a deck <ArrowRight size={17} /></a>
+      <a class="btn btn-primary" href="/review">Choose a deck <ArrowRight size={17} /></a>
     {:else}
       {#if decks.length}
-        <a class="btn border-0 bg-white text-blue-900" href="/decks/{decks[0].id}">Add first note</a>
+        <a class="btn btn-primary" href="/decks/{decks[0].id}">Add first note</a>
       {:else}
-        <button class="btn border-0 bg-white text-blue-900" onclick={() => open()}><Plus size={17} /> Create a deck</button>
+        <button class="btn btn-primary" onclick={() => open()}><Plus size={17} /> Create a deck</button>
       {/if}
-      <a class="btn btn-ghost hover:bg-white/10" href="/transfer">Import a deck</a>
+      <a class="btn btn-ghost" href="/transfer">Import a deck</a>
     {/if}
   </div>
 </section>
@@ -108,10 +92,10 @@
   <section class="mt-5 sm:mt-8">
     <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h2 class="text-2xl font-semibold tracking-tight">Your decks</h2>
+        <h2 class="text-xl font-semibold tracking-tight">Your decks</h2>
         <p class="text-sm text-base-content/65">{decks.length} {decks.length === 1 ? 'deck' : 'decks'} · {cards} {cards === 1 ? 'card' : 'cards'}</p>
       </div>
-      <button class="btn btn-outline border-base-300 bg-base-100" onclick={() => open()}><Plus size={17} /> Add deck</button>
+      <button class="btn border-base-300 bg-base-100 shadow-none" onclick={() => open()}><Plus size={17} /> Add deck</button>
     </div>
     {#if decks.length > 6 || query}
       <input type="search" class="input mb-4 w-full" aria-label="Search decks" placeholder="Search decks" bind:value={query} />
@@ -150,5 +134,7 @@
 </dialog>
 
 <style>
-  .hero-panel { background: radial-gradient(ellipse at top right, #5d62d9, transparent 62%), linear-gradient(115deg, #173671, #215ac1); }
+  .hero-panel {
+    background: linear-gradient(105deg, var(--color-base-100) 20%, color-mix(in oklch, var(--color-primary) 10%, var(--color-base-100)));
+  }
 </style>
