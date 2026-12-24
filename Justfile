@@ -4,12 +4,38 @@ set dotenv-load
 default:
     @just --list
 
-# Start all services (db + backend + frontend)
-# Tip: install mprocs (brew install mprocs) for a better multi-process dev experience
-dev:
-    docker compose up -d db
-    @echo "Start backend in one terminal: just backend"
-    @echo "Start frontend in another terminal: just frontend"
+# Start all services (db + backend + frontend); Ctrl-C stops everything
+# Override ports if busy: just dev 8081 5174
+dev api_port=env("PORT", "8080") ui_port="5173":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    for p in {{api_port}} {{ui_port}}; do
+        if lsof -nP -iTCP:$p -sTCP:LISTEN >/dev/null 2>&1; then
+            echo "Port $p already in use:"; lsof -nP -iTCP:$p -sTCP:LISTEN
+            echo "Pick other ports, e.g.: just dev 8081 5174"; exit 1
+        fi
+    done
+    export PORT={{api_port}} VITE_API_URL=http://localhost:{{api_port}}
+    docker compose up -d --wait db
+    cleanup() {
+        trap '' INT TERM EXIT
+        echo; echo "Stopping dev services..."
+        # INT lets air stop the backend binary it runs in its own process group
+        kill -INT 0 2>/dev/null || true
+        wait 2>/dev/null || true
+        pkill -f "$PWD/backend/tmp/main" 2>/dev/null || true
+        docker compose stop db >/dev/null
+    }
+    trap cleanup INT TERM EXIT
+    (cd backend && go run github.com/air-verse/air@latest 2>&1 | sed 's/^/[backend]  /') &
+    (cd frontend && npm run dev -- --port {{ui_port}} --strictPort 2>&1 | sed 's/^/[frontend] /') &
+    echo ""
+    echo "  UI:      http://localhost:{{ui_port}}"
+    echo "  API:     http://localhost:{{api_port}}"
+    echo "  Metrics: http://localhost:{{api_port}}/metrics"
+    echo "  Ctrl-C to stop all"
+    echo ""
+    wait
 
 # Run backend only
 backend:
