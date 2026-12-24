@@ -3,9 +3,9 @@
   import { page } from '$app/state';
   import Lightbulb from '@lucide/svelte/icons/lightbulb';
   import BookOpen from '@lucide/svelte/icons/book-open';
-  import Layers3 from '@lucide/svelte/icons/layers-3';
+  import Layers3 from '@lucide/svelte/icons/layers';
   import Repeat2 from '@lucide/svelte/icons/repeat-2';
-  import ThemeToggle from '$lib/components/ThemeToggle.svelte';
+  import ThemeToggle from '#lib/components/ThemeToggle.svelte';
 
   let { children } = $props();
   const studying = $derived(page.url.pathname === '/review' && !!(page.data.deckId || page.data.session));
@@ -38,7 +38,7 @@
     </div>
   </header>
 
-  <main class="mx-auto max-w-6xl px-4 py-5 sm:px-6 lg:px-8 lg:py-8" class:mobile-space={!studying}>
+  <main class={['mx-auto max-w-6xl px-4 py-5 sm:px-6 lg:px-8 lg:py-8', { 'mobile-space': !studying }]}>
     {@render children()}
   </main>
 

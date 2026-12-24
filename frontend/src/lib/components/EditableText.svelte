@@ -70,7 +70,7 @@
           onkeydown={onKeyDown}
           onblur={save}
           disabled={saving}
-          use:focusField
+          {@attach focusField}
         ></textarea>
       {:else}
         <input
@@ -79,7 +79,7 @@
           onkeydown={onKeyDown}
           onblur={save}
           disabled={saving}
-          use:focusField
+          {@attach focusField}
         />
       {/if}
       {#if saving}

@@ -1,7 +1,7 @@
 <script lang="ts">
   import BookOpen from '@lucide/svelte/icons/book-open';
-import CheckCircle2 from '@lucide/svelte/icons/check-circle-2';
-import Layers3 from '@lucide/svelte/icons/layers-3';
+import CheckCircle2 from '@lucide/svelte/icons/circle-check';
+import Layers3 from '@lucide/svelte/icons/layers';
 
   type EmptyIcon = 'book' | 'check' | 'layers';
 

@@ -1,12 +1,12 @@
 <script lang="ts">
   import Download from '@lucide/svelte/icons/download';
-import FileArchive from '@lucide/svelte/icons/file-archive';
-import Upload from '@lucide/svelte/icons/upload';
+  import FileArchive from '@lucide/svelte/icons/file-archive';
+  import Upload from '@lucide/svelte/icons/upload';
   import {
     TransferFormat,
     TransferScope,
   } from '$api/transfer/v1/transfer_pb.js';
-  import { transferClient } from '$lib/api/client';
+  import { transferClient } from '#lib/api/client.ts';
 
   let {
     deckId = '',
@@ -23,7 +23,7 @@ import Upload from '@lucide/svelte/icons/upload';
   const scope = $derived(deckId ? TransferScope.DECK : TransferScope.USER);
 
   function saveFile(data: Uint8Array, fileName: string, contentType: string) {
-    const blob = new Blob([data], { type: contentType });
+    const blob = new Blob([data.slice()], { type: contentType });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
@@ -91,7 +91,7 @@ import Upload from '@lucide/svelte/icons/upload';
     </div>
     <div class="flex flex-wrap gap-2">
       {#if !deckId}
-        <label class="btn btn-secondary" class:btn-disabled={busy || importing}>
+        <label class={['btn btn-secondary', { 'btn-disabled': busy || importing }]}>
           <Upload size={18} />
           {importing ? 'Importing' : 'Import package'}
           <input class="hidden" type="file" accept=".apkg,application/zip" disabled={busy || importing} onchange={importPackage} />

@@ -1,10 +1,10 @@
 <script lang="ts">
   import { invalidateAll } from '$app/navigation';
   import ArrowRight from '@lucide/svelte/icons/arrow-right';
-  import DailyActions from '$lib/components/DailyActions.svelte';
-  import EmptyState from '$lib/components/EmptyState.svelte';
-  import PageHeader from '$lib/components/PageHeader.svelte';
-  import ReviewTrainer from '$lib/components/ReviewTrainer.svelte';
+  import DailyActions from '#lib/components/DailyActions.svelte';
+  import EmptyState from '#lib/components/EmptyState.svelte';
+  import PageHeader from '#lib/components/PageHeader.svelte';
+  import ReviewTrainer from '#lib/components/ReviewTrainer.svelte';
   import type { PageData } from './$types';
 
   let { data }: { data: PageData } = $props();
@@ -53,7 +53,7 @@
             <p class="mt-1 text-sm text-base-content/65">{d.cardCount ? (d.dueCount ? d.dueCount + ' due now' : 'Caught up') : 'No cards yet'}</p>
           </div>
           {#if d.cardCount}
-            <a class="btn shrink-0 btn-primary" class:btn-soft={!d.dueCount} href="/review?deck={d.id}{d.dueCount ? '' : '&practice=1'}">
+            <a class={['btn shrink-0 btn-primary', { 'btn-soft': !d.dueCount }]} href="/review?deck={d.id}{d.dueCount ? '' : '&practice=1'}">
               {d.dueCount ? 'Study' : 'Practice'} <ArrowRight size={16} />
             </a>
           {:else}

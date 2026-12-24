@@ -1,7 +1,7 @@
 <script lang="ts">
   import ClozePrompt from './ClozePrompt.svelte';
   import Pencil from '@lucide/svelte/icons/pencil';
-  import Trash2 from '@lucide/svelte/icons/trash-2';
+  import Trash2 from '@lucide/svelte/icons/trash';
   import type { Note } from '$api/note/v1/note_pb.js';
 
   let {
@@ -27,10 +27,10 @@
       </thead>
       <tbody>
         {#each notes as note}
-          {@const f = note.fields}
-          {@const cloze = note.cardTypeId === 'cloze'}
-          {@const front = (cloze && f.text) || f['front'] || f['text'] || f['field_1'] || Object.entries(f).find(([k, v]) => k !== 'anki_guid' && v.trim())?.[1] || '-'}
-          {@const back = cloze ? f.back ?? f.field_2 ?? '' : f['back'] || f['field_2'] || Object.entries(f).filter(([k, v]) => k !== 'anki_guid' && v.trim())[1]?.[1] || '-'}
+          {const f = $derived(note.fields)}
+          {const cloze = $derived(note.cardTypeId === 'cloze')}
+          {const front = $derived((cloze && f.text) || f['front'] || f['text'] || f['field_1'] || Object.entries(f).find(([k, v]) => k !== 'anki_guid' && v.trim())?.[1] || '-')}
+          {const back = $derived(cloze ? f.back ?? f.field_2 ?? '' : f['back'] || f['field_2'] || Object.entries(f).filter(([k, v]) => k !== 'anki_guid' && v.trim())[1]?.[1] || '-')}
           <tr class="hover">
             <td class="align-top">
               <div class="max-w-xl whitespace-pre-wrap font-medium [overflow-wrap:anywhere]">{#if cloze}<ClozePrompt text={front} revealed />{:else}{front}{/if}</div>

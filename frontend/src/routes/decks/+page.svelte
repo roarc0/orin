@@ -4,9 +4,9 @@
   import ArrowRight from '@lucide/svelte/icons/arrow-right';
   import Plus from '@lucide/svelte/icons/plus';
   import type { Deck } from '$api/deck/v1/deck_pb.js';
-  import { deckClient } from '$lib/api/client';
-  import DailyActions from '$lib/components/DailyActions.svelte';
-  import DeckCard from '$lib/components/DeckCard.svelte';
+  import { deckClient } from '#lib/api/client.ts';
+  import DailyActions from '#lib/components/DailyActions.svelte';
+  import DeckCard from '#lib/components/DeckCard.svelte';
   import type { PageData } from './$types';
 
   let { data }: { data: PageData } = $props();

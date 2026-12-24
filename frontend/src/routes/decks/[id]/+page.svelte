@@ -1,15 +1,15 @@
 <script lang="ts">
   import { goto, invalidateAll } from '$app/navigation';
   import ArrowLeft from '@lucide/svelte/icons/arrow-left';
-  import { clozeIds } from '$lib/cloze';
+  import { clozeIds } from '#lib/cloze.ts';
   import Pencil from '@lucide/svelte/icons/pencil';
-  import Trash2 from '@lucide/svelte/icons/trash-2';
+  import Trash2 from '@lucide/svelte/icons/trash';
   import type { Note } from '$api/note/v1/note_pb.js';
-  import { deckClient, noteClient } from '$lib/api/client';
-  import EditableText from '$lib/components/EditableText.svelte';
-  import EmptyState from '$lib/components/EmptyState.svelte';
-  import NoteComposer from '$lib/components/NoteComposer.svelte';
-  import NotesTable from '$lib/components/NotesTable.svelte';
+  import { deckClient, noteClient } from '#lib/api/client.ts';
+  import EditableText from '#lib/components/EditableText.svelte';
+  import EmptyState from '#lib/components/EmptyState.svelte';
+  import NoteComposer from '#lib/components/NoteComposer.svelte';
+  import NotesTable from '#lib/components/NotesTable.svelte';
   import type { PageData } from './$types';
 
   const BASIC_TYPE_ID = 'basic0000000000000000001';

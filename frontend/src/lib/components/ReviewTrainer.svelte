@@ -1,12 +1,12 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import ArrowLeft from '@lucide/svelte/icons/arrow-left';
-  import CheckCircle2 from '@lucide/svelte/icons/check-circle-2';
+  import CheckCircle2 from '@lucide/svelte/icons/circle-check';
   import Eye from '@lucide/svelte/icons/eye';
   import type { Deck } from '$api/deck/v1/deck_pb.js';
   import { Rating, ReviewCardFilter, type ReviewCard } from '$api/review/v1/review_pb.js';
-  import { deckClient, reviewClient } from '$lib/api/client';
-  import { clozeIds } from '$lib/cloze';
+  import { deckClient, reviewClient } from '#lib/api/client.ts';
+  import { clozeIds } from '#lib/cloze.ts';
   import ClozePrompt from './ClozePrompt.svelte';
 
   let { deck, decks, practice, quick }: {
@@ -145,12 +145,12 @@
   {:else if !card && error}
     <div class="alert" role="alert">{error}<button class="btn btn-primary" onclick={loadCards}>Retry</button></div>
   {:else if card}
-    {@const cloze = card.cardType === 'cloze'}
-    {@const front = (cloze && card.fields.text) || card.fields.front || card.fields.field_1 || card.fields.text || ''}
-    {@const back = card.fields.back ?? card.fields.field_2 ?? ''}
-    {@const ids = cloze ? clozeIds(front) : []}
-    {@const index = Number(card.template.split('_')[1] ?? 1)}
-    {@const active = ids.includes(index) ? index : ids[0]}
+    {const cloze = $derived(card.cardType === 'cloze')}
+    {const front = $derived((cloze && card.fields.text) || card.fields.front || card.fields.field_1 || card.fields.text || '')}
+    {const back = $derived(card.fields.back ?? card.fields.field_2 ?? '')}
+    {const ids = $derived(cloze ? clozeIds(front) : [])}
+    {const index = $derived(Number(card.template.split('_')[1] ?? 1))}
+    {const active = $derived(ids.includes(index) ? index : ids[0])}
     <div class="mb-5 h-1.5 overflow-hidden rounded-full bg-base-300">
       <div class="h-full bg-primary motion-safe:transition-all" style:width={100 * completed / total + '%'}></div>
     </div>
@@ -223,7 +223,7 @@
           <button class="btn btn-primary" onclick={studyMore}>Study {Math.min(10, remaining)} more</button>
         {/if}
         {#if !readOnly && missed.length}
-          <button class="btn btn-primary" class:btn-soft={remaining > 0} onclick={retryMissed}>Retry missed cards</button>
+          <button class={['btn btn-primary', { 'btn-soft': remaining > 0 }]} onclick={retryMissed}>Retry missed cards</button>
         {/if}
         {#if next}
           <a class="btn btn-soft btn-primary max-w-full" href="/review?deck={next.id}"><span class="truncate">Study {next.name}</span></a>

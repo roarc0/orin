@@ -1,9 +1,9 @@
 <script lang="ts">
   import { invalidateAll } from '$app/navigation';
   import Download from '@lucide/svelte/icons/download';
-import Upload from '@lucide/svelte/icons/upload';
-  import PageHeader from '$lib/components/PageHeader.svelte';
-  import TransferPanel from '$lib/components/TransferPanel.svelte';
+  import Upload from '@lucide/svelte/icons/upload';
+  import PageHeader from '#lib/components/PageHeader.svelte';
+  import TransferPanel from '#lib/components/TransferPanel.svelte';
 </script>
 
 <svelte:head>

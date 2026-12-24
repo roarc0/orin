@@ -21,8 +21,8 @@ Press Space to reveal an answer and 1–4 to rate it from Again to Easy. The sum
 
 ## Requirements
 
-- Go 1.24+
-- Node 22+
+- Go 1.26+
+- Node 22.17+
 - Docker (for local PostgreSQL)
 - [buf](https://buf.build/docs/installation) (proto regeneration)
 - [sqlc](https://docs.sqlc.dev/en/stable/overview/install.html) (DB query regeneration)
@@ -41,7 +41,7 @@ just image       # build Docker image
 
 ## Architecture
 
-- **Backend:** Go 1.24, ConnectRPC, PostgreSQL 16, sqlc, goose
+- **Backend:** Go 1.26, ConnectRPC, PostgreSQL 16, sqlc, goose
 - **Frontend:** Svelte 5, SvelteKit, @connectrpc/connect-web
 - **Auth:** External proxy forwards trusted headers; backend reads X-Auth-Subject/Email/Display-Name
 - **Scheduling:** SM-2 spaced repetition (4-button: Again/Hard/Good/Easy)

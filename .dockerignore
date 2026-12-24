@@ -1,0 +1,8 @@
+.git
+.env
+.env.local
+backend/*.db
+backend/tmp
+frontend/node_modules
+frontend/.svelte-kit
+frontend/build

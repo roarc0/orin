@@ -1,6 +1,6 @@
 <script lang="ts">
   import { tick } from 'svelte';
-  import { clozeIds } from '$lib/cloze';
+  import { clozeIds } from '#lib/cloze.ts';
   import ClozePrompt from './ClozePrompt.svelte';
   import Plus from '@lucide/svelte/icons/plus';
 

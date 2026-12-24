@@ -1,7 +1,7 @@
 <script lang="ts">
-  import Layers3 from '@lucide/svelte/icons/layers-3';
-  import MoreVertical from '@lucide/svelte/icons/more-vertical';
-  import Trash2 from '@lucide/svelte/icons/trash-2';
+  import Layers3 from '@lucide/svelte/icons/layers';
+  import MoreVertical from '@lucide/svelte/icons/ellipsis-vertical';
+  import Trash2 from '@lucide/svelte/icons/trash';
   import ArrowRight from '@lucide/svelte/icons/arrow-right';
   import type { Deck } from '$api/deck/v1/deck_pb.js';
 

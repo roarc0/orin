@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { promptParts } from '$lib/cloze';
+  import { promptParts } from '#lib/cloze.ts';
   let { text, active, revealed = false }: { text: string; active?: number; revealed?: boolean } = $props();
 </script>
 
