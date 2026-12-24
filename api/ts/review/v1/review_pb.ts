@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file review/v1/review.proto.
  */
 export const file_review_v1_review: GenFile = /*@__PURE__*/
-  fileDesc("ChZyZXZpZXcvdjEvcmV2aWV3LnByb3RvEglyZXZpZXcudjEijgIKClJldmlld0NhcmQSCgoCaWQYASABKAkSDwoHbm90ZV9pZBgCIAEoCRIPCgdkZWNrX2lkGAMgASgJEhEKCWNhcmRfdHlwZRgEIAEoCRIQCgh0ZW1wbGF0ZRgFIAEoCRIxCgZmaWVsZHMYBiADKAsyIS5yZXZpZXcudjEuUmV2aWV3Q2FyZC5GaWVsZHNFbnRyeRIqCgZkdWVfYXQYByABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEg4KBmlzX2R1ZRgIIAEoCBIPCgdmbGFnZ2VkGAkgASgIGi0KC0ZpZWxkc0VudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEicgoPR2V0Q2FyZHNSZXF1ZXN0Eg8KB2RlY2tfaWQYASABKAkSDQoFbGltaXQYAiABKAUSEgoKcGFnZV90b2tlbhgDIAEoCRIrCgZmaWx0ZXIYBCABKA4yGy5yZXZpZXcudjEuUmV2aWV3Q2FyZEZpbHRlciJRChBHZXRDYXJkc1Jlc3BvbnNlEiQKBWNhcmRzGAEgAygLMhUucmV2aWV3LnYxLlJldmlld0NhcmQSFwoPbmV4dF9wYWdlX3Rva2VuGAIgASgJIkkKE1N1Ym1pdFJldmlld1JlcXVlc3QSDwoHY2FyZF9pZBgBIAEoCRIhCgZyYXRpbmcYAiABKA4yES5yZXZpZXcudjEuUmF0aW5nIkcKFFN1Ym1pdFJldmlld1Jlc3BvbnNlEi8KC25leHRfZHVlX2F0GAEgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCplCgZSYXRpbmcSFgoSUkFUSU5HX1VOU1BFQ0lGSUVEEAASEAoMUkFUSU5HX0FHQUlOEAESDwoLUkFUSU5HX0hBUkQQAhIPCgtSQVRJTkdfR09PRBADEg8KC1JBVElOR19FQVNZEAQqjgEKEFJldmlld0NhcmRGaWx0ZXISIgoeUkVWSUVXX0NBUkRfRklMVEVSX1VOU1BFQ0lGSUVEEAASGgoWUkVWSUVXX0NBUkRfRklMVEVSX0RVRRABEhoKFlJFVklFV19DQVJEX0ZJTFRFUl9BTEwQAhIeChpSRVZJRVdfQ0FSRF9GSUxURVJfTk9UX0RVRRADMqUBCg1SZXZpZXdTZXJ2aWNlEkMKCEdldENhcmRzEhoucmV2aWV3LnYxLkdldENhcmRzUmVxdWVzdBobLnJldmlldy52MS5HZXRDYXJkc1Jlc3BvbnNlEk8KDFN1Ym1pdFJldmlldxIeLnJldmlldy52MS5TdWJtaXRSZXZpZXdSZXF1ZXN0Gh8ucmV2aWV3LnYxLlN1Ym1pdFJldmlld1Jlc3BvbnNlQpIBCg1jb20ucmV2aWV3LnYxQgtSZXZpZXdQcm90b1ABWi9naXRodWIuY29tL3JvYXJjL29yaW4vYXBpL2dvL3Jldmlldy92MTtyZXZpZXd2MaICA1JYWKoCCVJldmlldy5WMcoCCVJldmlld1xWMeICFVJldmlld1xWMVxHUEJNZXRhZGF0YeoCClJldmlldzo6VjFiBnByb3RvMw", [file_google_protobuf_timestamp]);
+  fileDesc("ChZyZXZpZXcvdjEvcmV2aWV3LnByb3RvEglyZXZpZXcudjEigwMKClJldmlld0NhcmQSCgoCaWQYASABKAkSDwoHbm90ZV9pZBgCIAEoCRIPCgdkZWNrX2lkGAMgASgJEhEKCWNhcmRfdHlwZRgEIAEoCRIQCgh0ZW1wbGF0ZRgFIAEoCRIxCgZmaWVsZHMYBiADKAsyIS5yZXZpZXcudjEuUmV2aWV3Q2FyZC5GaWVsZHNFbnRyeRIqCgZkdWVfYXQYByABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEg4KBmlzX2R1ZRgIIAEoCBIPCgdmbGFnZ2VkGAkgASgIEj4KDWludGVydmFsX2RheXMYCiADKAsyJy5yZXZpZXcudjEuUmV2aWV3Q2FyZC5JbnRlcnZhbERheXNFbnRyeRotCgtGaWVsZHNFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBGjMKEUludGVydmFsRGF5c0VudHJ5EgsKA2tleRgBIAEoBRINCgV2YWx1ZRgCIAEoAToCOAEicgoPR2V0Q2FyZHNSZXF1ZXN0Eg8KB2RlY2tfaWQYASABKAkSDQoFbGltaXQYAiABKAUSEgoKcGFnZV90b2tlbhgDIAEoCRIrCgZmaWx0ZXIYBCABKA4yGy5yZXZpZXcudjEuUmV2aWV3Q2FyZEZpbHRlciJRChBHZXRDYXJkc1Jlc3BvbnNlEiQKBWNhcmRzGAEgAygLMhUucmV2aWV3LnYxLlJldmlld0NhcmQSFwoPbmV4dF9wYWdlX3Rva2VuGAIgASgJIkkKE1N1Ym1pdFJldmlld1JlcXVlc3QSDwoHY2FyZF9pZBgBIAEoCRIhCgZyYXRpbmcYAiABKA4yES5yZXZpZXcudjEuUmF0aW5nIloKFFN1Ym1pdFJldmlld1Jlc3BvbnNlEi8KC25leHRfZHVlX2F0GAEgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIRCglyZXZpZXdfaWQYAiABKAMiJgoRVW5kb1Jldmlld1JlcXVlc3QSEQoJcmV2aWV3X2lkGAEgASgDIhQKElVuZG9SZXZpZXdSZXNwb25zZSplCgZSYXRpbmcSFgoSUkFUSU5HX1VOU1BFQ0lGSUVEEAASEAoMUkFUSU5HX0FHQUlOEAESDwoLUkFUSU5HX0hBUkQQAhIPCgtSQVRJTkdfR09PRBADEg8KC1JBVElOR19FQVNZEAQqjgEKEFJldmlld0NhcmRGaWx0ZXISIgoeUkVWSUVXX0NBUkRfRklMVEVSX1VOU1BFQ0lGSUVEEAASGgoWUkVWSUVXX0NBUkRfRklMVEVSX0RVRRABEhoKFlJFVklFV19DQVJEX0ZJTFRFUl9BTEwQAhIeChpSRVZJRVdfQ0FSRF9GSUxURVJfTk9UX0RVRRADMvABCg1SZXZpZXdTZXJ2aWNlEkMKCEdldENhcmRzEhoucmV2aWV3LnYxLkdldENhcmRzUmVxdWVzdBobLnJldmlldy52MS5HZXRDYXJkc1Jlc3BvbnNlEk8KDFN1Ym1pdFJldmlldxIeLnJldmlldy52MS5TdWJtaXRSZXZpZXdSZXF1ZXN0Gh8ucmV2aWV3LnYxLlN1Ym1pdFJldmlld1Jlc3BvbnNlEkkKClVuZG9SZXZpZXcSHC5yZXZpZXcudjEuVW5kb1Jldmlld1JlcXVlc3QaHS5yZXZpZXcudjEuVW5kb1Jldmlld1Jlc3BvbnNlQpIBCg1jb20ucmV2aWV3LnYxQgtSZXZpZXdQcm90b1ABWi9naXRodWIuY29tL3JvYXJjL29yaW4vYXBpL2dvL3Jldmlldy92MTtyZXZpZXd2MaICA1JYWKoCCVJldmlldy5WMcoCCVJldmlld1xWMeICFVJldmlld1xWMVxHUEJNZXRhZGF0YeoCClJldmlldzo6VjFiBnByb3RvMw", [file_google_protobuf_timestamp]);
 
 /**
  * @generated from message review.v1.ReviewCard
@@ -62,6 +62,13 @@ export type ReviewCard = Message<"review.v1.ReviewCard"> & {
    * @generated from field: bool flagged = 9;
    */
   flagged: boolean;
+
+  /**
+   * Next interval in days, keyed by Rating. Fractional days are supported.
+   *
+   * @generated from field: map<int32, double> interval_days = 10;
+   */
+  intervalDays: { [key: number]: number };
 };
 
 /**
@@ -157,6 +164,13 @@ export type SubmitReviewResponse = Message<"review.v1.SubmitReviewResponse"> & {
    * @generated from field: google.protobuf.Timestamp next_due_at = 1;
    */
   nextDueAt?: Timestamp | undefined;
+
+  /**
+   * Zero when another request already graded this card.
+   *
+   * @generated from field: int64 review_id = 2;
+   */
+  reviewId: bigint;
 };
 
 /**
@@ -165,6 +179,36 @@ export type SubmitReviewResponse = Message<"review.v1.SubmitReviewResponse"> & {
  */
 export const SubmitReviewResponseSchema: GenMessage<SubmitReviewResponse> = /*@__PURE__*/
   messageDesc(file_review_v1_review, 4);
+
+/**
+ * @generated from message review.v1.UndoReviewRequest
+ */
+export type UndoReviewRequest = Message<"review.v1.UndoReviewRequest"> & {
+  /**
+   * @generated from field: int64 review_id = 1;
+   */
+  reviewId: bigint;
+};
+
+/**
+ * Describes the message review.v1.UndoReviewRequest.
+ * Use `create(UndoReviewRequestSchema)` to create a new message.
+ */
+export const UndoReviewRequestSchema: GenMessage<UndoReviewRequest> = /*@__PURE__*/
+  messageDesc(file_review_v1_review, 5);
+
+/**
+ * @generated from message review.v1.UndoReviewResponse
+ */
+export type UndoReviewResponse = Message<"review.v1.UndoReviewResponse"> & {
+};
+
+/**
+ * Describes the message review.v1.UndoReviewResponse.
+ * Use `create(UndoReviewResponseSchema)` to create a new message.
+ */
+export const UndoReviewResponseSchema: GenMessage<UndoReviewResponse> = /*@__PURE__*/
+  messageDesc(file_review_v1_review, 6);
 
 /**
  * @generated from enum review.v1.Rating
@@ -252,6 +296,14 @@ export const ReviewService: GenService<{
     methodKind: "unary";
     input: typeof SubmitReviewRequestSchema;
     output: typeof SubmitReviewResponseSchema;
+  },
+  /**
+   * @generated from rpc review.v1.ReviewService.UndoReview
+   */
+  undoReview: {
+    methodKind: "unary";
+    input: typeof UndoReviewRequestSchema;
+    output: typeof UndoReviewResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_review_v1_review, 0);

@@ -130,16 +130,18 @@ func (ReviewCardFilter) EnumDescriptor() ([]byte, []int) {
 }
 
 type ReviewCard struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	NoteId        string                 `protobuf:"bytes,2,opt,name=note_id,json=noteId,proto3" json:"note_id,omitempty"`
-	DeckId        string                 `protobuf:"bytes,3,opt,name=deck_id,json=deckId,proto3" json:"deck_id,omitempty"`
-	CardType      string                 `protobuf:"bytes,4,opt,name=card_type,json=cardType,proto3" json:"card_type,omitempty"`
-	Template      string                 `protobuf:"bytes,5,opt,name=template,proto3" json:"template,omitempty"`
-	Fields        map[string]string      `protobuf:"bytes,6,rep,name=fields,proto3" json:"fields,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
-	DueAt         *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=due_at,json=dueAt,proto3" json:"due_at,omitempty"`
-	IsDue         bool                   `protobuf:"varint,8,opt,name=is_due,json=isDue,proto3" json:"is_due,omitempty"`
-	Flagged       bool                   `protobuf:"varint,9,opt,name=flagged,proto3" json:"flagged,omitempty"`
+	state    protoimpl.MessageState `protogen:"open.v1"`
+	Id       string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	NoteId   string                 `protobuf:"bytes,2,opt,name=note_id,json=noteId,proto3" json:"note_id,omitempty"`
+	DeckId   string                 `protobuf:"bytes,3,opt,name=deck_id,json=deckId,proto3" json:"deck_id,omitempty"`
+	CardType string                 `protobuf:"bytes,4,opt,name=card_type,json=cardType,proto3" json:"card_type,omitempty"`
+	Template string                 `protobuf:"bytes,5,opt,name=template,proto3" json:"template,omitempty"`
+	Fields   map[string]string      `protobuf:"bytes,6,rep,name=fields,proto3" json:"fields,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	DueAt    *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=due_at,json=dueAt,proto3" json:"due_at,omitempty"`
+	IsDue    bool                   `protobuf:"varint,8,opt,name=is_due,json=isDue,proto3" json:"is_due,omitempty"`
+	Flagged  bool                   `protobuf:"varint,9,opt,name=flagged,proto3" json:"flagged,omitempty"`
+	// Next interval in days, keyed by Rating. Fractional days are supported.
+	IntervalDays  map[int32]float64 `protobuf:"bytes,10,rep,name=interval_days,json=intervalDays,proto3" json:"interval_days,omitempty" protobuf_key:"varint,1,opt,name=key" protobuf_val:"fixed64,2,opt,name=value"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -235,6 +237,13 @@ func (x *ReviewCard) GetFlagged() bool {
 		return x.Flagged
 	}
 	return false
+}
+
+func (x *ReviewCard) GetIntervalDays() map[int32]float64 {
+	if x != nil {
+		return x.IntervalDays
+	}
+	return nil
 }
 
 type GetCardsRequest struct {
@@ -411,8 +420,10 @@ func (x *SubmitReviewRequest) GetRating() Rating {
 }
 
 type SubmitReviewResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	NextDueAt     *timestamppb.Timestamp `protobuf:"bytes,1,opt,name=next_due_at,json=nextDueAt,proto3" json:"next_due_at,omitempty"`
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	NextDueAt *timestamppb.Timestamp `protobuf:"bytes,1,opt,name=next_due_at,json=nextDueAt,proto3" json:"next_due_at,omitempty"`
+	// Zero when another request already graded this card.
+	ReviewId      int64 `protobuf:"varint,2,opt,name=review_id,json=reviewId,proto3" json:"review_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -454,11 +465,98 @@ func (x *SubmitReviewResponse) GetNextDueAt() *timestamppb.Timestamp {
 	return nil
 }
 
+func (x *SubmitReviewResponse) GetReviewId() int64 {
+	if x != nil {
+		return x.ReviewId
+	}
+	return 0
+}
+
+type UndoReviewRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ReviewId      int64                  `protobuf:"varint,1,opt,name=review_id,json=reviewId,proto3" json:"review_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UndoReviewRequest) Reset() {
+	*x = UndoReviewRequest{}
+	mi := &file_review_v1_review_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UndoReviewRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UndoReviewRequest) ProtoMessage() {}
+
+func (x *UndoReviewRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_review_v1_review_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UndoReviewRequest.ProtoReflect.Descriptor instead.
+func (*UndoReviewRequest) Descriptor() ([]byte, []int) {
+	return file_review_v1_review_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *UndoReviewRequest) GetReviewId() int64 {
+	if x != nil {
+		return x.ReviewId
+	}
+	return 0
+}
+
+type UndoReviewResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UndoReviewResponse) Reset() {
+	*x = UndoReviewResponse{}
+	mi := &file_review_v1_review_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UndoReviewResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UndoReviewResponse) ProtoMessage() {}
+
+func (x *UndoReviewResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_review_v1_review_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UndoReviewResponse.ProtoReflect.Descriptor instead.
+func (*UndoReviewResponse) Descriptor() ([]byte, []int) {
+	return file_review_v1_review_proto_rawDescGZIP(), []int{6}
+}
+
 var File_review_v1_review_proto protoreflect.FileDescriptor
 
 const file_review_v1_review_proto_rawDesc = "" +
 	"\n" +
-	"\x16review/v1/review.proto\x12\treview.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xe1\x02\n" +
+	"\x16review/v1/review.proto\x12\treview.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xf0\x03\n" +
 	"\n" +
 	"ReviewCard\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x17\n" +
@@ -469,10 +567,15 @@ const file_review_v1_review_proto_rawDesc = "" +
 	"\x06fields\x18\x06 \x03(\v2!.review.v1.ReviewCard.FieldsEntryR\x06fields\x121\n" +
 	"\x06due_at\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\x05dueAt\x12\x15\n" +
 	"\x06is_due\x18\b \x01(\bR\x05isDue\x12\x18\n" +
-	"\aflagged\x18\t \x01(\bR\aflagged\x1a9\n" +
+	"\aflagged\x18\t \x01(\bR\aflagged\x12L\n" +
+	"\rinterval_days\x18\n" +
+	" \x03(\v2'.review.v1.ReviewCard.IntervalDaysEntryR\fintervalDays\x1a9\n" +
 	"\vFieldsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\x94\x01\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\x1a?\n" +
+	"\x11IntervalDaysEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\x05R\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\x01R\x05value:\x028\x01\"\x94\x01\n" +
 	"\x0fGetCardsRequest\x12\x17\n" +
 	"\adeck_id\x18\x01 \x01(\tR\x06deckId\x12\x14\n" +
 	"\x05limit\x18\x02 \x01(\x05R\x05limit\x12\x1d\n" +
@@ -484,9 +587,13 @@ const file_review_v1_review_proto_rawDesc = "" +
 	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"Y\n" +
 	"\x13SubmitReviewRequest\x12\x17\n" +
 	"\acard_id\x18\x01 \x01(\tR\x06cardId\x12)\n" +
-	"\x06rating\x18\x02 \x01(\x0e2\x11.review.v1.RatingR\x06rating\"R\n" +
+	"\x06rating\x18\x02 \x01(\x0e2\x11.review.v1.RatingR\x06rating\"o\n" +
 	"\x14SubmitReviewResponse\x12:\n" +
-	"\vnext_due_at\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\tnextDueAt*e\n" +
+	"\vnext_due_at\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\tnextDueAt\x12\x1b\n" +
+	"\treview_id\x18\x02 \x01(\x03R\breviewId\"0\n" +
+	"\x11UndoReviewRequest\x12\x1b\n" +
+	"\treview_id\x18\x01 \x01(\x03R\breviewId\"\x14\n" +
+	"\x12UndoReviewResponse*e\n" +
 	"\x06Rating\x12\x16\n" +
 	"\x12RATING_UNSPECIFIED\x10\x00\x12\x10\n" +
 	"\fRATING_AGAIN\x10\x01\x12\x0f\n" +
@@ -497,10 +604,12 @@ const file_review_v1_review_proto_rawDesc = "" +
 	"\x1eREVIEW_CARD_FILTER_UNSPECIFIED\x10\x00\x12\x1a\n" +
 	"\x16REVIEW_CARD_FILTER_DUE\x10\x01\x12\x1a\n" +
 	"\x16REVIEW_CARD_FILTER_ALL\x10\x02\x12\x1e\n" +
-	"\x1aREVIEW_CARD_FILTER_NOT_DUE\x10\x032\xa5\x01\n" +
+	"\x1aREVIEW_CARD_FILTER_NOT_DUE\x10\x032\xf0\x01\n" +
 	"\rReviewService\x12C\n" +
 	"\bGetCards\x12\x1a.review.v1.GetCardsRequest\x1a\x1b.review.v1.GetCardsResponse\x12O\n" +
-	"\fSubmitReview\x12\x1e.review.v1.SubmitReviewRequest\x1a\x1f.review.v1.SubmitReviewResponseB\x92\x01\n" +
+	"\fSubmitReview\x12\x1e.review.v1.SubmitReviewRequest\x1a\x1f.review.v1.SubmitReviewResponse\x12I\n" +
+	"\n" +
+	"UndoReview\x12\x1c.review.v1.UndoReviewRequest\x1a\x1d.review.v1.UndoReviewResponseB\x92\x01\n" +
 	"\rcom.review.v1B\vReviewProtoP\x01Z/github.com/roarc/orin/api/go/review/v1;reviewv1\xa2\x02\x03RXX\xaa\x02\tReview.V1\xca\x02\tReview\\V1\xe2\x02\x15Review\\V1\\GPBMetadata\xea\x02\n" +
 	"Review::V1b\x06proto3"
 
@@ -517,7 +626,7 @@ func file_review_v1_review_proto_rawDescGZIP() []byte {
 }
 
 var file_review_v1_review_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_review_v1_review_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
+var file_review_v1_review_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
 var file_review_v1_review_proto_goTypes = []any{
 	(Rating)(0),                   // 0: review.v1.Rating
 	(ReviewCardFilter)(0),         // 1: review.v1.ReviewCardFilter
@@ -526,25 +635,31 @@ var file_review_v1_review_proto_goTypes = []any{
 	(*GetCardsResponse)(nil),      // 4: review.v1.GetCardsResponse
 	(*SubmitReviewRequest)(nil),   // 5: review.v1.SubmitReviewRequest
 	(*SubmitReviewResponse)(nil),  // 6: review.v1.SubmitReviewResponse
-	nil,                           // 7: review.v1.ReviewCard.FieldsEntry
-	(*timestamppb.Timestamp)(nil), // 8: google.protobuf.Timestamp
+	(*UndoReviewRequest)(nil),     // 7: review.v1.UndoReviewRequest
+	(*UndoReviewResponse)(nil),    // 8: review.v1.UndoReviewResponse
+	nil,                           // 9: review.v1.ReviewCard.FieldsEntry
+	nil,                           // 10: review.v1.ReviewCard.IntervalDaysEntry
+	(*timestamppb.Timestamp)(nil), // 11: google.protobuf.Timestamp
 }
 var file_review_v1_review_proto_depIdxs = []int32{
-	7, // 0: review.v1.ReviewCard.fields:type_name -> review.v1.ReviewCard.FieldsEntry
-	8, // 1: review.v1.ReviewCard.due_at:type_name -> google.protobuf.Timestamp
-	1, // 2: review.v1.GetCardsRequest.filter:type_name -> review.v1.ReviewCardFilter
-	2, // 3: review.v1.GetCardsResponse.cards:type_name -> review.v1.ReviewCard
-	0, // 4: review.v1.SubmitReviewRequest.rating:type_name -> review.v1.Rating
-	8, // 5: review.v1.SubmitReviewResponse.next_due_at:type_name -> google.protobuf.Timestamp
-	3, // 6: review.v1.ReviewService.GetCards:input_type -> review.v1.GetCardsRequest
-	5, // 7: review.v1.ReviewService.SubmitReview:input_type -> review.v1.SubmitReviewRequest
-	4, // 8: review.v1.ReviewService.GetCards:output_type -> review.v1.GetCardsResponse
-	6, // 9: review.v1.ReviewService.SubmitReview:output_type -> review.v1.SubmitReviewResponse
-	8, // [8:10] is the sub-list for method output_type
-	6, // [6:8] is the sub-list for method input_type
-	6, // [6:6] is the sub-list for extension type_name
-	6, // [6:6] is the sub-list for extension extendee
-	0, // [0:6] is the sub-list for field type_name
+	9,  // 0: review.v1.ReviewCard.fields:type_name -> review.v1.ReviewCard.FieldsEntry
+	11, // 1: review.v1.ReviewCard.due_at:type_name -> google.protobuf.Timestamp
+	10, // 2: review.v1.ReviewCard.interval_days:type_name -> review.v1.ReviewCard.IntervalDaysEntry
+	1,  // 3: review.v1.GetCardsRequest.filter:type_name -> review.v1.ReviewCardFilter
+	2,  // 4: review.v1.GetCardsResponse.cards:type_name -> review.v1.ReviewCard
+	0,  // 5: review.v1.SubmitReviewRequest.rating:type_name -> review.v1.Rating
+	11, // 6: review.v1.SubmitReviewResponse.next_due_at:type_name -> google.protobuf.Timestamp
+	3,  // 7: review.v1.ReviewService.GetCards:input_type -> review.v1.GetCardsRequest
+	5,  // 8: review.v1.ReviewService.SubmitReview:input_type -> review.v1.SubmitReviewRequest
+	7,  // 9: review.v1.ReviewService.UndoReview:input_type -> review.v1.UndoReviewRequest
+	4,  // 10: review.v1.ReviewService.GetCards:output_type -> review.v1.GetCardsResponse
+	6,  // 11: review.v1.ReviewService.SubmitReview:output_type -> review.v1.SubmitReviewResponse
+	8,  // 12: review.v1.ReviewService.UndoReview:output_type -> review.v1.UndoReviewResponse
+	10, // [10:13] is the sub-list for method output_type
+	7,  // [7:10] is the sub-list for method input_type
+	7,  // [7:7] is the sub-list for extension type_name
+	7,  // [7:7] is the sub-list for extension extendee
+	0,  // [0:7] is the sub-list for field type_name
 }
 
 func init() { file_review_v1_review_proto_init() }
@@ -558,7 +673,7 @@ func file_review_v1_review_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_review_v1_review_proto_rawDesc), len(file_review_v1_review_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   6,
+			NumMessages:   9,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

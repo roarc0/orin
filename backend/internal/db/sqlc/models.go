@@ -64,6 +64,17 @@ type ReviewLog struct {
 	ReviewedAt   time.Time `json:"reviewed_at"`
 }
 
+type ReviewUndo struct {
+	UserID         int64        `json:"user_id"`
+	ReviewID       int64        `json:"review_id"`
+	DueAt          time.Time    `json:"due_at"`
+	IntervalDays   float64      `json:"interval_days"`
+	EaseFactor     float64      `json:"ease_factor"`
+	Repetitions    int32        `json:"repetitions"`
+	Lapses         int32        `json:"lapses"`
+	LastReviewedAt sql.NullTime `json:"last_reviewed_at"`
+}
+
 type TransferJob struct {
 	ID          int64          `json:"id"`
 	PublicID    string         `json:"public_id"`

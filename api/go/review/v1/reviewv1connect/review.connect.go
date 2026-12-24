@@ -38,12 +38,16 @@ const (
 	// ReviewServiceSubmitReviewProcedure is the fully-qualified name of the ReviewService's
 	// SubmitReview RPC.
 	ReviewServiceSubmitReviewProcedure = "/review.v1.ReviewService/SubmitReview"
+	// ReviewServiceUndoReviewProcedure is the fully-qualified name of the ReviewService's UndoReview
+	// RPC.
+	ReviewServiceUndoReviewProcedure = "/review.v1.ReviewService/UndoReview"
 )
 
 // ReviewServiceClient is a client for the review.v1.ReviewService service.
 type ReviewServiceClient interface {
 	GetCards(context.Context, *connect.Request[v1.GetCardsRequest]) (*connect.Response[v1.GetCardsResponse], error)
 	SubmitReview(context.Context, *connect.Request[v1.SubmitReviewRequest]) (*connect.Response[v1.SubmitReviewResponse], error)
+	UndoReview(context.Context, *connect.Request[v1.UndoReviewRequest]) (*connect.Response[v1.UndoReviewResponse], error)
 }
 
 // NewReviewServiceClient constructs a client for the review.v1.ReviewService service. By default,
@@ -69,6 +73,12 @@ func NewReviewServiceClient(httpClient connect.HTTPClient, baseURL string, opts 
 			connect.WithSchema(reviewServiceMethods.ByName("SubmitReview")),
 			connect.WithClientOptions(opts...),
 		),
+		undoReview: connect.NewClient[v1.UndoReviewRequest, v1.UndoReviewResponse](
+			httpClient,
+			baseURL+ReviewServiceUndoReviewProcedure,
+			connect.WithSchema(reviewServiceMethods.ByName("UndoReview")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -76,6 +86,7 @@ func NewReviewServiceClient(httpClient connect.HTTPClient, baseURL string, opts 
 type reviewServiceClient struct {
 	getCards     *connect.Client[v1.GetCardsRequest, v1.GetCardsResponse]
 	submitReview *connect.Client[v1.SubmitReviewRequest, v1.SubmitReviewResponse]
+	undoReview   *connect.Client[v1.UndoReviewRequest, v1.UndoReviewResponse]
 }
 
 // GetCards calls review.v1.ReviewService.GetCards.
@@ -88,10 +99,16 @@ func (c *reviewServiceClient) SubmitReview(ctx context.Context, req *connect.Req
 	return c.submitReview.CallUnary(ctx, req)
 }
 
+// UndoReview calls review.v1.ReviewService.UndoReview.
+func (c *reviewServiceClient) UndoReview(ctx context.Context, req *connect.Request[v1.UndoReviewRequest]) (*connect.Response[v1.UndoReviewResponse], error) {
+	return c.undoReview.CallUnary(ctx, req)
+}
+
 // ReviewServiceHandler is an implementation of the review.v1.ReviewService service.
 type ReviewServiceHandler interface {
 	GetCards(context.Context, *connect.Request[v1.GetCardsRequest]) (*connect.Response[v1.GetCardsResponse], error)
 	SubmitReview(context.Context, *connect.Request[v1.SubmitReviewRequest]) (*connect.Response[v1.SubmitReviewResponse], error)
+	UndoReview(context.Context, *connect.Request[v1.UndoReviewRequest]) (*connect.Response[v1.UndoReviewResponse], error)
 }
 
 // NewReviewServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -113,12 +130,20 @@ func NewReviewServiceHandler(svc ReviewServiceHandler, opts ...connect.HandlerOp
 		connect.WithSchema(reviewServiceMethods.ByName("SubmitReview")),
 		connect.WithHandlerOptions(opts...),
 	)
+	reviewServiceUndoReviewHandler := connect.NewUnaryHandler(
+		ReviewServiceUndoReviewProcedure,
+		svc.UndoReview,
+		connect.WithSchema(reviewServiceMethods.ByName("UndoReview")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/review.v1.ReviewService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case ReviewServiceGetCardsProcedure:
 			reviewServiceGetCardsHandler.ServeHTTP(w, r)
 		case ReviewServiceSubmitReviewProcedure:
 			reviewServiceSubmitReviewHandler.ServeHTTP(w, r)
+		case ReviewServiceUndoReviewProcedure:
+			reviewServiceUndoReviewHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -134,4 +159,8 @@ func (UnimplementedReviewServiceHandler) GetCards(context.Context, *connect.Requ
 
 func (UnimplementedReviewServiceHandler) SubmitReview(context.Context, *connect.Request[v1.SubmitReviewRequest]) (*connect.Response[v1.SubmitReviewResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("review.v1.ReviewService.SubmitReview is not implemented"))
+}
+
+func (UnimplementedReviewServiceHandler) UndoReview(context.Context, *connect.Request[v1.UndoReviewRequest]) (*connect.Response[v1.UndoReviewResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("review.v1.ReviewService.UndoReview is not implemented"))
 }

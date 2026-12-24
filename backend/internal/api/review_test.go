@@ -5,6 +5,7 @@ import (
 	"time"
 
 	dbsqlc "github.com/roarc/orin/backend/internal/db/sqlc"
+	"github.com/roarc/orin/backend/internal/reviews"
 	"google.golang.org/protobuf/encoding/protojson"
 )
 
@@ -19,5 +20,18 @@ func TestLegacyAnkiPractice(t *testing.T) {
 	}
 	if _, err := protojson.Marshal(card); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestReviewIntervals(t *testing.T) {
+	for _, s := range []reviews.CardState{{EaseFactor: 2.5}, {EaseFactor: 2.3, Repetitions: 4, IntervalDays: 3.5, Lapses: 1}} {
+		row := dbsqlc.GetReviewCardsRow{IsDue: true, IntervalDays: s.IntervalDays, EaseFactor: s.EaseFactor, Repetitions: int32(s.Repetitions), Lapses: int32(s.Lapses)}
+		intervals := reviewCardFromRow(row).IntervalDays
+		for rating := reviews.RatingAgain; rating <= reviews.RatingEasy; rating++ {
+			want := reviews.Schedule(s, rating, time.Now()).IntervalDays
+			if intervals[int32(rating)] != want {
+				t.Fatalf("rating %d: want %v days, got %v", rating, want, intervals)
+			}
+		}
 	}
 }

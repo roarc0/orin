@@ -15,6 +15,8 @@ message ReviewCard {
   google.protobuf.Timestamp due_at = 7;
   bool is_due = 8;
   bool flagged = 9;
+  // Next interval in days, keyed by Rating. Fractional days are supported.
+  map<int32, double> interval_days = 10;
 }
 
 enum Rating {
@@ -46,9 +48,17 @@ message GetCardsResponse {
 }
 
 message SubmitReviewRequest  { string card_id = 1; Rating rating = 2; }
-message SubmitReviewResponse { google.protobuf.Timestamp next_due_at = 1; }
+message SubmitReviewResponse {
+  google.protobuf.Timestamp next_due_at = 1;
+  // Zero when another request already graded this card.
+  int64 review_id = 2;
+}
+
+message UndoReviewRequest { int64 review_id = 1; }
+message UndoReviewResponse {}
 
 service ReviewService {
   rpc GetCards     (GetCardsRequest)     returns (GetCardsResponse);
   rpc SubmitReview (SubmitReviewRequest) returns (SubmitReviewResponse);
+  rpc UndoReview   (UndoReviewRequest)   returns (UndoReviewResponse);
 }

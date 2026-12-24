@@ -12,40 +12,92 @@ import (
 )
 
 const recordReview = `-- name: RecordReview :one
-WITH graded AS (
-    UPDATE cards
-    SET due_at = $2, interval_days = $3, ease_factor = $4,
-        repetitions = $5, lapses = $6, last_reviewed_at = $7, updated_at = NOW()
-    WHERE public_id = $1 AND NOT retired AND due_at <= NOW()
-    RETURNING id, interval_days, ease_factor
+WITH previous AS (
+    SELECT c.id, c.public_id, c.note_id, c.template, c.due_at, c.interval_days, c.ease_factor, c.repetitions, c.lapses, c.last_reviewed_at, c.created_at, c.updated_at, c.retired
+    FROM cards c
+    JOIN notes n ON n.id = c.note_id
+    JOIN decks d ON d.id = n.deck_id
+    WHERE c.public_id = $1 AND d.user_id = $2
+      AND NOT c.retired AND c.due_at <= NOW()
+    FOR UPDATE OF c
+), graded AS (
+    UPDATE cards c
+    SET due_at = $3, interval_days = $4,
+        ease_factor = $5, repetitions = $6,
+        lapses = $7, last_reviewed_at = $8, updated_at = NOW()
+    FROM previous p WHERE c.id = p.id AND c.due_at <= NOW()
+    RETURNING c.id, c.interval_days, c.ease_factor, c.last_reviewed_at
+), logged AS (
+    INSERT INTO review_logs (card_id, rating, interval_days, ease_factor, reviewed_at)
+    SELECT id, $9::int, interval_days, ease_factor, last_reviewed_at FROM graded
+    RETURNING id
 )
-INSERT INTO review_logs (card_id, rating, interval_days, ease_factor)
-SELECT id, $8::int, interval_days, ease_factor FROM graded
-RETURNING id
+INSERT INTO review_undo (user_id, review_id, due_at, interval_days, ease_factor, repetitions, lapses, last_reviewed_at)
+SELECT $2, l.id, p.due_at, p.interval_days, p.ease_factor, p.repetitions, p.lapses, p.last_reviewed_at
+FROM previous p CROSS JOIN logged l
+ON CONFLICT (user_id) DO UPDATE SET
+    review_id = EXCLUDED.review_id, due_at = EXCLUDED.due_at,
+    interval_days = EXCLUDED.interval_days, ease_factor = EXCLUDED.ease_factor,
+    repetitions = EXCLUDED.repetitions, lapses = EXCLUDED.lapses,
+    last_reviewed_at = EXCLUDED.last_reviewed_at
+RETURNING review_id
 `
 
 type RecordReviewParams struct {
-	PublicID       string       `json:"public_id"`
-	DueAt          time.Time    `json:"due_at"`
-	IntervalDays   float64      `json:"interval_days"`
-	EaseFactor     float64      `json:"ease_factor"`
-	Repetitions    int32        `json:"repetitions"`
-	Lapses         int32        `json:"lapses"`
-	LastReviewedAt sql.NullTime `json:"last_reviewed_at"`
-	Rating         int32        `json:"rating"`
+	PublicID     string       `json:"public_id"`
+	UserID       int64        `json:"user_id"`
+	DueAt        time.Time    `json:"due_at"`
+	IntervalDays float64      `json:"interval_days"`
+	EaseFactor   float64      `json:"ease_factor"`
+	Repetitions  int32        `json:"repetitions"`
+	Lapses       int32        `json:"lapses"`
+	ReviewedAt   sql.NullTime `json:"reviewed_at"`
+	Rating       int32        `json:"rating"`
 }
 
 func (q *Queries) RecordReview(ctx context.Context, arg RecordReviewParams) (int64, error) {
 	row := q.db.QueryRowContext(ctx, recordReview,
 		arg.PublicID,
+		arg.UserID,
 		arg.DueAt,
 		arg.IntervalDays,
 		arg.EaseFactor,
 		arg.Repetitions,
 		arg.Lapses,
-		arg.LastReviewedAt,
+		arg.ReviewedAt,
 		arg.Rating,
 	)
+	var review_id int64
+	err := row.Scan(&review_id)
+	return review_id, err
+}
+
+const undoReview = `-- name: UndoReview :one
+WITH target AS (
+    SELECT u.user_id, u.review_id, u.due_at, u.interval_days, u.ease_factor, u.repetitions, u.lapses, u.last_reviewed_at, l.card_id, l.reviewed_at
+    FROM review_undo u JOIN review_logs l ON l.id = u.review_id
+    WHERE u.user_id = $1 AND u.review_id = $2
+    FOR UPDATE OF u
+), restored AS (
+    UPDATE cards c
+    SET due_at = t.due_at, interval_days = t.interval_days, ease_factor = t.ease_factor,
+        repetitions = t.repetitions, lapses = t.lapses,
+        last_reviewed_at = t.last_reviewed_at, updated_at = NOW()
+    FROM target t
+    WHERE c.id = t.card_id AND NOT c.retired AND c.last_reviewed_at = t.reviewed_at
+    RETURNING t.review_id
+)
+DELETE FROM review_logs WHERE id IN (SELECT review_id FROM restored)
+RETURNING id
+`
+
+type UndoReviewParams struct {
+	UserID   int64 `json:"user_id"`
+	ReviewID int64 `json:"review_id"`
+}
+
+func (q *Queries) UndoReview(ctx context.Context, arg UndoReviewParams) (int64, error) {
+	row := q.db.QueryRowContext(ctx, undoReview, arg.UserID, arg.ReviewID)
 	var id int64
 	err := row.Scan(&id)
 	return id, err

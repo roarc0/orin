@@ -1,5 +1,8 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { Code, ConnectError } from '@connectrpc/connect';
+  import { timestampDate } from '@bufbuild/protobuf/wkt';
+  import Undo from '@lucide/svelte/icons/undo';
   import ArrowLeft from '@lucide/svelte/icons/arrow-left';
   import CheckCircle2 from '@lucide/svelte/icons/circle-check';
   import Flag from '@lucide/svelte/icons/flag';
@@ -34,6 +37,9 @@
   let pageToken = $state('');
   let completed = $state(0);
   let remaining = $state(0);
+  let last = $state.raw<{ card: ReviewCard; rating: Rating; id: bigint; next: string } | null>(null);
+  let undoError = $state('');
+  let undoing = $state(false);
   let ratings = $state<number[]>([]);
   let revealed = $state(false);
   let loading = $state(true);
@@ -77,7 +83,13 @@
 
   onMount(() => { void loadCards(); });
 
+  function clearUndo() {
+    last = null;
+    undoError = '';
+  }
+
   function studyMore() {
+    clearUndo();
     completed = remaining = 0;
     ratings = [];
     missed = [];
@@ -87,6 +99,7 @@
   }
 
   function retryMissed() {
+    clearUndo();
     retrying = true;
     cards = missed;
     completed = 0;
@@ -104,6 +117,7 @@
       const update = (c: ReviewCard) => c.noteId === noteId ? { ...c, flagged } : c;
       cards = cards.map(update);
       missed = missed.map(update);
+      if (last) last = { ...last, card: update(last.card) };
     } catch {
       flagError = 'Could not update the flag. Try again.';
     } finally {
@@ -111,13 +125,47 @@
     }
   }
 
-  function updateMissed(note: Note) {
+  function updateReviewedNote(note: Note) {
     const ids = clozeIds(note.fields.text || note.fields.front || note.fields.field_1 || '');
-    missed = missed.flatMap(c => {
-      if (c.noteId !== note.id) return [c];
-      if (c.cardType === 'cloze' && !ids.includes(Number(c.template.split('_')[1] ?? 1))) return [];
-      return [{ ...c, fields: note.fields, flagged: false }];
-    });
+    function updated(c: ReviewCard) {
+      if (c.noteId !== note.id) return c;
+      if (c.cardType === 'cloze' && !ids.includes(Number(c.template.split('_')[1] ?? 1))) return null;
+      return { ...c, fields: note.fields, flagged: false };
+    }
+    missed = missed.flatMap(c => updated(c) ?? []);
+    if (last) {
+      const current = updated(last.card);
+      if (current) last = { ...last, card: current };
+      else clearUndo();
+    }
+  }
+
+  async function undo() {
+    if (!last || readOnly || loading || flagging || saving) return;
+    const previous = last;
+    undoing = saving = true;
+    undoError = '';
+    try {
+      await reviewClient.undoReview({ reviewId: previous.id });
+      cards = [previous.card, ...cards];
+      completed--;
+      remaining = 0;
+      ratings[previous.rating]--;
+      if (previous.rating === Rating.AGAIN) missed = missed.filter(c => c.id !== previous.card.id);
+      error = flagError = '';
+      revealed = true;
+      clearUndo();
+      window.scrollTo(0, 0);
+    } catch (e) {
+      if (e instanceof ConnectError && e.code === Code.FailedPrecondition) {
+        last = null;
+        undoError = 'That rating is no longer available to undo.';
+      } else {
+        undoError = 'Could not confirm undo. Try again.';
+      }
+    } finally {
+      undoing = saving = false;
+    }
   }
 
   async function advance(rating?: Rating) {
@@ -127,9 +175,18 @@
       saving = true;
       error = '';
       try {
-        await reviewClient.submitReview({ cardId: card.id, rating });
-        ratings[rating] = (ratings[rating] ?? 0) + 1;
-        if (rating === Rating.AGAIN) missed = [...missed, card];
+        const result = await reviewClient.submitReview({ cardId: card.id, rating });
+        clearUndo();
+        if (result.reviewId) {
+          const next = result.nextDueAt
+            ? timestampDate(result.nextDueAt).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
+            : '';
+          last = { card, rating, id: result.reviewId, next };
+          ratings[rating] = (ratings[rating] ?? 0) + 1;
+          if (rating === Rating.AGAIN) missed = [...missed, card];
+        } else {
+          undoError = 'This card was already rated. Your schedule is unchanged.';
+        }
       } catch {
         error = 'Could not confirm your rating. Choose it again to retry.';
         return;
@@ -146,8 +203,14 @@
   }
 
   function shortcut(e: KeyboardEvent) {
-    if (!card || loading || saving || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    if (loading || saving || e.altKey || e.shiftKey) return;
     if (e.target instanceof Element && e.target.closest('input, textarea, select, [contenteditable], dialog, a')) return;
+    if (last && e.key.toLowerCase() === 'z') {
+      e.preventDefault();
+      if (!e.repeat) void undo();
+      return;
+    }
+    if (!card || e.ctrlKey || e.metaKey) return;
     if (e.repeat && (e.code === 'Space' || /^[1-4f]$/i.test(e.key))) return e.preventDefault();
     if (e.key.toLowerCase() === 'f') {
       e.preventDefault();
@@ -165,6 +228,22 @@
 
 <svelte:window onkeydown={shortcut} />
 
+{#snippet previousRating()}
+  {#if last}
+    <div class="mt-3 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-sm">
+      <span class="text-base-content/75" role="status">
+        {grades[last.rating - 1].label}{#if last.next} · Next {last.next}{/if}
+      </span>
+      <button class="btn btn-ghost h-10 px-3 text-sm" aria-keyshortcuts="Z Control+z Meta+z"
+        title="Undo last rating (Z)" disabled={saving || loading || flagging} onclick={undo}>
+        <Undo size={15} /> {undoing ? 'Undoing…' : 'Undo'}
+        <kbd aria-hidden="true" class="hidden rounded border border-current/30 px-1.5 sm:block">Z</kbd>
+      </button>
+    </div>
+  {/if}
+  {#if undoError}<p class="mt-2 text-center text-sm text-error" role="alert">{undoError}</p>{/if}
+{/snippet}
+
 <section class="mx-auto max-w-3xl">
   <header class="mb-5 flex items-center justify-between gap-3">
     <a class="btn btn-ghost btn-sm -ml-2" href="/decks"><ArrowLeft size={17} /> Exit</a>
@@ -180,6 +259,7 @@
     </div>
   {:else if !card && error}
     <div class="alert" role="alert">{error}<button class="btn btn-primary" onclick={loadCards}>Retry</button></div>
+    {@render previousRating()}
   {:else if card}
     {const front = $derived((card.cardType === 'cloze' && card.fields.text) || card.fields.front || card.fields.field_1 || card.fields.text || '')}
     {const back = $derived(card.fields.back || card.fields.field_2 || '')}
@@ -218,7 +298,7 @@
       {#if flagError}<p class="mb-3 text-center text-error" role="alert">{flagError}</p>{/if}
       {#if error}<p class="mb-3 text-center text-error" role="alert">{error}</p>{/if}
       {#if !revealed || readOnly}
-        <button class="btn btn-primary btn-lg w-full" disabled={revealed && flagging} onclick={() => revealed ? advance() : revealed = true}>
+        <button class="btn btn-primary btn-lg w-full" disabled={saving || (revealed && flagging)} onclick={() => revealed ? advance() : revealed = true}>
           {#if !revealed}<Eye size={19} /> Show answer{:else}Next card{/if}
           <kbd aria-hidden="true" class="ml-2 hidden rounded border border-current/40 px-2 py-0.5 text-xs sm:block">Space</kbd>
         </button>
@@ -226,12 +306,21 @@
         <p class="mb-3 text-center text-sm text-base-content/70">{saving ? 'Saving…' : 'How well did you remember?'}</p>
         <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
           {#each grades as grade, i}
-            <button class="btn btn-soft h-12 text-base-content {grade.style}" disabled={saving || flagging} onclick={() => advance(grade.value)}>
-              {grade.label} <kbd aria-hidden="true" class="hidden rounded border border-current/30 px-1.5 sm:block">{i + 1}</kbd>
+            {const days = $derived(card.intervalDays[grade.value])}
+            <button class="btn btn-soft relative h-16 flex-col gap-0.5 text-base-content {grade.style}"
+              disabled={saving || flagging} onclick={() => advance(grade.value)}>
+              <span class="text-base font-semibold">{grade.label}</span>
+              {#if days}
+                <span class="text-sm font-medium tabular-nums text-base-content/80">
+                  {Math.round(days * 10) / 10} {days === 1 ? 'day' : 'days'}
+                </span>
+              {/if}
+              <kbd aria-hidden="true" class="absolute top-2 right-2 hidden rounded border border-current/25 px-1 text-xs sm:block">{i + 1}</kbd>
             </button>
           {/each}
         </div>
       {/if}
+      {@render previousRating()}
     </div>
   {:else}
     <div class="surface rounded-3xl px-5 py-12 text-center">
@@ -263,12 +352,13 @@
           {/each}
         </dl>
       {/if}
+      {@render previousRating()}
       <div class="mt-7 flex flex-wrap items-center justify-center gap-3">
         {#if remaining}
-          <button class="btn btn-primary" onclick={studyMore}>Study {quick ? Math.min(10, remaining) : remaining} more</button>
+          <button class="btn btn-primary" disabled={saving} onclick={studyMore}>Study {quick ? Math.min(10, remaining) : remaining} more</button>
         {/if}
         {#if !readOnly && missed.length}
-          <button class={['btn btn-primary', { 'btn-soft': remaining > 0 }]} onclick={retryMissed}>Retry missed cards</button>
+          <button class={['btn btn-primary', { 'btn-soft': remaining > 0 }]} disabled={saving} onclick={retryMissed}>Retry missed cards</button>
         {/if}
         {#if next}
           <a class="btn btn-soft btn-primary max-w-full" href="/review?deck={next.id}"><span class="truncate">Study {next.name}</span></a>
@@ -286,7 +376,7 @@
         {/if}
       </div>
     </div>
-    <FlaggedNotes {decks} deckId={deck?.id} onresolved={updateMissed}
+    <FlaggedNotes {decks} deckId={deck?.id} onresolved={updateReviewedNote}
       onrefresh={() => { if (!practice && !cards.length) remaining = due; }} />
   {/if}
 </section>

@@ -1,11 +1,48 @@
 -- name: RecordReview :one
-WITH graded AS (
-    UPDATE cards
-    SET due_at = $2, interval_days = $3, ease_factor = $4,
-        repetitions = $5, lapses = $6, last_reviewed_at = $7, updated_at = NOW()
-    WHERE public_id = $1 AND NOT retired AND due_at <= NOW()
-    RETURNING id, interval_days, ease_factor
+WITH previous AS (
+    SELECT c.*
+    FROM cards c
+    JOIN notes n ON n.id = c.note_id
+    JOIN decks d ON d.id = n.deck_id
+    WHERE c.public_id = sqlc.arg(public_id) AND d.user_id = sqlc.arg(user_id)
+      AND NOT c.retired AND c.due_at <= NOW()
+    FOR UPDATE OF c
+), graded AS (
+    UPDATE cards c
+    SET due_at = sqlc.arg(due_at), interval_days = sqlc.arg(interval_days),
+        ease_factor = sqlc.arg(ease_factor), repetitions = sqlc.arg(repetitions),
+        lapses = sqlc.arg(lapses), last_reviewed_at = sqlc.arg(reviewed_at), updated_at = NOW()
+    FROM previous p WHERE c.id = p.id AND c.due_at <= NOW()
+    RETURNING c.id, c.interval_days, c.ease_factor, c.last_reviewed_at
+), logged AS (
+    INSERT INTO review_logs (card_id, rating, interval_days, ease_factor, reviewed_at)
+    SELECT id, sqlc.arg(rating)::int, interval_days, ease_factor, last_reviewed_at FROM graded
+    RETURNING id
 )
-INSERT INTO review_logs (card_id, rating, interval_days, ease_factor)
-SELECT id, sqlc.arg(rating)::int, interval_days, ease_factor FROM graded
+INSERT INTO review_undo (user_id, review_id, due_at, interval_days, ease_factor, repetitions, lapses, last_reviewed_at)
+SELECT sqlc.arg(user_id), l.id, p.due_at, p.interval_days, p.ease_factor, p.repetitions, p.lapses, p.last_reviewed_at
+FROM previous p CROSS JOIN logged l
+ON CONFLICT (user_id) DO UPDATE SET
+    review_id = EXCLUDED.review_id, due_at = EXCLUDED.due_at,
+    interval_days = EXCLUDED.interval_days, ease_factor = EXCLUDED.ease_factor,
+    repetitions = EXCLUDED.repetitions, lapses = EXCLUDED.lapses,
+    last_reviewed_at = EXCLUDED.last_reviewed_at
+RETURNING review_id;
+
+-- name: UndoReview :one
+WITH target AS (
+    SELECT u.*, l.card_id, l.reviewed_at
+    FROM review_undo u JOIN review_logs l ON l.id = u.review_id
+    WHERE u.user_id = $1 AND u.review_id = $2
+    FOR UPDATE OF u
+), restored AS (
+    UPDATE cards c
+    SET due_at = t.due_at, interval_days = t.interval_days, ease_factor = t.ease_factor,
+        repetitions = t.repetitions, lapses = t.lapses,
+        last_reviewed_at = t.last_reviewed_at, updated_at = NOW()
+    FROM target t
+    WHERE c.id = t.card_id AND NOT c.retired AND c.last_reviewed_at = t.reviewed_at
+    RETURNING t.review_id
+)
+DELETE FROM review_logs WHERE id IN (SELECT review_id FROM restored)
 RETURNING id;

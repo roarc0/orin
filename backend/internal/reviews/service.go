@@ -38,21 +38,26 @@ func (s *Service) GetCards(ctx context.Context, userID int64, deckPublicID strin
 	return rows, nil
 }
 
-func (s *Service) SubmitReview(ctx context.Context, userID int64, cardPublicID string, rating Rating) (time.Time, error) {
+type Result struct {
+	NextDueAt time.Time
+	ReviewID  int64
+}
+
+func (s *Service) SubmitReview(ctx context.Context, userID int64, cardPublicID string, rating Rating) (Result, error) {
 	ctx, span := otel.Tracer("orin.reviews").Start(ctx, "SubmitReview")
 	defer span.End()
 
 	if rating < RatingAgain || rating > RatingEasy {
-		return time.Time{}, fmt.Errorf("invalid rating")
+		return Result{}, fmt.Errorf("invalid rating")
 	}
 	card, err := s.q.GetCardByPublicID(ctx, cardPublicID)
 	if err != nil {
 		span.RecordError(err)
 		span.SetStatus(codes.Error, err.Error())
-		return time.Time{}, fmt.Errorf("get card: %w", err)
+		return Result{}, fmt.Errorf("get card: %w", err)
 	}
 	if card.UserID != userID {
-		return time.Time{}, fmt.Errorf("not authorized")
+		return Result{}, fmt.Errorf("not authorized")
 	}
 
 	state := CardState{
@@ -65,29 +70,35 @@ func (s *Service) SubmitReview(ctx context.Context, userID int64, cardPublicID s
 	next := Schedule(state, rating, now)
 	dueAt := NextDueAt(next, now)
 
-	_, err = s.q.RecordReview(ctx, dbsqlc.RecordReviewParams{
-		Rating:         int32(rating),
-		PublicID:       cardPublicID,
-		DueAt:          dueAt,
-		IntervalDays:   next.IntervalDays,
-		EaseFactor:     next.EaseFactor,
-		Repetitions:    int32(next.Repetitions),
-		Lapses:         int32(next.Lapses),
-		LastReviewedAt: sql.NullTime{Time: now, Valid: true},
+	id, err := s.q.RecordReview(ctx, dbsqlc.RecordReviewParams{
+		UserID:       userID,
+		Rating:       int32(rating),
+		PublicID:     cardPublicID,
+		DueAt:        dueAt,
+		IntervalDays: next.IntervalDays,
+		EaseFactor:   next.EaseFactor,
+		Repetitions:  int32(next.Repetitions),
+		Lapses:       int32(next.Lapses),
+		ReviewedAt:   sql.NullTime{Time: now, Valid: true},
 	})
 	if err == sql.ErrNoRows {
 		// Another tab or a retry already moved the card out of the due queue.
 		current, err := s.q.GetCardByPublicID(ctx, cardPublicID)
 		if err != nil {
-			return time.Time{}, err
+			return Result{}, err
 		}
-		return current.DueAt, nil
+		return Result{NextDueAt: current.DueAt}, nil
 	}
 	if err != nil {
 		span.RecordError(err)
 		span.SetStatus(codes.Error, err.Error())
-		return time.Time{}, fmt.Errorf("record review: %w", err)
+		return Result{}, fmt.Errorf("record review: %w", err)
 	}
 
-	return dueAt, nil
+	return Result{NextDueAt: dueAt, ReviewID: id}, nil
+}
+
+func (s *Service) UndoReview(ctx context.Context, userID, reviewID int64) error {
+	_, err := s.q.UndoReview(ctx, dbsqlc.UndoReviewParams{UserID: userID, ReviewID: reviewID})
+	return err
 }

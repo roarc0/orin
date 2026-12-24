@@ -2,8 +2,10 @@ package api
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"strconv"
+	"time"
 
 	"connectrpc.com/connect"
 	reviewv1 "github.com/roarc/orin/api/go/review/v1"
@@ -82,13 +84,35 @@ func (h *ReviewHandler) SubmitReview(
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInternal, err)
 	}
-	nextDue, err := h.reviews.SubmitReview(ctx, u.ID, req.Msg.CardId, reviews.Rating(req.Msg.Rating))
+	result, err := h.reviews.SubmitReview(ctx, u.ID, req.Msg.CardId, reviews.Rating(req.Msg.Rating))
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInternal, err)
 	}
 	return connect.NewResponse(&reviewv1.SubmitReviewResponse{
-		NextDueAt: timestamppb.New(nextDue),
+		NextDueAt: timestamppb.New(result.NextDueAt),
+		ReviewId:  result.ReviewID,
 	}), nil
+}
+
+func (h *ReviewHandler) UndoReview(
+	ctx context.Context,
+	req *connect.Request[reviewv1.UndoReviewRequest],
+) (*connect.Response[reviewv1.UndoReviewResponse], error) {
+	p, err := requirePrincipal(ctx)
+	if err != nil {
+		return nil, err
+	}
+	u, err := h.users.ProvisionUser(ctx, p)
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, err)
+	}
+	if err := h.reviews.UndoReview(ctx, u.ID, req.Msg.ReviewId); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("this rating can no longer be undone"))
+		}
+		return nil, connect.NewError(connect.CodeInternal, err)
+	}
+	return connect.NewResponse(&reviewv1.UndoReviewResponse{}), nil
 }
 
 func parsePageToken(token string) (int32, error) {
@@ -121,15 +145,25 @@ func reviewCardFromRow(r dbsqlc.GetReviewCardsRow) *reviewv1.ReviewCard {
 	if !dueAt.IsValid() {
 		dueAt = nil
 	}
+	var intervals map[int32]float64
+	if r.IsDue {
+		state := reviews.CardState{EaseFactor: r.EaseFactor, IntervalDays: r.IntervalDays, Repetitions: int(r.Repetitions), Lapses: int(r.Lapses)}
+		intervals = make(map[int32]float64, 4)
+		now := time.Now()
+		for rating := reviews.RatingAgain; rating <= reviews.RatingEasy; rating++ {
+			intervals[int32(rating)] = reviews.Schedule(state, rating, now).IntervalDays
+		}
+	}
 	return &reviewv1.ReviewCard{
-		Id:       r.PublicID,
-		NoteId:   r.NotePublicID,
-		DeckId:   r.DeckPublicID,
-		CardType: kind,
-		Template: notes.CardTemplate(kind, r.Template),
-		Fields:   fields,
-		DueAt:    dueAt,
-		IsDue:    r.IsDue,
-		Flagged:  r.Flagged,
+		IntervalDays: intervals,
+		Id:           r.PublicID,
+		NoteId:       r.NotePublicID,
+		DeckId:       r.DeckPublicID,
+		CardType:     kind,
+		Template:     notes.CardTemplate(kind, r.Template),
+		Fields:       fields,
+		DueAt:        dueAt,
+		IsDue:        r.IsDue,
+		Flagged:      r.Flagged,
 	}
 }

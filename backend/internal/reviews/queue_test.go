@@ -1,6 +1,8 @@
 package reviews_test
 
 import (
+	"database/sql"
+	"errors"
 	"os"
 	"testing"
 
@@ -71,7 +73,60 @@ func TestMixedDueQueue(t *testing.T) {
 			t.Fatal("adjacent cloze siblings despite an available second deck")
 		}
 	}
-	if _, err := trainer.SubmitReview(ctx, owner, queue[0].PublicID, reviews.RatingGood); err != nil {
+	cardID := queue[0].PublicID
+	// Exercise undo on a learned card, including a non-null review timestamp.
+	if _, err := conn.ExecContext(ctx, `UPDATE cards SET
+		last_reviewed_at=NOW() - INTERVAL '5 days', interval_days=4.5,
+		repetitions=3, lapses=2, ease_factor=2.2 WHERE public_id=$1`, cardID); err != nil {
+		t.Fatal(err)
+	}
+	getCard := func() dbsqlc.GetCardByPublicIDRow {
+		t.Helper()
+		card, err := q.GetCardByPublicID(ctx, cardID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return card
+	}
+	before := getCard()
+	firstGrade, err := trainer.SubmitReview(ctx, owner, cardID, reviews.RatingAgain)
+	if err != nil || firstGrade.ReviewID <= 0 {
+		t.Fatalf("first grade %v: %v", firstGrade, err)
+	}
+	duplicate, err := trainer.SubmitReview(ctx, owner, cardID, reviews.RatingEasy)
+	if err != nil || duplicate.ReviewID != 0 {
+		t.Fatalf("duplicate grade %v: %v", duplicate, err)
+	}
+	if err := trainer.UndoReview(ctx, other, firstGrade.ReviewID); !errors.Is(err, sql.ErrNoRows) {
+		t.Fatalf("foreign undo: %v", err)
+	}
+	if err := trainer.UndoReview(ctx, owner, firstGrade.ReviewID); err != nil {
+		t.Fatal(err)
+	}
+	restored := getCard()
+	before.UpdatedAt = restored.UpdatedAt
+	if restored != before {
+		t.Fatalf("undo did not restore %v: %v", before, restored)
+	}
+	var logs int
+	if err := conn.QueryRowContext(ctx, "SELECT COUNT(*) FROM review_logs WHERE card_id=$1", before.ID).Scan(&logs); err != nil || logs != 0 {
+		t.Fatalf("logs after undo: %d, %v", logs, err)
+	}
+	if err := trainer.UndoReview(ctx, owner, firstGrade.ReviewID); !errors.Is(err, sql.ErrNoRows) {
+		t.Fatalf("replayed undo: %v", err)
+	}
+	secondGrade, err := trainer.SubmitReview(ctx, owner, cardID, reviews.RatingGood)
+	if err != nil {
+		t.Fatal(err)
+	}
+	last, err := trainer.SubmitReview(ctx, owner, queue[1].PublicID, reviews.RatingHard)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := trainer.UndoReview(ctx, owner, secondGrade.ReviewID); !errors.Is(err, sql.ErrNoRows) {
+		t.Fatalf("stale undo: %v", err)
+	}
+	if err := trainer.UndoReview(ctx, owner, last.ReviewID); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := conn.ExecContext(ctx, "UPDATE cards SET repetitions=1 WHERE public_id=$1", queue[3].PublicID); err != nil {
