@@ -14,6 +14,7 @@ message ReviewCard {
   map<string, string> fields = 6;
   google.protobuf.Timestamp due_at = 7;
   bool is_due = 8;
+  bool flagged = 9;
 }
 
 enum Rating {

@@ -8,6 +8,7 @@ import (
 	"connectrpc.com/connect"
 	reviewv1 "github.com/roarc/orin/api/go/review/v1"
 	dbsqlc "github.com/roarc/orin/backend/internal/db/sqlc"
+	"github.com/roarc/orin/backend/internal/notes"
 	"github.com/roarc/orin/backend/internal/reviews"
 	"github.com/roarc/orin/backend/internal/users"
 	"google.golang.org/protobuf/types/known/timestamppb"
@@ -114,14 +115,21 @@ func normalizeReviewCardFilter(filter reviewv1.ReviewCardFilter) reviewv1.Review
 
 func reviewCardFromRow(r dbsqlc.GetReviewCardsRow) *reviewv1.ReviewCard {
 	fields, _ := jsonToStringMap(r.Fields)
+	kind := notes.CardType(r.CardTypeName, fields)
+	dueAt := timestamppb.New(r.DueAt)
+	// Some legacy Anki imports overflowed the protobuf date range.
+	if !dueAt.IsValid() {
+		dueAt = nil
+	}
 	return &reviewv1.ReviewCard{
 		Id:       r.PublicID,
 		NoteId:   r.NotePublicID,
 		DeckId:   r.DeckPublicID,
-		CardType: r.CardTypeName,
-		Template: r.Template,
+		CardType: kind,
+		Template: notes.CardTemplate(kind, r.Template),
 		Fields:   fields,
-		DueAt:    timestamppb.New(r.DueAt),
+		DueAt:    dueAt,
 		IsDue:    r.IsDue,
+		Flagged:  r.Flagged,
 	}
 }

@@ -1,6 +1,8 @@
 package notes_test
 
 import (
+	"database/sql"
+	"errors"
 	"os"
 	"testing"
 
@@ -70,10 +72,34 @@ func TestClozeStudy(t *testing.T) {
 		}
 	}
 	checkDeck(1)
+	if err := editor.SetNoteFlag(ctx, u.ID, note.PublicID, true); err != nil {
+		t.Fatal(err)
+	}
+	if err := editor.SetNoteFlag(ctx, -1, note.PublicID, false); !errors.Is(err, sql.ErrNoRows) {
+		t.Fatalf("another user could change the flag: %v", err)
+	}
+	if rows, err := editor.ListNotes(ctx, -1, "", true); err != nil || len(rows) != 0 {
+		t.Fatalf("foreign flags: %v, %v", rows, err)
+	}
+	if _, err := editor.UpdateNote(ctx, u.ID, note.PublicID, map[string]string{"text": "{{c1::"}); err == nil {
+		t.Fatal("accepted invalid edit")
+	}
+	flags, err := editor.ListNotes(ctx, u.ID, "", true)
+	if err != nil || len(flags) != 1 || flags[0].PublicID != note.PublicID || flags[0].DeckPublicID != deck.PublicID {
+		t.Fatalf("expected one flagged note after failed edit: %v, %v", flags, err)
+	}
+	siblings, err := trainer.GetCards(ctx, u.ID, deck.PublicID, 2, 10, 0)
+	if err != nil || len(siblings) != 2 || !siblings[0].Flagged || !siblings[1].Flagged {
+		t.Fatalf("missing flag on sibling cards: %v, %v", siblings, err)
+	}
+	checkDeck(1)
 	if _, err = editor.UpdateNote(ctx, u.ID, note.PublicID, map[string]string{"text": "{{c1::Rome}} in {{c3::Italy}}"}); err != nil {
 		t.Fatal(err)
 	}
 	checkDeck(2)
+	if flags, err := editor.ListNotes(ctx, u.ID, "", true); err != nil || len(flags) != 0 {
+		t.Fatalf("flag remained after successful edit: %v, %v", flags, err)
+	}
 	active, err := q.GetCardsByNoteID(ctx, note.ID)
 	if err != nil || len(active) != 2 || active[0].ID != cards[0].ID || active[1].Template != "cloze_3" {
 		t.Fatalf("edited cards %v, %v", active, err)

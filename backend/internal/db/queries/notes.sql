@@ -1,9 +1,12 @@
 -- name: ListNotesByDeck :many
-SELECT n.*, ct.name AS card_type_name
+SELECT n.*, ct.name AS card_type_name, d.public_id AS deck_public_id
 FROM notes n
 JOIN card_types ct ON ct.id = n.card_type_id
 JOIN decks d ON d.id = n.deck_id
-WHERE d.public_id = $1 AND d.user_id = $2
+WHERE d.user_id = sqlc.arg(user_id)
+  AND (d.public_id = sqlc.arg(public_id)
+       OR (sqlc.arg(public_id)::text = '' AND sqlc.arg(flagged_only)::boolean))
+  AND (NOT sqlc.arg(flagged_only)::boolean OR n.flagged)
 ORDER BY n.created_at DESC;
 
 -- name: CreateNote :one
@@ -24,9 +27,16 @@ WHERE n.public_id = $1 AND d.user_id = $2
 LIMIT 1;
 
 -- name: UpdateNote :one
-UPDATE notes SET fields = $2, updated_at = NOW()
+UPDATE notes SET fields = $2, flagged = FALSE, updated_at = NOW()
 WHERE public_id = $1
 RETURNING *;
+
+-- name: SetNoteFlag :one
+UPDATE notes SET flagged = $2
+WHERE notes.public_id = $1 AND notes.deck_id IN (
+    SELECT id FROM decks WHERE decks.user_id = $3
+)
+RETURNING public_id;
 
 -- name: DeleteNote :exec
 DELETE FROM notes

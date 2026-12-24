@@ -23,13 +23,14 @@ func NewService(db *sql.DB) *Service {
 	return &Service{db: db, q: dbsqlc.New(db)}
 }
 
-func (s *Service) ListNotes(ctx context.Context, userID int64, deckPublicID string) ([]dbsqlc.ListNotesByDeckRow, error) {
+func (s *Service) ListNotes(ctx context.Context, userID int64, deckPublicID string, flaggedOnly bool) ([]dbsqlc.ListNotesByDeckRow, error) {
 	ctx, span := otel.Tracer("orin.notes").Start(ctx, "ListNotes")
 	defer span.End()
 
 	rows, err := s.q.ListNotesByDeck(ctx, dbsqlc.ListNotesByDeckParams{
-		PublicID: deckPublicID,
-		UserID:   userID,
+		PublicID:    deckPublicID,
+		FlaggedOnly: flaggedOnly,
+		UserID:      userID,
 	})
 	if err != nil {
 		span.RecordError(err)
@@ -123,7 +124,12 @@ func (s *Service) UpdateNote(ctx context.Context, userID int64, publicID string,
 		span.SetStatus(codes.Error, err.Error())
 		return nil, fmt.Errorf("marshal fields: %w", err)
 	}
-	if err := validateFields(existing.CardTypeName, fields); err != nil {
+	var original map[string]string
+	if err := json.Unmarshal(existing.Fields, &original); err != nil {
+		return nil, fmt.Errorf("decode note fields: %w", err)
+	}
+	kind := CardType(existing.CardTypeName, original)
+	if err := validateFields(kind, fields); err != nil {
 		return nil, err
 	}
 	tx, err := s.db.BeginTx(ctx, nil)
@@ -138,14 +144,14 @@ func (s *Service) UpdateNote(ctx context.Context, userID int64, publicID string,
 		span.SetStatus(codes.Error, err.Error())
 		return nil, fmt.Errorf("update note: %w", err)
 	}
-	if existing.CardTypeName == "cloze" {
+	if kind == "cloze" {
 		templates := GenerateCardTemplates("cloze", fields)
 		cards, err := q.ListNoteCardStates(ctx, n.ID)
 		if err != nil {
 			return nil, err
 		}
 		for _, card := range cards {
-			i := slices.Index(templates, card.Template)
+			i := slices.Index(templates, CardTemplate(kind, card.Template))
 			retired := i < 0
 			if !retired {
 				templates = slices.Delete(templates, i, i+1)
@@ -161,6 +167,13 @@ func (s *Service) UpdateNote(ctx context.Context, userID int64, publicID string,
 		}
 	}
 	return &n, tx.Commit()
+}
+
+func (s *Service) SetNoteFlag(ctx context.Context, userID int64, publicID string, flagged bool) error {
+	_, err := s.q.SetNoteFlag(ctx, dbsqlc.SetNoteFlagParams{
+		PublicID: publicID, UserID: userID, Flagged: flagged,
+	})
+	return err
 }
 
 func (s *Service) DeleteNote(ctx context.Context, userID int64, publicID string) error {

@@ -19,6 +19,8 @@ Open **Decks** or **Review** to study due cards across your decks. With more tha
 
 Press Space to reveal an answer and 1–4 to rate it from Again to Easy. The summary shows how many cards remain. Retrying missed cards and practicing a deck leave the schedule unchanged.
 
+Press **F** or choose **Flag for edit** to keep studying and fix the note later. Flagged notes appear in the session summary and on **Review**. Saving an edit clears the flag. All blanks on a note share the same flag.
+
 ## Requirements
 
 - Go 1.26+

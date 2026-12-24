@@ -10,6 +10,33 @@ import (
 
 var clozeRe = regexp.MustCompile(`\{\{c(\d+)::`)
 
+// Older Anki imports kept unnamed model fields and generic card ordinals.
+// Resolve these on read so existing schedules and review IDs stay intact.
+func CardType(kind string, fields map[string]string) string {
+	if kind == "basic" && fields["anki_guid"] != "" {
+		front := fields["front"]
+		if front == "" {
+			front = fields["field_1"]
+		}
+		if clozeRe.MatchString(front) {
+			return "cloze"
+		}
+	}
+	return kind
+}
+
+func CardTemplate(kind, template string) string {
+	if kind == "cloze" {
+		if template == "front" {
+			return "cloze_1"
+		}
+		if index, ok := strings.CutPrefix(template, "card_"); ok {
+			return "cloze_" + index
+		}
+	}
+	return template
+}
+
 func GenerateCardTemplates(cardTypeName string, fields map[string]string) []string {
 	switch cardTypeName {
 	case "basic":

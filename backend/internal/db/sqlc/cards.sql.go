@@ -159,7 +159,7 @@ func (q *Queries) GetCardsByNoteID(ctx context.Context, noteID int64) ([]Card, e
 const getReviewCards = `-- name: GetReviewCards :many
 SELECT c.public_id, c.template, c.due_at, c.interval_days, c.ease_factor,
        c.repetitions, c.lapses, c.last_reviewed_at,
-       n.fields, n.public_id AS note_public_id,
+       n.fields, n.flagged, n.public_id AS note_public_id,
        ct.name AS card_type_name,
        d.public_id AS deck_public_id,
        (c.due_at <= NOW()) AS is_due
@@ -206,6 +206,7 @@ type GetReviewCardsRow struct {
 	Lapses         int32           `json:"lapses"`
 	LastReviewedAt sql.NullTime    `json:"last_reviewed_at"`
 	Fields         json.RawMessage `json:"fields"`
+	Flagged        bool            `json:"flagged"`
 	NotePublicID   string          `json:"note_public_id"`
 	CardTypeName   string          `json:"card_type_name"`
 	DeckPublicID   string          `json:"deck_public_id"`
@@ -238,6 +239,7 @@ func (q *Queries) GetReviewCards(ctx context.Context, arg GetReviewCardsParams) 
 			&i.Lapses,
 			&i.LastReviewedAt,
 			&i.Fields,
+			&i.Flagged,
 			&i.NotePublicID,
 			&i.CardTypeName,
 			&i.DeckPublicID,

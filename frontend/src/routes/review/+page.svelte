@@ -4,6 +4,7 @@
   import DailyActions from '#lib/components/DailyActions.svelte';
   import EmptyState from '#lib/components/EmptyState.svelte';
   import PageHeader from '#lib/components/PageHeader.svelte';
+  import FlaggedNotes from '#lib/components/FlaggedNotes.svelte';
   import ReviewTrainer from '#lib/components/ReviewTrainer.svelte';
   import type { PageData } from './$types';
 
@@ -62,5 +63,6 @@
         </div>
       {/each}
     </div>
+    <FlaggedNotes decks={data.decks} />
   </section>
 {/if}

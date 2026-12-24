@@ -2,7 +2,9 @@ package api
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
+	"errors"
 
 	"connectrpc.com/connect"
 	notev1 "github.com/roarc/orin/api/go/note/v1"
@@ -29,7 +31,7 @@ func (h *NoteHandler) ListNotes(
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInternal, err)
 	}
-	rows, err := h.notes.ListNotes(ctx, u.ID, req.Msg.DeckId)
+	rows, err := h.notes.ListNotes(ctx, u.ID, req.Msg.DeckId, req.Msg.FlaggedOnly)
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInternal, err)
 	}
@@ -38,8 +40,9 @@ func (h *NoteHandler) ListNotes(
 		fields, _ := jsonToStringMap(r.Fields)
 		pbNotes[i] = &notev1.Note{
 			Id:         r.PublicID,
-			DeckId:     req.Msg.DeckId,
-			CardTypeId: r.CardTypeName,
+			DeckId:     r.DeckPublicID,
+			Flagged:    r.Flagged,
+			CardTypeId: notes.CardType(r.CardTypeName, fields),
 			Fields:     fields,
 			CreatedAt:  timestamppb.New(r.CreatedAt),
 			UpdatedAt:  timestamppb.New(r.UpdatedAt),
@@ -93,6 +96,27 @@ func (h *NoteHandler) UpdateNote(
 	return connect.NewResponse(&notev1.UpdateNoteResponse{Note: noteToProto(n)}), nil
 }
 
+func (h *NoteHandler) SetNoteFlag(
+	ctx context.Context,
+	req *connect.Request[notev1.SetNoteFlagRequest],
+) (*connect.Response[notev1.SetNoteFlagResponse], error) {
+	p, err := requirePrincipal(ctx)
+	if err != nil {
+		return nil, err
+	}
+	u, err := h.users.ProvisionUser(ctx, p)
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, err)
+	}
+	if err := h.notes.SetNoteFlag(ctx, u.ID, req.Msg.Id, req.Msg.Flagged); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, connect.NewError(connect.CodeNotFound, errors.New("note not found"))
+		}
+		return nil, connect.NewError(connect.CodeInternal, err)
+	}
+	return connect.NewResponse(&notev1.SetNoteFlagResponse{}), nil
+}
+
 func (h *NoteHandler) DeleteNote(
 	ctx context.Context,
 	req *connect.Request[notev1.DeleteNoteRequest],
@@ -115,6 +139,7 @@ func noteToProto(n *dbsqlc.Note) *notev1.Note {
 	fields, _ := jsonToStringMap(n.Fields)
 	return &notev1.Note{
 		Id:        n.PublicID,
+		Flagged:   n.Flagged,
 		Fields:    fields,
 		CreatedAt: timestamppb.New(n.CreatedAt),
 		UpdatedAt: timestamppb.New(n.UpdatedAt),

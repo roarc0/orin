@@ -12,9 +12,14 @@ message Note {
   map<string, string> fields = 4;
   google.protobuf.Timestamp created_at = 5;
   google.protobuf.Timestamp updated_at = 6;
+  bool flagged = 7;
 }
 
-message ListNotesRequest  { string deck_id = 1; }
+message ListNotesRequest {
+  // Omit the deck only when listing flagged notes across the user's library.
+  string deck_id = 1;
+  bool flagged_only = 2;
+}
 message ListNotesResponse { repeated Note notes = 1; }
 
 message CreateNoteRequest  { string deck_id = 1; string card_type_id = 2; map<string, string> fields = 3; }
@@ -26,6 +31,9 @@ message GetNoteResponse { Note note = 1; }
 message UpdateNoteRequest  { string id = 1; map<string, string> fields = 2; }
 message UpdateNoteResponse { Note note = 1; }
 
+message SetNoteFlagRequest { string id = 1; bool flagged = 2; }
+message SetNoteFlagResponse {}
+
 message DeleteNoteRequest  { string id = 1; }
 message DeleteNoteResponse {}
 
@@ -34,5 +42,6 @@ service NoteService {
   rpc CreateNote (CreateNoteRequest) returns (CreateNoteResponse);
   rpc GetNote    (GetNoteRequest)    returns (GetNoteResponse);
   rpc UpdateNote (UpdateNoteRequest) returns (UpdateNoteResponse);
+  rpc SetNoteFlag (SetNoteFlagRequest) returns (SetNoteFlagResponse);
   rpc DeleteNote (DeleteNoteRequest) returns (DeleteNoteResponse);
 }

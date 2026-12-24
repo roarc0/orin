@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { tick } from 'svelte';
+  import { tick, untrack } from 'svelte';
   import { clozeIds } from '#lib/cloze.ts';
   import ClozePrompt from './ClozePrompt.svelte';
   import Plus from '@lucide/svelte/icons/plus';
@@ -7,19 +7,24 @@
   let {
     onsubmit,
     adding = false,
+    edit,
+    oncancel,
   }: {
     onsubmit: (type: 'basic' | 'cloze', front: string, back: string) => Promise<void>;
     adding?: boolean;
+    edit?: { front: string; back: string; cloze: boolean };
+    oncancel?: () => void;
   } = $props();
 
-  let front = $state('');
-  let back = $state('');
+  const prefix = $derived(edit ? 'card-edit' : 'new-card');
+  let front = $state(untrack(() => edit?.front ?? ''));
+  let back = $state(untrack(() => edit?.back ?? ''));
   let frontEl: HTMLTextAreaElement | null = $state(null);
 
   let error = $state('');
   let saved = $state('');
-  const isCloze = $derived(front.includes('{{c'));
-  const ids = $derived(clozeIds(front));
+  const isCloze = $derived(edit?.cloze ?? front.includes('{{c'));
+  const ids = $derived(isCloze ? clozeIds(front) : []);
   const canSubmit = $derived(front.trim() && (isCloze ? ids.length : back.trim()));
 
   function applyCloze() {
@@ -50,6 +55,7 @@
     error = saved = '';
     try {
       await onsubmit(isCloze ? 'cloze' : 'basic', front.trim(), back.trim());
+      if (edit) return;
       saved = ids.length > 1 ? ids.length + ' cards added' : 'Card added';
       front = back = '';
       await tick();
@@ -60,17 +66,19 @@
   }
 </script>
 
-<form class="surface p-4 md:p-5" oninput={() => saved = error = ''} onsubmit={(event) => { event.preventDefault(); void submit(); }}>
+<form class={!edit ? 'surface p-4 md:p-5' : ''} oninput={() => saved = error = ''} onsubmit={(event) => { event.preventDefault(); void submit(); }}>
   <fieldset disabled={adding} class="grid gap-4 sm:grid-cols-2">
     <div class="grid gap-2">
       <div class="flex items-center justify-between">
-        <label class="text-sm font-medium text-base-content/70" for="new-card-front">{isCloze ? 'Text' : 'Front'}</label>
-        <button class="btn btn-xs btn-ghost text-primary" type="button" onclick={applyCloze} title="Wrap selection in cloze marker">
-          <span class="font-mono font-bold mr-1">[...]</span> Add hidden part
-        </button>
+        <label class="text-sm font-medium text-base-content/70" for="{prefix}-front">{isCloze ? 'Text' : 'Front'}</label>
+        {#if !edit || isCloze}
+          <button class="btn btn-xs btn-ghost text-primary" type="button" onclick={applyCloze} title="Wrap selection in cloze marker">
+            <span class="font-mono font-bold mr-1">[...]</span> Add hidden part
+          </button>
+        {/if}
       </div>
       <textarea
-        id="new-card-front"
+        id="{prefix}-front"
         bind:this={frontEl}
         class="textarea textarea-bordered min-h-24 w-full resize-y"
         placeholder={isCloze ? "Question, prompt, or term (e.g. The capital of {{c1::France}} is Paris)" : "Question, prompt, or term"}
@@ -78,9 +86,9 @@
       ></textarea>
     </div>
     <div class="grid gap-2">
-      <label class="text-sm font-medium text-base-content/70" for="new-card-back">{isCloze ? 'Extra (optional)' : 'Back'}</label>
+      <label class="text-sm font-medium text-base-content/70" for="{prefix}-back">{isCloze ? 'Extra (optional)' : 'Back'}</label>
       <textarea
-        id="new-card-back"
+        id="{prefix}-back"
         class="textarea textarea-bordered min-h-24 w-full resize-y"
         placeholder={isCloze ? "Add context to show after reveal" : "Answer, explanation, or detail"}
         bind:value={back}
@@ -95,7 +103,7 @@
       {/each}
     </div>
   {/if}
-  <div class="mt-4 flex items-center justify-between gap-3">
+  <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
     <div class="text-sm" role="status">
       {#if error}
         <span class="text-error">{error}</span>
@@ -103,13 +111,19 @@
         Complete each hidden part, for example {`{{c1::Rome}}`}.
       {:else if saved}
         <span class="font-semibold text-primary">{saved}</span>
-      {:else}
+      {:else if !edit || isCloze}
         <span class="text-base-content/65">{isCloze ? 'Use the same number to hide parts together.' : 'Select text to hide part of a sentence.'}</span>
       {/if}
     </div>
-    <button class="btn btn-primary" type="submit" disabled={adding || !canSubmit}>
-      <Plus size={18} />
-      {adding ? 'Adding' : 'Add note'}
-    </button>
+    <div class="ml-auto flex gap-2">
+      {#if edit}<button class="btn btn-ghost" type="button" disabled={adding} onclick={oncancel}>Cancel</button>{/if}
+      <button class="btn btn-primary" type="submit" disabled={adding || !canSubmit}>
+        {#if edit}
+          {adding ? 'Saving…' : 'Save'}
+        {:else}
+          <Plus size={18} /> {adding ? 'Adding' : 'Add note'}
+        {/if}
+      </button>
+    </div>
   </div>
 </form>

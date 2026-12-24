@@ -41,6 +41,8 @@ const (
 	NoteServiceGetNoteProcedure = "/note.v1.NoteService/GetNote"
 	// NoteServiceUpdateNoteProcedure is the fully-qualified name of the NoteService's UpdateNote RPC.
 	NoteServiceUpdateNoteProcedure = "/note.v1.NoteService/UpdateNote"
+	// NoteServiceSetNoteFlagProcedure is the fully-qualified name of the NoteService's SetNoteFlag RPC.
+	NoteServiceSetNoteFlagProcedure = "/note.v1.NoteService/SetNoteFlag"
 	// NoteServiceDeleteNoteProcedure is the fully-qualified name of the NoteService's DeleteNote RPC.
 	NoteServiceDeleteNoteProcedure = "/note.v1.NoteService/DeleteNote"
 )
@@ -51,6 +53,7 @@ type NoteServiceClient interface {
 	CreateNote(context.Context, *connect.Request[v1.CreateNoteRequest]) (*connect.Response[v1.CreateNoteResponse], error)
 	GetNote(context.Context, *connect.Request[v1.GetNoteRequest]) (*connect.Response[v1.GetNoteResponse], error)
 	UpdateNote(context.Context, *connect.Request[v1.UpdateNoteRequest]) (*connect.Response[v1.UpdateNoteResponse], error)
+	SetNoteFlag(context.Context, *connect.Request[v1.SetNoteFlagRequest]) (*connect.Response[v1.SetNoteFlagResponse], error)
 	DeleteNote(context.Context, *connect.Request[v1.DeleteNoteRequest]) (*connect.Response[v1.DeleteNoteResponse], error)
 }
 
@@ -89,6 +92,12 @@ func NewNoteServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			connect.WithSchema(noteServiceMethods.ByName("UpdateNote")),
 			connect.WithClientOptions(opts...),
 		),
+		setNoteFlag: connect.NewClient[v1.SetNoteFlagRequest, v1.SetNoteFlagResponse](
+			httpClient,
+			baseURL+NoteServiceSetNoteFlagProcedure,
+			connect.WithSchema(noteServiceMethods.ByName("SetNoteFlag")),
+			connect.WithClientOptions(opts...),
+		),
 		deleteNote: connect.NewClient[v1.DeleteNoteRequest, v1.DeleteNoteResponse](
 			httpClient,
 			baseURL+NoteServiceDeleteNoteProcedure,
@@ -100,11 +109,12 @@ func NewNoteServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 
 // noteServiceClient implements NoteServiceClient.
 type noteServiceClient struct {
-	listNotes  *connect.Client[v1.ListNotesRequest, v1.ListNotesResponse]
-	createNote *connect.Client[v1.CreateNoteRequest, v1.CreateNoteResponse]
-	getNote    *connect.Client[v1.GetNoteRequest, v1.GetNoteResponse]
-	updateNote *connect.Client[v1.UpdateNoteRequest, v1.UpdateNoteResponse]
-	deleteNote *connect.Client[v1.DeleteNoteRequest, v1.DeleteNoteResponse]
+	listNotes   *connect.Client[v1.ListNotesRequest, v1.ListNotesResponse]
+	createNote  *connect.Client[v1.CreateNoteRequest, v1.CreateNoteResponse]
+	getNote     *connect.Client[v1.GetNoteRequest, v1.GetNoteResponse]
+	updateNote  *connect.Client[v1.UpdateNoteRequest, v1.UpdateNoteResponse]
+	setNoteFlag *connect.Client[v1.SetNoteFlagRequest, v1.SetNoteFlagResponse]
+	deleteNote  *connect.Client[v1.DeleteNoteRequest, v1.DeleteNoteResponse]
 }
 
 // ListNotes calls note.v1.NoteService.ListNotes.
@@ -127,6 +137,11 @@ func (c *noteServiceClient) UpdateNote(ctx context.Context, req *connect.Request
 	return c.updateNote.CallUnary(ctx, req)
 }
 
+// SetNoteFlag calls note.v1.NoteService.SetNoteFlag.
+func (c *noteServiceClient) SetNoteFlag(ctx context.Context, req *connect.Request[v1.SetNoteFlagRequest]) (*connect.Response[v1.SetNoteFlagResponse], error) {
+	return c.setNoteFlag.CallUnary(ctx, req)
+}
+
 // DeleteNote calls note.v1.NoteService.DeleteNote.
 func (c *noteServiceClient) DeleteNote(ctx context.Context, req *connect.Request[v1.DeleteNoteRequest]) (*connect.Response[v1.DeleteNoteResponse], error) {
 	return c.deleteNote.CallUnary(ctx, req)
@@ -138,6 +153,7 @@ type NoteServiceHandler interface {
 	CreateNote(context.Context, *connect.Request[v1.CreateNoteRequest]) (*connect.Response[v1.CreateNoteResponse], error)
 	GetNote(context.Context, *connect.Request[v1.GetNoteRequest]) (*connect.Response[v1.GetNoteResponse], error)
 	UpdateNote(context.Context, *connect.Request[v1.UpdateNoteRequest]) (*connect.Response[v1.UpdateNoteResponse], error)
+	SetNoteFlag(context.Context, *connect.Request[v1.SetNoteFlagRequest]) (*connect.Response[v1.SetNoteFlagResponse], error)
 	DeleteNote(context.Context, *connect.Request[v1.DeleteNoteRequest]) (*connect.Response[v1.DeleteNoteResponse], error)
 }
 
@@ -172,6 +188,12 @@ func NewNoteServiceHandler(svc NoteServiceHandler, opts ...connect.HandlerOption
 		connect.WithSchema(noteServiceMethods.ByName("UpdateNote")),
 		connect.WithHandlerOptions(opts...),
 	)
+	noteServiceSetNoteFlagHandler := connect.NewUnaryHandler(
+		NoteServiceSetNoteFlagProcedure,
+		svc.SetNoteFlag,
+		connect.WithSchema(noteServiceMethods.ByName("SetNoteFlag")),
+		connect.WithHandlerOptions(opts...),
+	)
 	noteServiceDeleteNoteHandler := connect.NewUnaryHandler(
 		NoteServiceDeleteNoteProcedure,
 		svc.DeleteNote,
@@ -188,6 +210,8 @@ func NewNoteServiceHandler(svc NoteServiceHandler, opts ...connect.HandlerOption
 			noteServiceGetNoteHandler.ServeHTTP(w, r)
 		case NoteServiceUpdateNoteProcedure:
 			noteServiceUpdateNoteHandler.ServeHTTP(w, r)
+		case NoteServiceSetNoteFlagProcedure:
+			noteServiceSetNoteFlagHandler.ServeHTTP(w, r)
 		case NoteServiceDeleteNoteProcedure:
 			noteServiceDeleteNoteHandler.ServeHTTP(w, r)
 		default:
@@ -213,6 +237,10 @@ func (UnimplementedNoteServiceHandler) GetNote(context.Context, *connect.Request
 
 func (UnimplementedNoteServiceHandler) UpdateNote(context.Context, *connect.Request[v1.UpdateNoteRequest]) (*connect.Response[v1.UpdateNoteResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("note.v1.NoteService.UpdateNote is not implemented"))
+}
+
+func (UnimplementedNoteServiceHandler) SetNoteFlag(context.Context, *connect.Request[v1.SetNoteFlagRequest]) (*connect.Response[v1.SetNoteFlagResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("note.v1.NoteService.SetNoteFlag is not implemented"))
 }
 
 func (UnimplementedNoteServiceHandler) DeleteNote(context.Context, *connect.Request[v1.DeleteNoteRequest]) (*connect.Response[v1.DeleteNoteResponse], error) {

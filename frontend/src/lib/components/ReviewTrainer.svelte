@@ -2,10 +2,13 @@
   import { onMount } from 'svelte';
   import ArrowLeft from '@lucide/svelte/icons/arrow-left';
   import CheckCircle2 from '@lucide/svelte/icons/circle-check';
+  import Flag from '@lucide/svelte/icons/flag';
+  import FlaggedNotes from './FlaggedNotes.svelte';
+  import type { Note } from '$api/note/v1/note_pb.js';
   import Eye from '@lucide/svelte/icons/eye';
   import type { Deck } from '$api/deck/v1/deck_pb.js';
   import { Rating, ReviewCardFilter, type ReviewCard } from '$api/review/v1/review_pb.js';
-  import { deckClient, reviewClient } from '#lib/api/client.ts';
+  import { deckClient, noteClient, reviewClient } from '#lib/api/client.ts';
   import { clozeIds } from '#lib/cloze.ts';
   import ClozePrompt from './ClozePrompt.svelte';
 
@@ -34,6 +37,8 @@
   let ratings = $state<number[]>([]);
   let revealed = $state(false);
   let loading = $state(true);
+  let flagging = $state(false);
+  let flagError = $state('');
   let saving = $state(false);
   let error = $state('');
   const readOnly = $derived(practice || retrying);
@@ -88,8 +93,35 @@
     window.scrollTo(0, 0);
   }
 
+  async function toggleFlag() {
+    if (!card || flagging || saving) return;
+    const { noteId } = card;
+    const flagged = !card.flagged;
+    flagging = true;
+    flagError = '';
+    try {
+      await noteClient.setNoteFlag({ id: noteId, flagged });
+      const update = (c: ReviewCard) => c.noteId === noteId ? { ...c, flagged } : c;
+      cards = cards.map(update);
+      missed = missed.map(update);
+    } catch {
+      flagError = 'Could not update the flag. Try again.';
+    } finally {
+      flagging = false;
+    }
+  }
+
+  function updateMissed(note: Note) {
+    const ids = clozeIds(note.fields.text || note.fields.front || note.fields.field_1 || '');
+    missed = missed.flatMap(c => {
+      if (c.noteId !== note.id) return [c];
+      if (c.cardType === 'cloze' && !ids.includes(Number(c.template.split('_')[1] ?? 1))) return [];
+      return [{ ...c, fields: note.fields, flagged: false }];
+    });
+  }
+
   async function advance(rating?: Rating) {
-    if (!card || !revealed || saving || loading) return;
+    if (!card || !revealed || saving || flagging || loading) return;
     if (!readOnly) {
       if (!rating) return;
       saving = true;
@@ -105,6 +137,7 @@
         saving = false;
       }
     }
+    flagError = '';
     completed++;
     revealed = false;
     cards = cards.slice(1);
@@ -113,10 +146,13 @@
   }
 
   function shortcut(e: KeyboardEvent) {
-    if (e.repeat && (e.code === 'Space' || /^[1-4]$/.test(e.key))) return e.preventDefault();
     if (!card || loading || saving || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
     if (e.target instanceof Element && e.target.closest('input, textarea, select, [contenteditable], dialog, a')) return;
-    if (e.code === 'Space' && !(e.target instanceof HTMLButtonElement)) {
+    if (e.repeat && (e.code === 'Space' || /^[1-4f]$/i.test(e.key))) return e.preventDefault();
+    if (e.key.toLowerCase() === 'f') {
+      e.preventDefault();
+      void toggleFlag();
+    } else if (e.code === 'Space' && !(e.target instanceof HTMLButtonElement)) {
       e.preventDefault();
       if (!revealed) revealed = true;
       else if (readOnly) void advance();
@@ -145,24 +181,32 @@
   {:else if !card && error}
     <div class="alert" role="alert">{error}<button class="btn btn-primary" onclick={loadCards}>Retry</button></div>
   {:else if card}
-    {const cloze = $derived(card.cardType === 'cloze')}
-    {const front = $derived((cloze && card.fields.text) || card.fields.front || card.fields.field_1 || card.fields.text || '')}
-    {const back = $derived(card.fields.back ?? card.fields.field_2 ?? '')}
-    {const ids = $derived(cloze ? clozeIds(front) : [])}
+    {const front = $derived((card.cardType === 'cloze' && card.fields.text) || card.fields.front || card.fields.field_1 || card.fields.text || '')}
+    {const back = $derived(card.fields.back || card.fields.field_2 || '')}
+    {const ids = $derived(clozeIds(front))}
     {const index = $derived(Number(card.template.split('_')[1] ?? 1))}
     {const active = $derived(ids.includes(index) ? index : ids[0])}
     <div class="mb-5 h-1.5 overflow-hidden rounded-full bg-base-300">
       <div class="h-full bg-primary motion-safe:transition-all" style:width={100 * completed / total + '%'}></div>
     </div>
     <div class="surface flex min-h-[min(48dvh,26rem)] flex-col rounded-3xl p-6 text-center sm:p-10">
-      <p class="truncate text-xs font-semibold tracking-widest text-primary uppercase">
-        {deck ? (readOnly ? 'Practice · dates stay the same' : 'Scheduled review') : names.get(card.deckId) ?? 'Daily review'}
-      </p>
-      {#if !deck && readOnly}
-        <p class="mt-1 text-sm text-base-content/65">Practice · dates stay the same</p>
+      <div class="flex items-center justify-between gap-2">
+        <p class="truncate text-left text-xs font-semibold tracking-widest text-primary uppercase">
+          {deck ? (readOnly ? 'Practice' : 'Scheduled review') : names.get(card.deckId) ?? 'Daily review'}
+        </p>
+        <button class={['btn btn-sm shrink-0', card.flagged ? 'btn-primary btn-soft' : 'btn-ghost']}
+          aria-pressed={card.flagged} aria-keyshortcuts="F" title="Flag this note to edit after review (F)"
+          disabled={saving || flagging} onclick={toggleFlag}>
+          <Flag size={15} fill={card.flagged ? 'currentColor' : 'none'} />
+          {card.flagged ? 'Flagged' : 'Flag for edit'}
+          <kbd aria-hidden="true" class="hidden rounded border border-current/30 px-1.5 sm:block">F</kbd>
+        </button>
+      </div>
+      {#if readOnly}
+        <p class="mt-1 text-sm text-base-content/65">Practice leaves your schedule unchanged.</p>
       {/if}
       <div class="my-auto py-6 [overflow-wrap:anywhere]" aria-live="polite" aria-atomic="true">
-        <p class="whitespace-pre-wrap text-2xl leading-snug font-semibold tracking-tight sm:text-4xl">{#if cloze && active}<ClozePrompt text={front} {active} {revealed} />{:else}{front}{/if}</p>
+        <p class="whitespace-pre-wrap text-balance text-xl leading-relaxed font-medium tracking-tight sm:text-3xl sm:leading-relaxed">{#if active}<ClozePrompt text={front} {active} {revealed} />{:else}{front}{/if}</p>
         {#if revealed && back}
           <div class="mx-auto my-6 h-px w-16 bg-base-300"></div>
           <p class="whitespace-pre-wrap text-xl leading-relaxed text-base-content/85 sm:text-2xl">{back}</p>
@@ -171,9 +215,10 @@
     </div>
 
     <div class="sticky bottom-0 bg-base-200 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+      {#if flagError}<p class="mb-3 text-center text-error" role="alert">{flagError}</p>{/if}
       {#if error}<p class="mb-3 text-center text-error" role="alert">{error}</p>{/if}
       {#if !revealed || readOnly}
-        <button class="btn btn-primary btn-lg w-full" onclick={() => revealed ? advance() : revealed = true}>
+        <button class="btn btn-primary btn-lg w-full" disabled={revealed && flagging} onclick={() => revealed ? advance() : revealed = true}>
           {#if !revealed}<Eye size={19} /> Show answer{:else}Next card{/if}
           <kbd aria-hidden="true" class="ml-2 hidden rounded border border-current/40 px-2 py-0.5 text-xs sm:block">Space</kbd>
         </button>
@@ -181,7 +226,7 @@
         <p class="mb-3 text-center text-sm text-base-content/70">{saving ? 'Saving…' : 'How well did you remember?'}</p>
         <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
           {#each grades as grade, i}
-            <button class="btn btn-soft h-12 text-base-content {grade.style}" disabled={saving} onclick={() => advance(grade.value)}>
+            <button class="btn btn-soft h-12 text-base-content {grade.style}" disabled={saving || flagging} onclick={() => advance(grade.value)}>
               {grade.label} <kbd aria-hidden="true" class="hidden rounded border border-current/30 px-1.5 sm:block">{i + 1}</kbd>
             </button>
           {/each}
@@ -201,7 +246,7 @@
         {#if completed}
           {completed} {completed === 1 ? 'card' : 'cards'} {readOnly ? 'practiced' : 'reviewed'}.
           {#if readOnly}Your schedule is unchanged.{/if}
-        {:else if !deck || deck.cardCount}
+        {:else if !remaining && (!deck || deck.cardCount)}
           No cards due right now.
         {/if}
         {#if remaining}
@@ -220,7 +265,7 @@
       {/if}
       <div class="mt-7 flex flex-wrap items-center justify-center gap-3">
         {#if remaining}
-          <button class="btn btn-primary" onclick={studyMore}>Study {Math.min(10, remaining)} more</button>
+          <button class="btn btn-primary" onclick={studyMore}>Study {quick ? Math.min(10, remaining) : remaining} more</button>
         {/if}
         {#if !readOnly && missed.length}
           <button class={['btn btn-primary', { 'btn-soft': remaining > 0 }]} onclick={retryMissed}>Retry missed cards</button>
@@ -241,5 +286,7 @@
         {/if}
       </div>
     </div>
+    <FlaggedNotes {decks} deckId={deck?.id} onresolved={updateMissed}
+      onrefresh={() => { if (!practice && !cards.length) remaining = due; }} />
   {/if}
 </section>

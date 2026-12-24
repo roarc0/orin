@@ -12,7 +12,7 @@ DELETE FROM cards WHERE note_id = $1;
 -- name: GetReviewCards :many
 SELECT c.public_id, c.template, c.due_at, c.interval_days, c.ease_factor,
        c.repetitions, c.lapses, c.last_reviewed_at,
-       n.fields, n.public_id AS note_public_id,
+       n.fields, n.flagged, n.public_id AS note_public_id,
        ct.name AS card_type_name,
        d.public_id AS deck_public_id,
        (c.due_at <= NOW()) AS is_due

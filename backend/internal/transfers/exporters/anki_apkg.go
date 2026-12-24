@@ -195,7 +195,7 @@ ORDER BY n.id, c.ord`)
 
 		if did.Valid {
 			importedNote.Cards = append(importedNote.Cards, ImportedCard{
-				Template:     ankiTemplateName(ord),
+				Template:     ankiTemplateName(ord, importedNote.CardType),
 				DueAt:        ankiDueAt(queue, due, ivl, collectionCreatedDay),
 				IntervalDays: ankiIntervalDays(ivl),
 				EaseFactor:   ankiEaseFactor(factor),
@@ -272,6 +272,12 @@ func frontBackFromFields(fields map[string]string, names []string) (string, stri
 	if back == "" && len(names) > 1 {
 		back = fields[normalizeFieldName(names[1])]
 	}
+	if front == "" {
+		front = fields["field_1"]
+	}
+	if back == "" {
+		back = fields["field_2"]
+	}
 	return front, back
 }
 
@@ -306,7 +312,10 @@ func parseAnkiTags(tags string) []string {
 	return strings.Fields(strings.TrimSpace(tags))
 }
 
-func ankiTemplateName(ord sql.NullInt64) string {
+func ankiTemplateName(ord sql.NullInt64, kind string) string {
+	if kind == "cloze" {
+		return fmt.Sprintf("cloze_%d", ord.Int64+1)
+	}
 	if !ord.Valid {
 		return "front"
 	}
@@ -457,7 +466,7 @@ func insertAnkiCollection(db *sql.DB, input ExportInput) error {
 	conf, _ := json.Marshal(map[string]any{})
 	tags, _ := json.Marshal(map[string]any{})
 	_, err = db.Exec(`INSERT INTO col VALUES (1, ?, ?, ?, 11, 0, 0, 0, ?, ?, ?, ?, ?)`,
-		now/86400, now, now, string(conf), string(models), string(decks), string(dconf), string(tags))
+		now-now%86400, now, now, string(conf), string(models), string(decks), string(dconf), string(tags))
 	return err
 }
 
@@ -662,6 +671,10 @@ func readAnkiCollectionCreatedDay(db *sql.DB) (int64, error) {
 	}
 	if !createdDay.Valid {
 		return 0, nil
+	}
+	// Anki stores the creation timestamp in seconds. Older Orin exports used days.
+	if createdDay.Int64 >= 86400 {
+		return createdDay.Int64 / 86400, nil
 	}
 	return createdDay.Int64, nil
 }
