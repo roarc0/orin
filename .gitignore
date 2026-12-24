@@ -5,6 +5,7 @@
 # Go
 backend/vendor/
 backend/tmp
+backend/orin.db
 *.test
 
 # Node
