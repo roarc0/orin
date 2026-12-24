@@ -80,7 +80,7 @@ test:
 # Lint backend
 lint:
     cd backend && go vet ./...
-    cd frontend && npm run lint
+    cd frontend && npm run check
 
 # Build container image
 image registry="ghcr.io/roarc" app="orin" version="dev":

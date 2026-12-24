@@ -3,6 +3,7 @@ import { sveltekit } from '@sveltejs/kit/vite';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'vite';
 import { fileURLToPath } from 'node:url';
+import { platform } from 'node:os';
 
 export default defineConfig({
   plugins: [
@@ -11,6 +12,8 @@ export default defineConfig({
       adapter: adapter({ fallback: 'index.html' }),
     }),
   ],
+  // macOS can miss file events when the dev server runs under just.
+  server: { watch: platform() === 'darwin' ? { usePolling: true, interval: 500 } : {} },
   // The generated API lives outside frontend and shares its protobuf runtime.
   resolve: {
     alias: { '$api': fileURLToPath(new URL('../api/ts', import.meta.url)) },
