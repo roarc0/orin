@@ -14,6 +14,16 @@ dev api_port=env("PORT", "8080") ui_port="5173":
         while lsof -nP -iTCP:$p -sTCP:LISTEN >/dev/null 2>&1; do p=$((p + 1)); done
         echo $p
     }
+    # Vite allows one dev server per project; stop any other one holding the lock
+    for pid in $(pgrep -f "node_modules/.bin/vite" || true); do
+        if [ "$(lsof -a -p $pid -d cwd -Fn 2>/dev/null | sed -n 's/^n//p')" = "$PWD/frontend" ]; then
+            echo "Stopping other Vite dev server for this project (PID $pid)"
+            kill $pid 2>/dev/null || true
+            for _ in 1 2 3 4 5; do kill -0 $pid 2>/dev/null || break; sleep 1; done
+            kill -9 $pid 2>/dev/null || true
+        fi
+    done
+    pkill -f "$PWD/backend/tmp/main" 2>/dev/null || true
     API_PORT=$(free_port {{api_port}})
     UI_PORT=$(free_port {{ui_port}})
     export PORT=$API_PORT VITE_API_URL=http://localhost:$API_PORT
