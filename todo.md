@@ -15,6 +15,7 @@ Squirrel paths below are relative to `~/repos/squirrel`.
 
 - [x] **Color, icon, rename and export from the list.** The ⋮ menu on each deck card offers **Rename and style**, **Export for Anki** and **Export Orin backup**. Colors are daisyUI theme tokens and icons come from a server-checked Lucide allowlist. Both survive native JSON round trips, and renames that leave them unset keep the current style.
 - [ ] **Organize.** Add duplicate (notes only, with a fresh schedule), archive (hidden from the list and from due counts) and pin to top. Add sorting by due count, name or last studied, plus a name filter. Keep the sort and filter in the URL.
+- [ ] **Topic tags.** Create, rename, color and delete tags per account, such as *Languages* or *Work*. A deck can have several. Select multiple decks on the list and apply or remove tags in one step. Group the deck list by tag, with collapsible sections and an *Untagged* group, or show it flat. Filter to one or more topics, or hide some, and remember the choice per account; due counts and **Study 10** follow the visible decks, so studying one topic is one tap. Store tags in a `deck_tags` join table owned by the user, include them in native JSON round trips, and expose them in ⌘K.
 - [ ] **Undo instead of confirm.** Delete and archive happen at once and show an **Undo** toast for 10 seconds. Back this with a soft delete that is purged later, so a misclick never loses a deck.
 
 ## Import, export and backup
