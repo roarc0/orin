@@ -7,7 +7,30 @@ package dbsqlc
 
 import (
 	"context"
+	"encoding/json"
 )
+
+const accountData = `-- name: AccountData :one
+SELECT jsonb_build_object(
+ 'profile',jsonb_build_object('id',u.public_id,'email',u.email,'name',u.display_name,'theme',u.theme,'primary',u.primary_color,'secondary',u.secondary_color,'created',u.created_at),
+ 'settings',(SELECT to_jsonb(s) FROM study_settings s WHERE s.user_id=u.id),
+ 'progress',(SELECT jsonb_agg(p) FROM user_progress p WHERE p.user_id=u.id),
+ 'decks',(SELECT jsonb_agg(d) FROM decks d WHERE d.user_id=u.id),
+ 'notes',(SELECT jsonb_agg(n) FROM notes n JOIN decks d ON d.id=n.deck_id WHERE d.user_id=u.id),
+ 'cards',(SELECT jsonb_agg(c) FROM cards c JOIN notes n ON n.id=c.note_id JOIN decks d ON d.id=n.deck_id WHERE d.user_id=u.id),
+ 'reviews',(SELECT jsonb_agg(r) FROM review_logs r JOIN cards c ON c.id=r.card_id JOIN notes n ON n.id=c.note_id JOIN decks d ON d.id=n.deck_id WHERE d.user_id=u.id),
+ 'documents',(SELECT jsonb_agg(a) FROM agent_documents a WHERE a.user_id=u.id),
+ 'jobs',(SELECT jsonb_agg(to_jsonb(j)-'claim'-'endpoint') FROM agent_jobs j WHERE j.user_id=u.id),
+ 'transfers',(SELECT jsonb_agg(to_jsonb(t)-'artifact_url') FROM transfer_jobs t WHERE t.user_id=u.id)
+)::jsonb AS data FROM users u WHERE u.external_subject=$1
+`
+
+func (q *Queries) AccountData(ctx context.Context, externalSubject string) (json.RawMessage, error) {
+	row := q.db.QueryRowContext(ctx, accountData, externalSubject)
+	var data json.RawMessage
+	err := row.Scan(&data)
+	return data, err
+}
 
 const claimPictureRefresh = `-- name: ClaimPictureRefresh :one
 UPDATE users SET picture_checked_at = NOW()
@@ -95,6 +118,25 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 		&i.PictureCheckedAt,
 	)
 	return i, err
+}
+
+const deleteAccount = `-- name: DeleteAccount :execrows
+WITH mine AS (SELECT u.id FROM users u WHERE u.external_subject=$1 AND u.public_id=$2 FOR UPDATE),
+removed AS (DELETE FROM transfer_jobs WHERE user_id IN (SELECT id FROM mine))
+DELETE FROM users WHERE id IN (SELECT id FROM mine)
+`
+
+type DeleteAccountParams struct {
+	ExternalSubject string `json:"external_subject"`
+	PublicID        string `json:"public_id"`
+}
+
+func (q *Queries) DeleteAccount(ctx context.Context, arg DeleteAccountParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, deleteAccount, arg.ExternalSubject, arg.PublicID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
 }
 
 const endSession = `-- name: EndSession :exec

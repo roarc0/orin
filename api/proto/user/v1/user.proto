@@ -40,7 +40,13 @@ message SyncProgressResponse {
   int32 revision = 2;
 }
 
+message AccountDataRequest {}
+message AccountDataResponse { bytes json = 1; }
+message DeleteAccountRequest { string confirm_account_id = 1; }
+message DeleteAccountResponse {}
 service UserService {
+  rpc AccountData(AccountDataRequest) returns (AccountDataResponse);
+  rpc DeleteAccount(DeleteAccountRequest) returns (DeleteAccountResponse);
   rpc SyncProgress(SyncProgressRequest) returns (SyncProgressResponse);
   rpc SetTheme(SetThemeRequest) returns (SetThemeResponse);
   rpc GetCurrentUser(GetCurrentUserRequest) returns (GetCurrentUserResponse);

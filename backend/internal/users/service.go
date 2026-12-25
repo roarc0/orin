@@ -80,3 +80,15 @@ func (s *Service) SetTheme(ctx context.Context, subject, theme, primary, seconda
 	}
 	return err
 }
+
+func (s *Service) AccountData(ctx context.Context, subject string) ([]byte, error) {
+	return s.q.AccountData(ctx, subject)
+}
+
+func (s *Service) DeleteAccount(ctx context.Context, subject, id string) error {
+	n, err := s.q.DeleteAccount(ctx, dbsqlc.DeleteAccountParams{ExternalSubject: subject, PublicID: id})
+	if err == nil && n != 1 {
+		return sql.ErrNoRows
+	}
+	return err
+}

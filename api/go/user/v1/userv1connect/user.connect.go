@@ -33,6 +33,11 @@ const (
 // reflection-formatted method names, remove the leading slash and convert the remaining slash to a
 // period.
 const (
+	// UserServiceAccountDataProcedure is the fully-qualified name of the UserService's AccountData RPC.
+	UserServiceAccountDataProcedure = "/user.v1.UserService/AccountData"
+	// UserServiceDeleteAccountProcedure is the fully-qualified name of the UserService's DeleteAccount
+	// RPC.
+	UserServiceDeleteAccountProcedure = "/user.v1.UserService/DeleteAccount"
 	// UserServiceSyncProgressProcedure is the fully-qualified name of the UserService's SyncProgress
 	// RPC.
 	UserServiceSyncProgressProcedure = "/user.v1.UserService/SyncProgress"
@@ -45,6 +50,8 @@ const (
 
 // UserServiceClient is a client for the user.v1.UserService service.
 type UserServiceClient interface {
+	AccountData(context.Context, *connect.Request[v1.AccountDataRequest]) (*connect.Response[v1.AccountDataResponse], error)
+	DeleteAccount(context.Context, *connect.Request[v1.DeleteAccountRequest]) (*connect.Response[v1.DeleteAccountResponse], error)
 	SyncProgress(context.Context, *connect.Request[v1.SyncProgressRequest]) (*connect.Response[v1.SyncProgressResponse], error)
 	SetTheme(context.Context, *connect.Request[v1.SetThemeRequest]) (*connect.Response[v1.SetThemeResponse], error)
 	GetCurrentUser(context.Context, *connect.Request[v1.GetCurrentUserRequest]) (*connect.Response[v1.GetCurrentUserResponse], error)
@@ -61,6 +68,18 @@ func NewUserServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 	baseURL = strings.TrimRight(baseURL, "/")
 	userServiceMethods := v1.File_user_v1_user_proto.Services().ByName("UserService").Methods()
 	return &userServiceClient{
+		accountData: connect.NewClient[v1.AccountDataRequest, v1.AccountDataResponse](
+			httpClient,
+			baseURL+UserServiceAccountDataProcedure,
+			connect.WithSchema(userServiceMethods.ByName("AccountData")),
+			connect.WithClientOptions(opts...),
+		),
+		deleteAccount: connect.NewClient[v1.DeleteAccountRequest, v1.DeleteAccountResponse](
+			httpClient,
+			baseURL+UserServiceDeleteAccountProcedure,
+			connect.WithSchema(userServiceMethods.ByName("DeleteAccount")),
+			connect.WithClientOptions(opts...),
+		),
 		syncProgress: connect.NewClient[v1.SyncProgressRequest, v1.SyncProgressResponse](
 			httpClient,
 			baseURL+UserServiceSyncProgressProcedure,
@@ -84,9 +103,21 @@ func NewUserServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 
 // userServiceClient implements UserServiceClient.
 type userServiceClient struct {
+	accountData    *connect.Client[v1.AccountDataRequest, v1.AccountDataResponse]
+	deleteAccount  *connect.Client[v1.DeleteAccountRequest, v1.DeleteAccountResponse]
 	syncProgress   *connect.Client[v1.SyncProgressRequest, v1.SyncProgressResponse]
 	setTheme       *connect.Client[v1.SetThemeRequest, v1.SetThemeResponse]
 	getCurrentUser *connect.Client[v1.GetCurrentUserRequest, v1.GetCurrentUserResponse]
+}
+
+// AccountData calls user.v1.UserService.AccountData.
+func (c *userServiceClient) AccountData(ctx context.Context, req *connect.Request[v1.AccountDataRequest]) (*connect.Response[v1.AccountDataResponse], error) {
+	return c.accountData.CallUnary(ctx, req)
+}
+
+// DeleteAccount calls user.v1.UserService.DeleteAccount.
+func (c *userServiceClient) DeleteAccount(ctx context.Context, req *connect.Request[v1.DeleteAccountRequest]) (*connect.Response[v1.DeleteAccountResponse], error) {
+	return c.deleteAccount.CallUnary(ctx, req)
 }
 
 // SyncProgress calls user.v1.UserService.SyncProgress.
@@ -106,6 +137,8 @@ func (c *userServiceClient) GetCurrentUser(ctx context.Context, req *connect.Req
 
 // UserServiceHandler is an implementation of the user.v1.UserService service.
 type UserServiceHandler interface {
+	AccountData(context.Context, *connect.Request[v1.AccountDataRequest]) (*connect.Response[v1.AccountDataResponse], error)
+	DeleteAccount(context.Context, *connect.Request[v1.DeleteAccountRequest]) (*connect.Response[v1.DeleteAccountResponse], error)
 	SyncProgress(context.Context, *connect.Request[v1.SyncProgressRequest]) (*connect.Response[v1.SyncProgressResponse], error)
 	SetTheme(context.Context, *connect.Request[v1.SetThemeRequest]) (*connect.Response[v1.SetThemeResponse], error)
 	GetCurrentUser(context.Context, *connect.Request[v1.GetCurrentUserRequest]) (*connect.Response[v1.GetCurrentUserResponse], error)
@@ -118,6 +151,18 @@ type UserServiceHandler interface {
 // and JSON codecs. They also support gzip compression.
 func NewUserServiceHandler(svc UserServiceHandler, opts ...connect.HandlerOption) (string, http.Handler) {
 	userServiceMethods := v1.File_user_v1_user_proto.Services().ByName("UserService").Methods()
+	userServiceAccountDataHandler := connect.NewUnaryHandler(
+		UserServiceAccountDataProcedure,
+		svc.AccountData,
+		connect.WithSchema(userServiceMethods.ByName("AccountData")),
+		connect.WithHandlerOptions(opts...),
+	)
+	userServiceDeleteAccountHandler := connect.NewUnaryHandler(
+		UserServiceDeleteAccountProcedure,
+		svc.DeleteAccount,
+		connect.WithSchema(userServiceMethods.ByName("DeleteAccount")),
+		connect.WithHandlerOptions(opts...),
+	)
 	userServiceSyncProgressHandler := connect.NewUnaryHandler(
 		UserServiceSyncProgressProcedure,
 		svc.SyncProgress,
@@ -138,6 +183,10 @@ func NewUserServiceHandler(svc UserServiceHandler, opts ...connect.HandlerOption
 	)
 	return "/user.v1.UserService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
+		case UserServiceAccountDataProcedure:
+			userServiceAccountDataHandler.ServeHTTP(w, r)
+		case UserServiceDeleteAccountProcedure:
+			userServiceDeleteAccountHandler.ServeHTTP(w, r)
 		case UserServiceSyncProgressProcedure:
 			userServiceSyncProgressHandler.ServeHTTP(w, r)
 		case UserServiceSetThemeProcedure:
@@ -152,6 +201,14 @@ func NewUserServiceHandler(svc UserServiceHandler, opts ...connect.HandlerOption
 
 // UnimplementedUserServiceHandler returns CodeUnimplemented from all methods.
 type UnimplementedUserServiceHandler struct{}
+
+func (UnimplementedUserServiceHandler) AccountData(context.Context, *connect.Request[v1.AccountDataRequest]) (*connect.Response[v1.AccountDataResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("user.v1.UserService.AccountData is not implemented"))
+}
+
+func (UnimplementedUserServiceHandler) DeleteAccount(context.Context, *connect.Request[v1.DeleteAccountRequest]) (*connect.Response[v1.DeleteAccountResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("user.v1.UserService.DeleteAccount is not implemented"))
+}
 
 func (UnimplementedUserServiceHandler) SyncProgress(context.Context, *connect.Request[v1.SyncProgressRequest]) (*connect.Response[v1.SyncProgressResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("user.v1.UserService.SyncProgress is not implemented"))

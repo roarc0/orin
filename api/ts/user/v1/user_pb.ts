@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file user/v1/user.proto.
  */
 export const file_user_v1_user: GenFile = /*@__PURE__*/
-  fileDesc("ChJ1c2VyL3YxL3VzZXIucHJvdG8SB3VzZXIudjEitwEKBFVzZXISCgoCaWQYASABKAkSDQoFZW1haWwYAiABKAkSFAoMZGlzcGxheV9uYW1lGAMgASgJEi4KCmNyZWF0ZWRfYXQYBCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEg0KBXRoZW1lGAUgASgJEhUKDXByaW1hcnlfY29sb3IYBiABKAkSFwoPc2Vjb25kYXJ5X2NvbG9yGAcgASgJEg8KB3BpY3R1cmUYCCABKAkiFwoVR2V0Q3VycmVudFVzZXJSZXF1ZXN0IkMKFkdldEN1cnJlbnRVc2VyUmVzcG9uc2USGwoEdXNlchgBIAEoCzINLnVzZXIudjEuVXNlchIMCgRtb2RlGAIgASgJIlAKD1NldFRoZW1lUmVxdWVzdBINCgV0aGVtZRgBIAEoCRIVCg1wcmltYXJ5X2NvbG9yGAIgASgJEhcKD3NlY29uZGFyeV9jb2xvchgDIAEoCSISChBTZXRUaGVtZVJlc3BvbnNlIlcKE1N5bmNQcm9ncmVzc1JlcXVlc3QSDAoEc2xvdBgBIAEoCRIUCgdwYXlsb2FkGAIgASgJSACIAQESEAoIcmV2aXNpb24YAyABKAVCCgoIX3BheWxvYWQiOQoUU3luY1Byb2dyZXNzUmVzcG9uc2USDwoHcGF5bG9hZBgBIAEoCRIQCghyZXZpc2lvbhgCIAEoBTLuAQoLVXNlclNlcnZpY2USSwoMU3luY1Byb2dyZXNzEhwudXNlci52MS5TeW5jUHJvZ3Jlc3NSZXF1ZXN0Gh0udXNlci52MS5TeW5jUHJvZ3Jlc3NSZXNwb25zZRI/CghTZXRUaGVtZRIYLnVzZXIudjEuU2V0VGhlbWVSZXF1ZXN0GhkudXNlci52MS5TZXRUaGVtZVJlc3BvbnNlElEKDkdldEN1cnJlbnRVc2VyEh4udXNlci52MS5HZXRDdXJyZW50VXNlclJlcXVlc3QaHy51c2VyLnYxLkdldEN1cnJlbnRVc2VyUmVzcG9uc2VCggEKC2NvbS51c2VyLnYxQglVc2VyUHJvdG9QAVorZ2l0aHViLmNvbS9yb2FyYy9vcmluL2FwaS9nby91c2VyL3YxO3VzZXJ2MaICA1VYWKoCB1VzZXIuVjHKAgdVc2VyXFYx4gITVXNlclxWMVxHUEJNZXRhZGF0YeoCCFVzZXI6OlYxYgZwcm90bzM", [file_google_protobuf_timestamp]);
+  fileDesc("ChJ1c2VyL3YxL3VzZXIucHJvdG8SB3VzZXIudjEitwEKBFVzZXISCgoCaWQYASABKAkSDQoFZW1haWwYAiABKAkSFAoMZGlzcGxheV9uYW1lGAMgASgJEi4KCmNyZWF0ZWRfYXQYBCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEg0KBXRoZW1lGAUgASgJEhUKDXByaW1hcnlfY29sb3IYBiABKAkSFwoPc2Vjb25kYXJ5X2NvbG9yGAcgASgJEg8KB3BpY3R1cmUYCCABKAkiFwoVR2V0Q3VycmVudFVzZXJSZXF1ZXN0IkMKFkdldEN1cnJlbnRVc2VyUmVzcG9uc2USGwoEdXNlchgBIAEoCzINLnVzZXIudjEuVXNlchIMCgRtb2RlGAIgASgJIlAKD1NldFRoZW1lUmVxdWVzdBINCgV0aGVtZRgBIAEoCRIVCg1wcmltYXJ5X2NvbG9yGAIgASgJEhcKD3NlY29uZGFyeV9jb2xvchgDIAEoCSISChBTZXRUaGVtZVJlc3BvbnNlIlcKE1N5bmNQcm9ncmVzc1JlcXVlc3QSDAoEc2xvdBgBIAEoCRIUCgdwYXlsb2FkGAIgASgJSACIAQESEAoIcmV2aXNpb24YAyABKAVCCgoIX3BheWxvYWQiOQoUU3luY1Byb2dyZXNzUmVzcG9uc2USDwoHcGF5bG9hZBgBIAEoCRIQCghyZXZpc2lvbhgCIAEoBSIUChJBY2NvdW50RGF0YVJlcXVlc3QiIwoTQWNjb3VudERhdGFSZXNwb25zZRIMCgRqc29uGAEgASgMIjIKFERlbGV0ZUFjY291bnRSZXF1ZXN0EhoKEmNvbmZpcm1fYWNjb3VudF9pZBgBIAEoCSIXChVEZWxldGVBY2NvdW50UmVzcG9uc2UyiAMKC1VzZXJTZXJ2aWNlEkgKC0FjY291bnREYXRhEhsudXNlci52MS5BY2NvdW50RGF0YVJlcXVlc3QaHC51c2VyLnYxLkFjY291bnREYXRhUmVzcG9uc2USTgoNRGVsZXRlQWNjb3VudBIdLnVzZXIudjEuRGVsZXRlQWNjb3VudFJlcXVlc3QaHi51c2VyLnYxLkRlbGV0ZUFjY291bnRSZXNwb25zZRJLCgxTeW5jUHJvZ3Jlc3MSHC51c2VyLnYxLlN5bmNQcm9ncmVzc1JlcXVlc3QaHS51c2VyLnYxLlN5bmNQcm9ncmVzc1Jlc3BvbnNlEj8KCFNldFRoZW1lEhgudXNlci52MS5TZXRUaGVtZVJlcXVlc3QaGS51c2VyLnYxLlNldFRoZW1lUmVzcG9uc2USUQoOR2V0Q3VycmVudFVzZXISHi51c2VyLnYxLkdldEN1cnJlbnRVc2VyUmVxdWVzdBofLnVzZXIudjEuR2V0Q3VycmVudFVzZXJSZXNwb25zZUKCAQoLY29tLnVzZXIudjFCCVVzZXJQcm90b1ABWitnaXRodWIuY29tL3JvYXJjL29yaW4vYXBpL2dvL3VzZXIvdjE7dXNlcnYxogIDVVhYqgIHVXNlci5WMcoCB1VzZXJcVjHiAhNVc2VyXFYxXEdQQk1ldGFkYXRh6gIIVXNlcjo6VjFiBnByb3RvMw", [file_google_protobuf_timestamp]);
 
 /**
  * @generated from message user.v1.User
@@ -193,9 +193,85 @@ export const SyncProgressResponseSchema: GenMessage<SyncProgressResponse> = /*@_
   messageDesc(file_user_v1_user, 6);
 
 /**
+ * @generated from message user.v1.AccountDataRequest
+ */
+export type AccountDataRequest = Message<"user.v1.AccountDataRequest"> & {
+};
+
+/**
+ * Describes the message user.v1.AccountDataRequest.
+ * Use `create(AccountDataRequestSchema)` to create a new message.
+ */
+export const AccountDataRequestSchema: GenMessage<AccountDataRequest> = /*@__PURE__*/
+  messageDesc(file_user_v1_user, 7);
+
+/**
+ * @generated from message user.v1.AccountDataResponse
+ */
+export type AccountDataResponse = Message<"user.v1.AccountDataResponse"> & {
+  /**
+   * @generated from field: bytes json = 1;
+   */
+  json: Uint8Array;
+};
+
+/**
+ * Describes the message user.v1.AccountDataResponse.
+ * Use `create(AccountDataResponseSchema)` to create a new message.
+ */
+export const AccountDataResponseSchema: GenMessage<AccountDataResponse> = /*@__PURE__*/
+  messageDesc(file_user_v1_user, 8);
+
+/**
+ * @generated from message user.v1.DeleteAccountRequest
+ */
+export type DeleteAccountRequest = Message<"user.v1.DeleteAccountRequest"> & {
+  /**
+   * @generated from field: string confirm_account_id = 1;
+   */
+  confirmAccountId: string;
+};
+
+/**
+ * Describes the message user.v1.DeleteAccountRequest.
+ * Use `create(DeleteAccountRequestSchema)` to create a new message.
+ */
+export const DeleteAccountRequestSchema: GenMessage<DeleteAccountRequest> = /*@__PURE__*/
+  messageDesc(file_user_v1_user, 9);
+
+/**
+ * @generated from message user.v1.DeleteAccountResponse
+ */
+export type DeleteAccountResponse = Message<"user.v1.DeleteAccountResponse"> & {
+};
+
+/**
+ * Describes the message user.v1.DeleteAccountResponse.
+ * Use `create(DeleteAccountResponseSchema)` to create a new message.
+ */
+export const DeleteAccountResponseSchema: GenMessage<DeleteAccountResponse> = /*@__PURE__*/
+  messageDesc(file_user_v1_user, 10);
+
+/**
  * @generated from service user.v1.UserService
  */
 export const UserService: GenService<{
+  /**
+   * @generated from rpc user.v1.UserService.AccountData
+   */
+  accountData: {
+    methodKind: "unary";
+    input: typeof AccountDataRequestSchema;
+    output: typeof AccountDataResponseSchema;
+  },
+  /**
+   * @generated from rpc user.v1.UserService.DeleteAccount
+   */
+  deleteAccount: {
+    methodKind: "unary";
+    input: typeof DeleteAccountRequestSchema;
+    output: typeof DeleteAccountResponseSchema;
+  },
   /**
    * @generated from rpc user.v1.UserService.SyncProgress
    */

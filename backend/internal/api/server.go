@@ -73,7 +73,7 @@ func corsMiddleware(h http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		origin := r.Header.Get("Origin")
 		if origin != "" {
-			if strings.HasPrefix(r.URL.Path, "/agent.v1.") {
+			if strings.Contains(r.URL.Path, ".v1.") {
 				u, err := url.Parse(origin)
 				if err != nil || (u.Host != r.Host && u.Hostname() != "localhost" && u.Hostname() != "127.0.0.1" && u.Hostname() != "::1") {
 					http.Error(w, "Origin not allowed", http.StatusForbidden)

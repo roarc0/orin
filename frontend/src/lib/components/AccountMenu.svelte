@@ -9,6 +9,8 @@
   import X from '@lucide/svelte/icons/x';
   import UserPlus from '@lucide/svelte/icons/user-plus';
   import type { User } from '$api/user/v1/user_pb.js';
+  import Privacy from './Privacy.svelte';
+  let privacy:Privacy;
   import GoogleIcon from './GoogleIcon.svelte';
   import ThemeToggle from './ThemeToggle.svelte';
 
@@ -126,6 +128,7 @@
     </div>
     <a href="/transfer" class="btn btn-ghost w-full justify-start text-sm">Import, export & backup</a>
     <a href="/review" class="btn btn-ghost w-full justify-start text-sm">Study settings & offline review</a>
+    <button class="btn btn-ghost w-full justify-start text-sm" onclick={()=>{close();void privacy.open()}}>Privacy and data</button>
     <ThemeToggle {user} {mode} />
     {#if mode === 'google'}
       <button onclick={() => copy(user.id)} class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs text-base-content/70 hover:bg-base-200" aria-label="Copy account ID">
@@ -158,6 +161,8 @@
     {#if error}<p role="alert" class="p-2 text-sm text-error">{error}</p>{/if}
   </div>
 </div>
+
+<Privacy bind:this={privacy} id={user.id} google={mode==='google'}/>
 
 {#if local}
   <dialog class="modal" bind:this={setup} aria-labelledby="setup-title">

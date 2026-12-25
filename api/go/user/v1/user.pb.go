@@ -419,6 +419,166 @@ func (x *SyncProgressResponse) GetRevision() int32 {
 	return 0
 }
 
+type AccountDataRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AccountDataRequest) Reset() {
+	*x = AccountDataRequest{}
+	mi := &file_user_v1_user_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AccountDataRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AccountDataRequest) ProtoMessage() {}
+
+func (x *AccountDataRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_user_v1_user_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AccountDataRequest.ProtoReflect.Descriptor instead.
+func (*AccountDataRequest) Descriptor() ([]byte, []int) {
+	return file_user_v1_user_proto_rawDescGZIP(), []int{7}
+}
+
+type AccountDataResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Json          []byte                 `protobuf:"bytes,1,opt,name=json,proto3" json:"json,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AccountDataResponse) Reset() {
+	*x = AccountDataResponse{}
+	mi := &file_user_v1_user_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AccountDataResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AccountDataResponse) ProtoMessage() {}
+
+func (x *AccountDataResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_user_v1_user_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AccountDataResponse.ProtoReflect.Descriptor instead.
+func (*AccountDataResponse) Descriptor() ([]byte, []int) {
+	return file_user_v1_user_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *AccountDataResponse) GetJson() []byte {
+	if x != nil {
+		return x.Json
+	}
+	return nil
+}
+
+type DeleteAccountRequest struct {
+	state            protoimpl.MessageState `protogen:"open.v1"`
+	ConfirmAccountId string                 `protobuf:"bytes,1,opt,name=confirm_account_id,json=confirmAccountId,proto3" json:"confirm_account_id,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
+}
+
+func (x *DeleteAccountRequest) Reset() {
+	*x = DeleteAccountRequest{}
+	mi := &file_user_v1_user_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteAccountRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteAccountRequest) ProtoMessage() {}
+
+func (x *DeleteAccountRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_user_v1_user_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteAccountRequest.ProtoReflect.Descriptor instead.
+func (*DeleteAccountRequest) Descriptor() ([]byte, []int) {
+	return file_user_v1_user_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *DeleteAccountRequest) GetConfirmAccountId() string {
+	if x != nil {
+		return x.ConfirmAccountId
+	}
+	return ""
+}
+
+type DeleteAccountResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteAccountResponse) Reset() {
+	*x = DeleteAccountResponse{}
+	mi := &file_user_v1_user_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteAccountResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteAccountResponse) ProtoMessage() {}
+
+func (x *DeleteAccountResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_user_v1_user_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteAccountResponse.ProtoReflect.Descriptor instead.
+func (*DeleteAccountResponse) Descriptor() ([]byte, []int) {
+	return file_user_v1_user_proto_rawDescGZIP(), []int{10}
+}
+
 var File_user_v1_user_proto protoreflect.FileDescriptor
 
 const file_user_v1_user_proto_rawDesc = "" +
@@ -451,8 +611,16 @@ const file_user_v1_user_proto_rawDesc = "" +
 	"\b_payload\"L\n" +
 	"\x14SyncProgressResponse\x12\x18\n" +
 	"\apayload\x18\x01 \x01(\tR\apayload\x12\x1a\n" +
-	"\brevision\x18\x02 \x01(\x05R\brevision2\xee\x01\n" +
-	"\vUserService\x12K\n" +
+	"\brevision\x18\x02 \x01(\x05R\brevision\"\x14\n" +
+	"\x12AccountDataRequest\")\n" +
+	"\x13AccountDataResponse\x12\x12\n" +
+	"\x04json\x18\x01 \x01(\fR\x04json\"D\n" +
+	"\x14DeleteAccountRequest\x12,\n" +
+	"\x12confirm_account_id\x18\x01 \x01(\tR\x10confirmAccountId\"\x17\n" +
+	"\x15DeleteAccountResponse2\x88\x03\n" +
+	"\vUserService\x12H\n" +
+	"\vAccountData\x12\x1b.user.v1.AccountDataRequest\x1a\x1c.user.v1.AccountDataResponse\x12N\n" +
+	"\rDeleteAccount\x12\x1d.user.v1.DeleteAccountRequest\x1a\x1e.user.v1.DeleteAccountResponse\x12K\n" +
 	"\fSyncProgress\x12\x1c.user.v1.SyncProgressRequest\x1a\x1d.user.v1.SyncProgressResponse\x12?\n" +
 	"\bSetTheme\x12\x18.user.v1.SetThemeRequest\x1a\x19.user.v1.SetThemeResponse\x12Q\n" +
 	"\x0eGetCurrentUser\x12\x1e.user.v1.GetCurrentUserRequest\x1a\x1f.user.v1.GetCurrentUserResponseB\x82\x01\n" +
@@ -470,7 +638,7 @@ func file_user_v1_user_proto_rawDescGZIP() []byte {
 	return file_user_v1_user_proto_rawDescData
 }
 
-var file_user_v1_user_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
+var file_user_v1_user_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
 var file_user_v1_user_proto_goTypes = []any{
 	(*User)(nil),                   // 0: user.v1.User
 	(*GetCurrentUserRequest)(nil),  // 1: user.v1.GetCurrentUserRequest
@@ -479,22 +647,30 @@ var file_user_v1_user_proto_goTypes = []any{
 	(*SetThemeResponse)(nil),       // 4: user.v1.SetThemeResponse
 	(*SyncProgressRequest)(nil),    // 5: user.v1.SyncProgressRequest
 	(*SyncProgressResponse)(nil),   // 6: user.v1.SyncProgressResponse
-	(*timestamppb.Timestamp)(nil),  // 7: google.protobuf.Timestamp
+	(*AccountDataRequest)(nil),     // 7: user.v1.AccountDataRequest
+	(*AccountDataResponse)(nil),    // 8: user.v1.AccountDataResponse
+	(*DeleteAccountRequest)(nil),   // 9: user.v1.DeleteAccountRequest
+	(*DeleteAccountResponse)(nil),  // 10: user.v1.DeleteAccountResponse
+	(*timestamppb.Timestamp)(nil),  // 11: google.protobuf.Timestamp
 }
 var file_user_v1_user_proto_depIdxs = []int32{
-	7, // 0: user.v1.User.created_at:type_name -> google.protobuf.Timestamp
-	0, // 1: user.v1.GetCurrentUserResponse.user:type_name -> user.v1.User
-	5, // 2: user.v1.UserService.SyncProgress:input_type -> user.v1.SyncProgressRequest
-	3, // 3: user.v1.UserService.SetTheme:input_type -> user.v1.SetThemeRequest
-	1, // 4: user.v1.UserService.GetCurrentUser:input_type -> user.v1.GetCurrentUserRequest
-	6, // 5: user.v1.UserService.SyncProgress:output_type -> user.v1.SyncProgressResponse
-	4, // 6: user.v1.UserService.SetTheme:output_type -> user.v1.SetThemeResponse
-	2, // 7: user.v1.UserService.GetCurrentUser:output_type -> user.v1.GetCurrentUserResponse
-	5, // [5:8] is the sub-list for method output_type
-	2, // [2:5] is the sub-list for method input_type
-	2, // [2:2] is the sub-list for extension type_name
-	2, // [2:2] is the sub-list for extension extendee
-	0, // [0:2] is the sub-list for field type_name
+	11, // 0: user.v1.User.created_at:type_name -> google.protobuf.Timestamp
+	0,  // 1: user.v1.GetCurrentUserResponse.user:type_name -> user.v1.User
+	7,  // 2: user.v1.UserService.AccountData:input_type -> user.v1.AccountDataRequest
+	9,  // 3: user.v1.UserService.DeleteAccount:input_type -> user.v1.DeleteAccountRequest
+	5,  // 4: user.v1.UserService.SyncProgress:input_type -> user.v1.SyncProgressRequest
+	3,  // 5: user.v1.UserService.SetTheme:input_type -> user.v1.SetThemeRequest
+	1,  // 6: user.v1.UserService.GetCurrentUser:input_type -> user.v1.GetCurrentUserRequest
+	8,  // 7: user.v1.UserService.AccountData:output_type -> user.v1.AccountDataResponse
+	10, // 8: user.v1.UserService.DeleteAccount:output_type -> user.v1.DeleteAccountResponse
+	6,  // 9: user.v1.UserService.SyncProgress:output_type -> user.v1.SyncProgressResponse
+	4,  // 10: user.v1.UserService.SetTheme:output_type -> user.v1.SetThemeResponse
+	2,  // 11: user.v1.UserService.GetCurrentUser:output_type -> user.v1.GetCurrentUserResponse
+	7,  // [7:12] is the sub-list for method output_type
+	2,  // [2:7] is the sub-list for method input_type
+	2,  // [2:2] is the sub-list for extension type_name
+	2,  // [2:2] is the sub-list for extension extendee
+	0,  // [0:2] is the sub-list for field type_name
 }
 
 func init() { file_user_v1_user_proto_init() }
@@ -509,7 +685,7 @@ func file_user_v1_user_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_user_v1_user_proto_rawDesc), len(file_user_v1_user_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   7,
+			NumMessages:   11,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

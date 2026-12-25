@@ -75,3 +75,31 @@ func (h *UserHandler) SyncProgress(ctx context.Context, req *connect.Request[use
 	}
 	return connect.NewResponse(&userv1.SyncProgressResponse{Payload: row.Payload, Revision: row.Revision}), nil
 }
+
+func (h *UserHandler) AccountData(ctx context.Context, _ *connect.Request[userv1.AccountDataRequest]) (*connect.Response[userv1.AccountDataResponse], error) {
+	p, err := requirePrincipal(ctx)
+	if err != nil {
+		return nil, err
+	}
+	data, err := h.users.AccountData(ctx, p.Subject)
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, errors.New("Could not export this account."))
+	}
+	res := connect.NewResponse(&userv1.AccountDataResponse{Json: data})
+	res.Header().Set("Cache-Control", "no-store")
+	return res, nil
+}
+
+func (h *UserHandler) DeleteAccount(ctx context.Context, req *connect.Request[userv1.DeleteAccountRequest]) (*connect.Response[userv1.DeleteAccountResponse], error) {
+	p, err := requirePrincipal(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if p.Mode != "google" || req.Msg.ConfirmAccountId == "" {
+		return nil, connect.NewError(connect.CodePermissionDenied, errors.New("Sign in and confirm your account."))
+	}
+	if err = h.users.DeleteAccount(ctx, p.Subject, req.Msg.ConfirmAccountId); err != nil {
+		return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("Could not delete the confirmed account."))
+	}
+	return connect.NewResponse(&userv1.DeleteAccountResponse{}), nil
+}
