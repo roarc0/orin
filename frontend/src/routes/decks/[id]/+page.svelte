@@ -4,8 +4,8 @@
   import Sparkles from '@lucide/svelte/icons/sparkles';
   import ArrowLeft from '@lucide/svelte/icons/arrow-left';
   import NoteEditor from '#lib/components/NoteEditor.svelte';
-  import Trash2 from '@lucide/svelte/icons/trash';
-  import type { Note } from '$api/note/v1/note_pb.js';
+  import UndoNotice from '#lib/components/UndoNotice.svelte';
+  import type { Note, NoteChange } from '$api/note/v1/note_pb.js';
   import { deckClient, noteClient } from '#lib/api/client.ts';
   import EditableText from '#lib/components/EditableText.svelte';
   import EmptyState from '#lib/components/EmptyState.svelte';
@@ -21,7 +21,8 @@
   let adding = $state(false);
   let refreshFailed = $state(false);
   let editingNote = $state<Note | null>(null);
-  let deletingNote = $state<Note | null>(null);
+  let undo = $state.raw<NoteChange[]>();
+  let error = $state('');
   let saving = $state(false);
 
   let search = $state('');
@@ -50,15 +51,18 @@
     }
   }
 
-  async function deleteNote() {
-    if (!deletingNote) return;
+  async function trash(note?: Note) {
+    if (saving || (!note && !undo)) return;
     saving = true;
+    error = '';
     try {
-      await noteClient.deleteNote({ id: deletingNote.id });
-      deletingNote = null;
-      await invalidateAll();
-    } catch (e: unknown) {
-      alert(e instanceof Error ? e.message : String(e));
+      const result = await noteClient.batch({
+        changes: note ? [{ id: note.id, revision: note.revision, trashed: true }] : undo
+      });
+      undo = note ? result.undo : undefined;
+      await refreshNotes();
+    } catch {
+      error = 'Could not confirm the change. Reload the deck or check Trash in the card browser.';
     } finally {
       saving = false;
     }
@@ -146,6 +150,7 @@
         <input type="search" class="input input-sm w-48" placeholder="Search notes" aria-label="Search notes" bind:value={search} />
       {/if}
     </div>
+    {#if error}<p role="alert" class="text-error">{error}</p>{/if}
     {#if data.notes.length === 0}
       <EmptyState
         icon="book"
@@ -155,7 +160,7 @@
     {:else if !visibleNotes.length}
       <p>No matching notes.</p>
     {:else}
-      <NotesTable notes={visibleNotes} onedit={(note) => editingNote = note} ondelete={(note) => deletingNote = note} />
+      <NotesTable notes={visibleNotes} onedit={(note) => editingNote = note} {saving} ondelete={trash} />
     {/if}
   </section>
 </div>
@@ -167,21 +172,8 @@
   }} />
 {/if}
 
-{#if deletingNote}
-  <div class="fixed inset-0 z-[100] grid place-items-center bg-neutral/50 p-4" role="dialog" aria-modal="true">
-    <button class="absolute inset-0" type="button" aria-label="Close" onclick={() => deletingNote = null}></button>
-    <div class="relative z-10 w-full max-w-lg rounded-box border border-base-300 bg-base-100 p-6 shadow-2xl">
-      <h2 class="flex items-center gap-2 text-xl font-semibold text-error">
-        <Trash2 size={20} />
-        Delete note
-      </h2>
-      <p class="mt-3 text-sm leading-6 text-base-content/70">
-        Delete this note? All generated flashcards associated with this note will also be permanently deleted.
-      </p>
-      <div class="mt-6 flex justify-end gap-2">
-        <button class="btn btn-ghost" type="button" onclick={() => deletingNote = null}>Cancel</button>
-        <button class="btn btn-error" type="button" disabled={saving} onclick={deleteNote}>Delete</button>
-      </div>
-    </div>
-  </div>
-{/if}
+{#key undo}
+  {#if undo}
+    <UndoNotice message="Note moved to trash" {saving} revert={() => trash()} dismiss={() => undo = undefined} />
+  {/if}
+{/key}

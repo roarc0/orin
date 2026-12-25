@@ -1,4 +1,5 @@
 <script lang="ts">
+  import UndoNotice from '#lib/components/UndoNotice.svelte';
   import { tick, untrack } from 'svelte';
   import { goto, invalidateAll, replaceState } from '$app/navigation';
   import ArrowRight from '@lucide/svelte/icons/arrow-right';
@@ -42,9 +43,6 @@
     topic=(selected.includes(t)?selected.filter(v=>v!==t):[...selected,t]).join(', ');
   }
   let undo=$state.raw<{message:string;deck:Deck;trash:boolean}>();
-  $effect(()=>{
-    if(undo){const timer=setTimeout(()=>undo=undefined,10000);return ()=>clearTimeout(timer)}
-  });
   async function trash(deck:Deck,restore=false){
     saving=true;
     actionError='';
@@ -260,13 +258,11 @@
     {/each}
   </details>
 {/if}
-{#if undo}
-  <div role="status" class="fixed inset-x-4 bottom-24 z-40 mx-auto flex max-w-md items-center gap-3 rounded-xl bg-neutral p-3 text-sm text-neutral-content shadow-lg md:bottom-6">
-    <span class="flex-1 truncate">{undo.message}</span>
-    <button class="btn btn-sm" disabled={saving} onclick={revert}>Undo</button>
-    <button aria-label="Dismiss" class="btn btn-sm btn-ghost" onclick={()=>undo=undefined}>×</button>
-  </div>
-{/if}
+{#key undo}
+  {#if undo}
+    <UndoNotice message={undo.message} {saving} {revert} dismiss={()=>undo=undefined} />
+  {/if}
+{/key}
 
 <dialog class="modal" bind:this={dialog} aria-labelledby="dialog-title" oncancel={(e) => saving && e.preventDefault()}>
   <form class="modal-box space-y-5" onsubmit={save}>

@@ -7,10 +7,12 @@
 
   let {
     notes,
+    saving,
     onedit,
     ondelete,
   }: {
     notes: Note[];
+    saving: boolean;
     onedit: (note: Note) => void;
     ondelete: (note: Note) => void;
   } = $props();
@@ -44,7 +46,7 @@
                 <button class="btn btn-ghost btn-sm btn-square" type="button" aria-label="Edit note" onclick={() => onedit(note)}>
                   <Pencil size={16} />
                 </button>
-                <button class="btn btn-ghost btn-sm btn-square text-error" type="button" aria-label="Delete note" onclick={() => ondelete(note)}>
+                <button class="btn btn-ghost btn-sm btn-square text-error" type="button" disabled={saving} aria-label="Move note to trash" onclick={() => ondelete(note)}>
                   <Trash2 size={16} />
                 </button>
               </div>

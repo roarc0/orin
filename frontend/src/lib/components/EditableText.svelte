@@ -16,6 +16,7 @@
 
   let editing = $state(false);
   let editValue = $state('');
+  let error = $state('');
   let saving = $state(false);
 
   function focusField(field: HTMLElement) {
@@ -23,6 +24,7 @@
   }
 
   function startEdit() {
+    error = '';
     editValue = value;
     editing = true;
   }
@@ -44,7 +46,7 @@
       await onsave(editValue.trim());
       editing = false;
     } catch (e: unknown) {
-      alert(e instanceof Error ? e.message : String(e));
+      error = 'Could not save. ' + (e instanceof Error ? e.message : String(e));
     } finally {
       saving = false;
     }
@@ -82,6 +84,7 @@
           {@attach focusField}
         />
       {/if}
+      {#if error}<p role="alert" class="mt-1 text-sm text-error">{error}</p>{/if}
       {#if saving}
         <div class="absolute right-0 top-1 p-1 text-base-content/60">
           <span class="loading loading-spinner loading-xs"></span>
