@@ -14,8 +14,9 @@ func TestStudyRoutes(t *testing.T) {
 		"index.html":    {Data: []byte("app")},
 		"_app/start.js": {Data: []byte("script")},
 	}
-	mux := api.NewMux(nil, nil, nil, nil, nil, files)
+	mux := api.NewMux(nil, nil, nil, nil, nil, nil, files)
 	for path, body := range map[string]string{
+		"/agent?job=abc":   "app",
 		"/decks":           "app",
 		"/decks/abc":       "app",
 		"/review?deck=abc": "app",

@@ -1,5 +1,6 @@
 import { createConnectTransport } from '@connectrpc/connect-web';
 import { createClient } from '@connectrpc/connect';
+import { AgentService } from '$api/agent/v1/agent_pb.js';
 import { UserService } from '$api/user/v1/user_pb.js';
 import { DeckService } from '$api/deck/v1/deck_pb.js';
 import { NoteService } from '$api/note/v1/note_pb.js';
@@ -12,6 +13,7 @@ export function clients(fetch?: typeof globalThis.fetch) {
     fetch,
   });
   return {
+    agentClient: createClient(AgentService, transport),
     userClient: createClient(UserService, transport),
     deckClient: createClient(DeckService, transport),
     noteClient: createClient(NoteService, transport),
@@ -20,4 +22,4 @@ export function clients(fetch?: typeof globalThis.fetch) {
   };
 }
 
-export const { userClient, deckClient, noteClient, reviewClient, transferClient } = clients();
+export const { agentClient, userClient, deckClient, noteClient, reviewClient, transferClient } = clients();

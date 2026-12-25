@@ -8,6 +8,21 @@ import (
 	"github.com/roarc/orin/backend/internal/auth"
 )
 
+func TestDevAgentRequiresLocalPeer(t *testing.T) {
+	h := auth.Middleware(auth.Config{Mode: "dev"})(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	}))
+	for peer, want := range map[string]int{"192.0.2.1:8000": 403, "[::1]:8000": 200, "127.0.0.1:8000": 200} {
+		req := httptest.NewRequest(http.MethodPost, "/agent.v1.AgentService/ListJobs", nil)
+		req.RemoteAddr = peer
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		if rec.Code != want {
+			t.Errorf("%s returned %d", peer, rec.Code)
+		}
+	}
+}
+
 func TestDevMiddleware_InjectsFakePrincipal(t *testing.T) {
 	cfg := auth.Config{
 		Mode:       "dev",

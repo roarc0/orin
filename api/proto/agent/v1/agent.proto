@@ -1,0 +1,83 @@
+syntax = "proto3";
+package agent.v1;
+
+option go_package = "github.com/roarc/orin/api/go/agent/v1;agentv1";
+
+message Model {
+  string endpoint = 1;
+  string name = 2;
+  string status = 3;
+  bool local = 4;
+  bool can_start = 5;
+  string search_provider = 6;
+}
+
+message Document {
+  string name = 1;
+  string text = 2;
+}
+
+message Source {
+  string name = 1;
+  string summary = 2;
+  string url = 3;
+}
+
+message DraftCard {
+  string front = 1;
+  string back = 2;
+  // One-based index into the sources, or zero for a topic-only draft.
+  int32 source = 3;
+}
+
+message Job {
+  string id = 1;
+  string title = 2;
+  string status = 3;
+  string step = 4;
+  int32 completed = 5;
+  int32 total = 6;
+  string error = 7;
+  string deck_id = 8;
+  string model = 9;
+  string created_at = 10;
+  repeated Source sources = 11;
+  repeated DraftCard cards = 12;
+  int32 target = 13;
+}
+message GetModelRequest {}
+message StartModelRequest {}
+message CreateJobRequest {
+  string title = 1;
+  string instructions = 2;
+  repeated Document documents = 3;
+  string search_provider = 4;
+  int32 target = 5;
+  string endpoint = 6;
+  string model = 7;
+}
+message ListJobsRequest {}
+message ListJobsResponse { repeated Job jobs = 1; }
+message GetJobRequest { string id = 1; }
+message CancelJobRequest { string id = 1; }
+message RetryJobRequest { string id = 1; }
+message DeleteJobRequest { string id = 1; }
+message DeleteJobResponse {}
+message PublishJobRequest {
+  string id = 1;
+  string title = 2;
+  repeated DraftCard cards = 3;
+}
+message PublishJobResponse { string deck_id = 1; }
+
+service AgentService {
+  rpc GetModel(GetModelRequest) returns (Model);
+  rpc StartModel(StartModelRequest) returns (Model);
+  rpc CreateJob(CreateJobRequest) returns (Job);
+  rpc ListJobs(ListJobsRequest) returns (ListJobsResponse);
+  rpc GetJob(GetJobRequest) returns (Job);
+  rpc CancelJob(CancelJobRequest) returns (Job);
+  rpc RetryJob(RetryJobRequest) returns (Job);
+  rpc DeleteJob(DeleteJobRequest) returns (DeleteJobResponse);
+  rpc PublishJob(PublishJobRequest) returns (PublishJobResponse);
+}

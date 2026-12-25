@@ -6,12 +6,12 @@ import (
 	"encoding/json"
 	"fmt"
 	"slices"
-	"time"
 
 	dbsqlc "github.com/roarc/orin/backend/internal/db/sqlc"
 	"github.com/rs/xid"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/codes"
+	"go.opentelemetry.io/otel/trace"
 )
 
 type Service struct {
@@ -44,7 +44,22 @@ func (s *Service) CreateNote(ctx context.Context, userID int64, deckPublicID, ca
 	ctx, span := otel.Tracer("orin.notes").Start(ctx, "CreateNote")
 	defer span.End()
 
-	ct, err := s.q.GetCardTypeByPublicID(ctx, cardTypePublicID)
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+	n, err := CreateNoteTx(ctx, s.q.WithTx(tx), userID, deckPublicID, cardTypePublicID, fields)
+	if err != nil {
+		return nil, err
+	}
+	return n, tx.Commit()
+}
+
+// CreateNoteTx lets a batch share the same validation, card generation and transaction.
+func CreateNoteTx(ctx context.Context, q *dbsqlc.Queries, userID int64, deckPublicID, cardTypePublicID string, fields map[string]string) (*dbsqlc.Note, error) {
+	span := trace.SpanFromContext(ctx)
+	ct, err := q.GetCardTypeByPublicID(ctx, cardTypePublicID)
 	if err != nil {
 		span.RecordError(err)
 		span.SetStatus(codes.Error, err.Error())
@@ -60,12 +75,6 @@ func (s *Service) CreateNote(ctx context.Context, userID int64, deckPublicID, ca
 		return nil, fmt.Errorf("marshal fields: %w", err)
 	}
 
-	tx, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		return nil, err
-	}
-	defer tx.Rollback()
-	q := s.q.WithTx(tx)
 	n, err := q.CreateNote(ctx, dbsqlc.CreateNoteParams{
 		PublicID:   xid.New().String(),
 		PublicID_2: deckPublicID,
@@ -84,18 +93,13 @@ func (s *Service) CreateNote(ctx context.Context, userID int64, deckPublicID, ca
 		span.SetStatus(codes.Error, err.Error())
 		return nil, err
 	}
-	return &n, tx.Commit()
+	return &n, nil
 }
 
 func createCards(ctx context.Context, q *dbsqlc.Queries, noteID int64, templates []string) error {
 	for _, tmpl := range templates {
-		if _, err := q.CreateCard(ctx, dbsqlc.CreateCardParams{
-			PublicID:     xid.New().String(),
-			NoteID:       noteID,
-			Template:     tmpl,
-			DueAt:        time.Now(),
-			IntervalDays: 1,
-			EaseFactor:   2.5,
+		if err := q.CreateDueCard(ctx, dbsqlc.CreateDueCardParams{
+			PublicID: xid.New().String(), NoteID: noteID, Template: tmpl,
 		}); err != nil {
 			return fmt.Errorf("create card %q: %w", tmpl, err)
 		}

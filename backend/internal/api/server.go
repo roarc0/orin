@@ -5,16 +5,20 @@ import (
 	"fmt"
 	"io/fs"
 	"net/http"
+	"net/url"
+	"strings"
 	"time"
 
 	"connectrpc.com/connect"
 	"connectrpc.com/otelconnect"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
+	"github.com/roarc/orin/api/go/agent/v1/agentv1connect"
 	deckv1connect "github.com/roarc/orin/api/go/deck/v1/deckv1connect"
 	notev1connect "github.com/roarc/orin/api/go/note/v1/notev1connect"
 	reviewv1connect "github.com/roarc/orin/api/go/review/v1/reviewv1connect"
 	transferv1connect "github.com/roarc/orin/api/go/transfer/v1/transferv1connect"
 	userv1connect "github.com/roarc/orin/api/go/user/v1/userv1connect"
+	"github.com/roarc/orin/backend/internal/agent"
 	"github.com/roarc/orin/backend/internal/auth"
 	"github.com/roarc/orin/backend/internal/decks"
 	"github.com/roarc/orin/backend/internal/notes"
@@ -30,6 +34,7 @@ func NewMux(
 	noteSvc *notes.Service,
 	reviewSvc *reviews.Service,
 	transferSvc *transfers.Service,
+	agentSvc *agent.Service,
 	staticFiles fs.FS,
 ) http.Handler {
 	mux := http.NewServeMux()
@@ -48,10 +53,12 @@ func NewMux(
 	mux.Handle(reviewv1connect.NewReviewServiceHandler(&ReviewHandler{reviews: reviewSvc, users: userSvc}, interceptors))
 	mux.Handle(transferv1connect.NewTransferServiceHandler(&TransferHandler{transfers: transferSvc, users: userSvc}, interceptors))
 
+	mux.Handle(agentv1connect.NewAgentServiceHandler(&AgentHandler{service: agentSvc, users: userSvc}, interceptors, connect.WithReadMaxBytes(2<<20)))
+
 	if staticFiles != nil {
 		mux.Handle("/", http.FileServerFS(staticFiles))
 		// Serve the SPA shell on direct visits and reloads without masking missing assets.
-		for _, route := range []string{"GET /decks", "GET /decks/{id}", "GET /review", "GET /transfer"} {
+		for _, route := range []string{"GET /decks", "GET /decks/{id}", "GET /review", "GET /transfer", "GET /agent"} {
 			mux.HandleFunc(route, func(w http.ResponseWriter, r *http.Request) {
 				http.ServeFileFS(w, r, staticFiles, "index.html")
 			})
@@ -65,6 +72,13 @@ func corsMiddleware(h http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		origin := r.Header.Get("Origin")
 		if origin != "" {
+			if strings.HasPrefix(r.URL.Path, "/agent.v1.") {
+				u, err := url.Parse(origin)
+				if err != nil || (u.Host != r.Host && u.Hostname() != "localhost" && u.Hostname() != "127.0.0.1" && u.Hostname() != "::1") {
+					http.Error(w, "Origin not allowed", http.StatusForbidden)
+					return
+				}
+			}
 			w.Header().Set("Access-Control-Allow-Origin", origin)
 			w.Header().Set("Access-Control-Allow-Credentials", "true")
 			w.Header().Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")

@@ -1,3 +1,6 @@
+-- name: CreateDueCard :exec
+INSERT INTO cards (public_id, note_id, template) VALUES ($1, $2, $3);
+
 -- name: CreateCard :one
 INSERT INTO cards (public_id, note_id, template, due_at, interval_days, ease_factor, repetitions, lapses)
 VALUES ($1, $2, $3, $4, sqlc.arg(interval_days), sqlc.arg(ease_factor), sqlc.arg(repetitions), sqlc.arg(lapses))

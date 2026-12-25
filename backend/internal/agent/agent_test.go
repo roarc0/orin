@@ -1,0 +1,264 @@
+package agent
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"strings"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	_ "github.com/jackc/pgx/v5/stdlib"
+	pb "github.com/roarc/orin/api/go/agent/v1"
+	db "github.com/roarc/orin/backend/internal/db/sqlc"
+	"github.com/rs/xid"
+)
+
+func TestSectionBoundaries(t *testing.T) {
+	text := strings.Repeat("星", 7300) + " " + strings.Repeat("日", 2000)
+	parts := split(&pb.Document{Name: "notes", Text: text})
+	if len(parts) != 2 || parts[0].Text+" "+parts[1].Text != text || parts[1].Name != "notes · 2/2" {
+		t.Fatal("split lost source information")
+	}
+}
+
+func TestConnection(t *testing.T) {
+	var probes atomic.Int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		probes.Add(1)
+		if r.Header.Get("Authorization") != "Bearer test" || r.URL.Path != "/v1/models" {
+			t.Error("wrong credentials or path")
+		}
+		fmt.Fprint(w, `{"data":[{"id":"shared"}]}`)
+	}))
+	defer server.Close()
+	t.Setenv("ORIN_AI_URL", server.URL+"/v1")
+	t.Setenv("ORIN_AI_MODEL", "shared")
+	t.Setenv("ORIN_AI_KEY", "test")
+	provider, err := FromEnv(true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if m := provider.Status(t.Context(), true); m.Status != "ready" || m.CanStart || probes.Load() != 1 {
+		t.Fatal(m)
+	}
+	provider.model = "other"
+	if m := provider.Status(t.Context(), true); m.Status != "mismatch" || m.CanStart {
+		t.Fatal(m)
+	}
+	for _, invalid := range []string{"http://example.test/v1", "https://secret@example.test/v1", "https://example.test/v1?key=x"} {
+		t.Setenv("ORIN_AI_URL", invalid)
+		if _, err := FromEnv(true); err == nil {
+			t.Error("unsafe endpoint accepted")
+		}
+	}
+}
+
+type fakeSearch func(*http.Request) (*http.Response, error)
+
+func (f fakeSearch) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
+
+func TestSearchScope(t *testing.T) {
+	for _, key := range []string{"", "test"} {
+		p := &Provider{searchKey: key, client: &http.Client{Transport: fakeSearch(func(r *http.Request) (*http.Response, error) {
+			data := `{"pages":[{"key":"Moon","title":"Moon","excerpt":"<span>Bright</span> moon"}]}`
+			if key != "" {
+				body, _ := io.ReadAll(r.Body)
+				if r.URL.Host != "google.serper.dev" || r.Header.Get("X-API-KEY") != key || !strings.Contains(string(body), "Moon") {
+					t.Error("unexpected Google request")
+				}
+				data = `{"organic":[{"title":"bad","snippet":"bad","link":"javascript:x"},{"title":"Moon","link":"https://example.test/moon","snippet":"Bright moon"}]}`
+			} else if r.URL.Host != "en.wikipedia.org" || r.URL.Query().Get("q") != "Moon" || r.Header.Get("Authorization") != "" {
+				t.Error("unexpected Wikipedia request")
+			}
+			return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(data))}, nil
+		})}}
+		sources, err := p.search(t.Context(), "Moon")
+		if err != nil || len(sources) != 1 || sources[0].Summary != "Bright moon" {
+			t.Fatalf("bad sources: %v %v", sources, err)
+		}
+		_, err = New(nil, p).Create(t.Context(), 1, &pb.CreateJobRequest{Title: "Moon", Target: 5, Documents: []*pb.Document{{Name: "notes", Text: "private"}}, SearchProvider: p.searchName()})
+		if !errors.Is(err, ErrInvalid) {
+			t.Fatal("documents accepted with search")
+		}
+		_, err = New(nil, p).Create(t.Context(), 1, &pb.CreateJobRequest{Title: "Moon", Target: 5, SearchProvider: "changed"})
+		if !errors.Is(err, ErrChanged) {
+			t.Fatal("sent a topic to a different provider")
+		}
+
+	}
+}
+
+func TestJobLifecycle(t *testing.T) {
+	url := os.Getenv("DATABASE_URL")
+	if url == "" {
+		t.Skip("DATABASE_URL not set")
+	}
+	ctx := t.Context()
+	conn, err := sql.Open("pgx", url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	var uid int64
+	if err := conn.QueryRowContext(ctx, `INSERT INTO users(public_id,external_subject,email,display_name) VALUES($1,$1,'agent@example.test','Agent') RETURNING id`, xid.New().String()).Scan(&uid); err != nil {
+		t.Fatal(err)
+	}
+	defer conn.ExecContext(ctx, "DELETE FROM users WHERE id=$1", uid)
+	var calls atomic.Int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/models" {
+			fmt.Fprint(w, `{"data":[{"id":"fake"}]}`)
+			return
+		}
+		switch calls.Add(1) {
+		case 1:
+			fmt.Fprint(w, `{"choices":[{"message":{"content":"{\"summary\":\"A fact\"}"}}]}`)
+		case 2:
+			http.Error(w, "private error body", 500)
+		default:
+			fmt.Fprint(w, `{"choices":[{"message":{"content":"{\"cards\":[{\"Front\":\"First\",\"Back\":\"A\"},{\"front\":\" first \",\"back\":\"duplicate\"},{\"front\":\"Second\",\"back\":\"B\"}]}"}}]}`)
+		}
+	}))
+	defer server.Close()
+	p := &Provider{model: "fake", endpoint: server.URL, client: server.Client()}
+	s := New(conn, p)
+	job, err := s.Create(ctx, uid, &pb.CreateJobRequest{Endpoint: p.endpoint, Model: p.model, Title: "Test deck", Target: 2, Documents: []*pb.Document{{Name: "example", Text: "example fact"}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = s.Get(ctx, -1, job.Id); !errors.Is(err, sql.ErrNoRows) {
+		t.Fatal("foreign read")
+	}
+	if _, err = s.Cancel(ctx, -1, job.Id); !errors.Is(err, sql.ErrNoRows) {
+		t.Fatal("foreign cancel")
+	}
+	if err = s.Delete(ctx, -1, job.Id); !errors.Is(err, sql.ErrNoRows) {
+		t.Fatal("foreign delete")
+	}
+	// Claim only this fixture, never another queued job in the database.
+	claim := func() db.AgentJob {
+		t.Helper()
+		if _, err := conn.ExecContext(ctx, "UPDATE agent_jobs SET status='running', claim=$2 WHERE id=$1 AND status='queued'", job.Id, xid.New().String()); err != nil {
+			t.Fatal(err)
+		}
+		row, err := s.q.GetAgentJob(ctx, db.GetAgentJobParams{ID: job.Id, UserID: uid})
+		if err != nil || row.Status != "running" {
+			t.Fatal("cannot claim", err)
+		}
+		return row
+	}
+	step := func() *pb.Job {
+		t.Helper()
+		s.runStep(ctx, claim())
+		result, err := s.Get(ctx, uid, job.Id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return result
+	}
+	if j := step(); j.Completed != 1 || len(j.Sources) != 1 {
+		t.Fatal(j)
+	}
+	stale := claim()
+	if _, err = s.Cancel(ctx, uid, job.Id); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = s.Retry(ctx, uid, job.Id); err != nil {
+		t.Fatal(err)
+	}
+	if n, err := s.q.SaveAgentStep(ctx, db.SaveAgentStepParams{ID: job.Id, Claim: stale.Claim, Status: "ready", Work: stale.Work}); n != 0 || err != nil {
+		t.Fatal("stale worker overwrote retry")
+	}
+	s = New(conn, p)
+	if j := step(); j.Status != "failed" || j.Completed != 1 || strings.Contains(j.Error, "private") {
+		t.Fatal(j)
+	}
+	if _, err = s.Retry(ctx, uid, job.Id); err != nil {
+		t.Fatal(err)
+	}
+	j := step()
+	if j.Status != "ready" || len(j.Cards) != 2 || calls.Load() != 3 {
+		t.Fatal("bad checkpoint", j)
+	}
+	req := &pb.PublishJobRequest{Id: j.Id, Title: j.Title, Cards: []*pb.DraftCard{j.Cards[0], j.Cards[0]}}
+	if _, err = s.Publish(ctx, uid, req); !errors.Is(err, ErrDraft) {
+		t.Fatal(err)
+	}
+	checkCount(ctx, t, conn, uid, 0, 0)
+	req.Cards = j.Cards
+	if _, err = s.Publish(ctx, -1, req); !errors.Is(err, sql.ErrNoRows) {
+		t.Fatal("foreign publish")
+	}
+	result, err := s.Publish(ctx, uid, req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if again, err := s.Publish(ctx, uid, req); err != nil || again.DeckId != result.DeckId {
+		t.Fatal("duplicate deck", err)
+	}
+	if err = s.Delete(ctx, uid, j.Id); err != nil {
+		t.Fatal(err)
+	}
+	checkCount(ctx, t, conn, uid, 1, 2)
+}
+
+func checkCount(ctx context.Context, t *testing.T, conn *sql.DB, uid int64, decks, cards int) {
+	t.Helper()
+	var d, c int
+	err := conn.QueryRowContext(ctx, `SELECT count(distinct d.id),count(c.id) FROM decks d LEFT JOIN notes n ON d.id=n.deck_id LEFT JOIN cards c ON c.note_id=n.id WHERE d.user_id=$1`, uid).Scan(&d, &c)
+	if err != nil || d != decks || c != cards {
+		t.Fatalf("unexpected deck/card counts: %d %d %v", d, c, err)
+	}
+}
+
+func TestLocalStart(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusUnauthorized)
+	}))
+	defer server.Close()
+	dir := t.TempDir()
+	t.Setenv("ORIN_AI_URL", server.URL+"/v1")
+	t.Setenv("ORIN_AI_MODEL_FILE", dir+"/model.gguf")
+	t.Setenv("ORIN_AI_KEY", "")
+	t.Setenv("ORIN_AI_USERNAME", "")
+	t.Setenv("PATH", dir)
+	if err := os.WriteFile(dir+"/model.gguf", nil, 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(dir+"/llama-server", []byte(`#!/bin/sh
+echo "$1" >> "$2.starts"
+exec /bin/sleep 1
+`), 0700); err != nil {
+		t.Fatal(err)
+	}
+	p, err := FromEnv(true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if m := p.Status(t.Context(), true); m.Status != "unauthorized" || m.CanStart {
+		t.Fatal(m)
+	}
+	server.Close()
+	if m := p.Status(t.Context(), false); !m.CanStart {
+		t.Fatal(m)
+	}
+	for range 2 {
+		if m := p.Status(t.Context(), true); m.Status != "starting" {
+			t.Fatal(m)
+		}
+	}
+	for range 100 {
+		if data, err := os.ReadFile(p.file + ".starts"); err == nil && string(data) == "-m\n" {
+			return
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	t.Fatal("expected one launch with the configured model")
+}

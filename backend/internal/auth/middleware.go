@@ -1,7 +1,9 @@
 package auth
 
 import (
+	"net"
 	"net/http"
+	"strings"
 )
 
 type Config struct {
@@ -16,6 +18,14 @@ func Middleware(cfg Config) func(http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			var p Principal
 			if cfg.Mode == "dev" {
+				// The development principal has access to private documents and paid inference.
+				if strings.HasPrefix(r.URL.Path, "/agent.v1.") {
+					host, _, _ := net.SplitHostPort(r.RemoteAddr)
+					if !net.ParseIP(host).IsLoopback() {
+						http.Error(w, "Development agent requires a local connection", http.StatusForbidden)
+						return
+					}
+				}
 				p = Principal{
 					Subject:     cfg.DevSubject,
 					Email:       cfg.DevEmail,

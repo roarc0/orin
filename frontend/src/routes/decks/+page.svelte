@@ -2,9 +2,11 @@
   import { tick } from 'svelte';
   import { goto, invalidateAll } from '$app/navigation';
   import ArrowRight from '@lucide/svelte/icons/arrow-right';
+  import Sparkles from '@lucide/svelte/icons/sparkles';
   import Plus from '@lucide/svelte/icons/plus';
   import type { Deck } from '$api/deck/v1/deck_pb.js';
   import { deckClient } from '#lib/api/client.ts';
+  import { activity, isActive } from '#lib/agent.svelte.ts';
   import Landscape from '#lib/components/Landscape.svelte';
   import DailyActions from '#lib/components/DailyActions.svelte';
   import DeckCard from '#lib/components/DeckCard.svelte';
@@ -24,6 +26,7 @@
   const dueDecks = $derived(decks.filter(d => d.dueCount));
   const due = $derived(decks.reduce((sum, d) => sum + d.dueCount, 0));
   const cards = $derived(decks.reduce((sum, d) => sum + d.cardCount, 0));
+  const draft = $derived(activity.jobs.find(isActive) ?? activity.jobs.find(job => job.status === 'ready'));
 
   async function open(deck: Deck | null = null) {
     deleting = deck;
@@ -84,9 +87,22 @@
         <button class="btn btn-primary" onclick={() => open()}><Plus size={17} /> Create a deck</button>
       {/if}
       <a class="btn btn-ghost" href="/transfer">Import a deck</a>
+      {#if !decks.length}<a class="btn btn-ghost" href="/agent"><Sparkles size={16} /> Build with AI</a>{/if}
     {/if}
   </div>
 </section>
+
+{#if draft}
+  <a class="surface mt-4 flex items-center gap-3 rounded-xl px-4 py-3 text-sm shadow-none hover:border-primary/50" href="/agent?job={draft.id}">
+    <Sparkles size={17} class="shrink-0 text-primary" />
+    <div class="min-w-0 flex-1">
+      <p class="truncate font-semibold">{draft.title}</p>
+      {#if isActive(draft)}<p class="truncate text-base-content/65">{draft.step} · {draft.completed} of {draft.total} steps</p>{/if}
+    </div>
+    <span class="font-medium text-primary">{isActive(draft) ? 'View progress' : 'Review draft'}</span>
+    <ArrowRight size={16} class="shrink-0 text-primary" />
+  </a>
+{/if}
 
 {#if decks.length}
   <section class="mt-5 sm:mt-8">
@@ -95,7 +111,10 @@
         <h2 class="text-xl font-semibold tracking-tight">Your decks</h2>
         <p class="text-sm text-base-content/65">{decks.length} {decks.length === 1 ? 'deck' : 'decks'} · {cards} {cards === 1 ? 'card' : 'cards'}</p>
       </div>
-      <button class="btn border-base-300 bg-base-100 shadow-none" onclick={() => open()}><Plus size={17} /> Add deck</button>
+      <div class="flex flex-wrap gap-2">
+        <a class="btn btn-ghost" href="/agent"><Sparkles size={16} class="text-primary" /> Build with AI</a>
+        <button class="btn border-base-300 bg-base-100 shadow-none" onclick={() => open()}><Plus size={17} /> Add deck</button>
+      </div>
     </div>
     {#if decks.length > 6 || query}
       <input type="search" class="input mb-4 w-full" aria-label="Search decks" placeholder="Search decks" bind:value={query} />

@@ -59,6 +59,21 @@ func (q *Queries) CreateCard(ctx context.Context, arg CreateCardParams) (Card, e
 	return i, err
 }
 
+const createDueCard = `-- name: CreateDueCard :exec
+INSERT INTO cards (public_id, note_id, template) VALUES ($1, $2, $3)
+`
+
+type CreateDueCardParams struct {
+	PublicID string `json:"public_id"`
+	NoteID   int64  `json:"note_id"`
+	Template string `json:"template"`
+}
+
+func (q *Queries) CreateDueCard(ctx context.Context, arg CreateDueCardParams) error {
+	_, err := q.db.ExecContext(ctx, createDueCard, arg.PublicID, arg.NoteID, arg.Template)
+	return err
+}
+
 const deleteCardsByNoteID = `-- name: DeleteCardsByNoteID :exec
 DELETE FROM cards WHERE note_id = $1
 `

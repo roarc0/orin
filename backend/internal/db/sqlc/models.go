@@ -10,6 +10,25 @@ import (
 	"time"
 )
 
+type AgentJob struct {
+	ID        string          `json:"id"`
+	UserID    int64           `json:"user_id"`
+	Title     string          `json:"title"`
+	Model     string          `json:"model"`
+	Endpoint  string          `json:"endpoint"`
+	Target    int32           `json:"target"`
+	Status    string          `json:"status"`
+	Step      string          `json:"step"`
+	Completed int32           `json:"completed"`
+	Total     int32           `json:"total"`
+	Error     string          `json:"error"`
+	Work      json.RawMessage `json:"work"`
+	Claim     string          `json:"claim"`
+	DeckID    sql.NullString  `json:"deck_id"`
+	CreatedAt time.Time       `json:"created_at"`
+	UpdatedAt time.Time       `json:"updated_at"`
+}
+
 type Card struct {
 	ID             int64        `json:"id"`
 	PublicID       string       `json:"public_id"`

@@ -1,0 +1,117 @@
+package api
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"net"
+
+	"connectrpc.com/connect"
+	pb "github.com/roarc/orin/api/go/agent/v1"
+	"github.com/roarc/orin/backend/internal/agent"
+	"github.com/roarc/orin/backend/internal/users"
+)
+
+type AgentHandler struct {
+	service *agent.Service
+	users   *users.Service
+}
+
+func (h *AgentHandler) owner(ctx context.Context) (int64, error) {
+	p, err := requirePrincipal(ctx)
+	if err != nil {
+		return 0, err
+	}
+	u, err := h.users.ProvisionUser(ctx, p)
+	if err != nil {
+		return 0, connect.NewError(connect.CodeInternal, errors.New("Could not load your account."))
+	}
+	return u.ID, nil
+}
+
+func agentResponse[T any](msg *T, err error) (*connect.Response[T], error) {
+	switch {
+	case err == nil:
+		return connect.NewResponse(msg), nil
+	case errors.Is(err, sql.ErrNoRows):
+		return nil, connect.NewError(connect.CodeNotFound, errors.New("Job unavailable or already changed."))
+	case errors.Is(err, agent.ErrInvalid), errors.Is(err, agent.ErrChanged), errors.Is(err, agent.ErrDraft):
+		return nil, connect.NewError(connect.CodeInvalidArgument, err)
+	default:
+		return nil, connect.NewError(connect.CodeInternal, errors.New("Could not save or load this job. Please retry."))
+	}
+}
+
+func (h *AgentHandler) GetModel(ctx context.Context, _ *connect.Request[pb.GetModelRequest]) (*connect.Response[pb.Model], error) {
+	if _, err := requirePrincipal(ctx); err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(h.service.Model(ctx, false)), nil
+}
+
+func (h *AgentHandler) StartModel(ctx context.Context, req *connect.Request[pb.StartModelRequest]) (*connect.Response[pb.Model], error) {
+	if _, err := requirePrincipal(ctx); err != nil {
+		return nil, err
+	}
+	host, _, _ := net.SplitHostPort(req.Peer().Addr)
+	if !net.ParseIP(host).IsLoopback() {
+		return nil, connect.NewError(connect.CodePermissionDenied, errors.New("Start the model from the local machine."))
+	}
+	return connect.NewResponse(h.service.Model(ctx, true)), nil
+}
+
+func (h *AgentHandler) CreateJob(ctx context.Context, req *connect.Request[pb.CreateJobRequest]) (*connect.Response[pb.Job], error) {
+	uid, err := h.owner(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return agentResponse(h.service.Create(ctx, uid, req.Msg))
+}
+
+func (h *AgentHandler) ListJobs(ctx context.Context, req *connect.Request[pb.ListJobsRequest]) (*connect.Response[pb.ListJobsResponse], error) {
+	uid, err := h.owner(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return agentResponse(h.service.List(ctx, uid))
+}
+
+func (h *AgentHandler) GetJob(ctx context.Context, req *connect.Request[pb.GetJobRequest]) (*connect.Response[pb.Job], error) {
+	uid, err := h.owner(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return agentResponse(h.service.Get(ctx, uid, req.Msg.Id))
+}
+
+func (h *AgentHandler) CancelJob(ctx context.Context, req *connect.Request[pb.CancelJobRequest]) (*connect.Response[pb.Job], error) {
+	uid, err := h.owner(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return agentResponse(h.service.Cancel(ctx, uid, req.Msg.Id))
+}
+
+func (h *AgentHandler) RetryJob(ctx context.Context, req *connect.Request[pb.RetryJobRequest]) (*connect.Response[pb.Job], error) {
+	uid, err := h.owner(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return agentResponse(h.service.Retry(ctx, uid, req.Msg.Id))
+}
+
+func (h *AgentHandler) DeleteJob(ctx context.Context, req *connect.Request[pb.DeleteJobRequest]) (*connect.Response[pb.DeleteJobResponse], error) {
+	uid, err := h.owner(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return agentResponse(&pb.DeleteJobResponse{}, h.service.Delete(ctx, uid, req.Msg.Id))
+}
+
+func (h *AgentHandler) PublishJob(ctx context.Context, req *connect.Request[pb.PublishJobRequest]) (*connect.Response[pb.PublishJobResponse], error) {
+	uid, err := h.owner(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return agentResponse(h.service.Publish(ctx, uid, req.Msg))
+}

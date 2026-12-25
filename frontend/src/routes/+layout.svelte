@@ -1,6 +1,9 @@
 <script lang="ts">
   import '../app.css';
   import { page } from '$app/state';
+  import { onMount } from 'svelte';
+  import { activity, watchJobs, isActive } from '#lib/agent.svelte.ts';
+  import Sparkles from '@lucide/svelte/icons/sparkles';
   import Lightbulb from '@lucide/svelte/icons/lightbulb';
   import BookOpen from '@lucide/svelte/icons/book-open';
   import Layers3 from '@lucide/svelte/icons/layers';
@@ -9,19 +12,25 @@
 
   let { children } = $props();
   const studying = $derived(page.url.pathname === '/review' && !!(page.data.deckId || page.data.session));
+  onMount(watchJobs);
+  const running = $derived(activity.jobs.filter(isActive).length);
   const links = [
     { href: '/decks', title: 'Decks', icon: Layers3 },
     { href: '/review', title: 'Review', icon: BookOpen },
-    { href: '/transfer', title: 'Import/Export', icon: Repeat2 },
+    { href: '/agent', title: 'Agent', icon: Sparkles },
+    { href: '/transfer', title: 'Transfer', icon: Repeat2 },
   ];
 </script>
 
 {#snippet navigation()}
   {#each links as link}
-    <a class="btn btn-ghost gap-2 rounded-full px-3 text-sm font-medium aria-[current=page]:bg-primary/10 aria-[current=page]:text-primary"
+    <a class="btn btn-ghost gap-1.5 rounded-full px-2 text-sm sm:px-3 font-medium aria-[current=page]:bg-primary/10 aria-[current=page]:text-primary"
       href={link.href} aria-current={page.url.pathname.startsWith(link.href) ? 'page' : undefined}>
       <link.icon size={17} />
       {link.title}
+      {#if link.href === '/agent' && running}
+        <span class="size-2 rounded-full bg-primary motion-safe:animate-pulse" aria-label="{running} active jobs"></span>
+      {/if}
     </a>
   {/each}
 {/snippet}
@@ -43,7 +52,7 @@
   </main>
 
   {#if !studying}
-    <nav class="fixed inset-x-0 bottom-0 z-30 flex justify-evenly border-t border-base-300 bg-base-100 pt-2 pb-[max(.5rem,env(safe-area-inset-bottom))] max-[370px]:[&_svg]:hidden md:hidden" aria-label="Mobile primary">
+    <nav class="fixed inset-x-0 bottom-0 z-30 flex justify-evenly border-t border-base-300 bg-base-100 pt-2 pb-[max(.5rem,env(safe-area-inset-bottom))] max-[470px]:[&_svg]:hidden max-[350px]:[&_a]:px-1 md:hidden" aria-label="Mobile primary">
       {@render navigation()}
     </nav>
   {/if}

@@ -10,10 +10,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/stdlib"
-	"github.com/rs/zerolog"
-	"github.com/rs/zerolog/log"
-	"golang.org/x/net/http2"
-	"golang.org/x/net/http2/h2c"
+	"github.com/roarc/orin/backend/internal/agent"
 	"github.com/roarc/orin/backend/internal/api"
 	"github.com/roarc/orin/backend/internal/auth"
 	"github.com/roarc/orin/backend/internal/config"
@@ -26,6 +23,10 @@ import (
 	"github.com/roarc/orin/backend/internal/telemetry"
 	"github.com/roarc/orin/backend/internal/transfers"
 	"github.com/roarc/orin/backend/internal/users"
+	"github.com/rs/zerolog"
+	"github.com/rs/zerolog/log"
+	"golang.org/x/net/http2"
+	"golang.org/x/net/http2/h2c"
 )
 
 func main() {
@@ -75,9 +76,16 @@ func main() {
 	reviewSvc := reviews.NewService(q)
 	transferSvc := transfers.NewService(q)
 
+	provider, err := agent.FromEnv(cfg.AuthMode == "dev")
+	if err != nil {
+		log.Fatal().Err(err).Msg("invalid agent configuration")
+	}
+	agentSvc := agent.New(sqlDB, provider)
+	go agentSvc.Run(ctx)
+
 	staticFS := frontend.FS()
 
-	mux := api.NewMux(userSvc, deckSvc, noteSvc, reviewSvc, transferSvc, staticFS)
+	mux := api.NewMux(userSvc, deckSvc, noteSvc, reviewSvc, transferSvc, agentSvc, staticFS)
 	handler := auth.Middleware(auth.Config{
 		Mode:       cfg.AuthMode,
 		DevSubject: cfg.DevAuthSubject,
