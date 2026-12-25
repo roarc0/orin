@@ -260,6 +260,7 @@ type DraftCard struct {
 	OriginalBack  string `protobuf:"bytes,6,opt,name=original_back,json=originalBack,proto3" json:"original_back,omitempty"`
 	Decision      string `protobuf:"bytes,7,opt,name=decision,proto3" json:"decision,omitempty"`
 	AppliedNoteId string `protobuf:"bytes,8,opt,name=applied_note_id,json=appliedNoteId,proto3" json:"applied_note_id,omitempty"`
+	Reason        string `protobuf:"bytes,9,opt,name=reason,proto3" json:"reason,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -350,6 +351,13 @@ func (x *DraftCard) GetAppliedNoteId() string {
 	return ""
 }
 
+func (x *DraftCard) GetReason() string {
+	if x != nil {
+		return x.Reason
+	}
+	return ""
+}
+
 type Turn struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Request       string                 `protobuf:"bytes,1,opt,name=request,proto3" json:"request,omitempty"`
@@ -435,6 +443,8 @@ type Job struct {
 	SuggestedDescription string                 `protobuf:"bytes,21,opt,name=suggested_description,json=suggestedDescription,proto3" json:"suggested_description,omitempty"`
 	Reviewed             bool                   `protobuf:"varint,22,opt,name=reviewed,proto3" json:"reviewed,omitempty"`
 	Pending              int32                  `protobuf:"varint,23,opt,name=pending,proto3" json:"pending,omitempty"`
+	Audit                bool                   `protobuf:"varint,24,opt,name=audit,proto3" json:"audit,omitempty"`
+	Findings             []string               `protobuf:"bytes,25,rep,name=findings,proto3" json:"findings,omitempty"`
 	unknownFields        protoimpl.UnknownFields
 	sizeCache            protoimpl.SizeCache
 }
@@ -630,6 +640,20 @@ func (x *Job) GetPending() int32 {
 	return 0
 }
 
+func (x *Job) GetAudit() bool {
+	if x != nil {
+		return x.Audit
+	}
+	return false
+}
+
+func (x *Job) GetFindings() []string {
+	if x != nil {
+		return x.Findings
+	}
+	return nil
+}
+
 type GetModelRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -716,6 +740,7 @@ type CreateJobRequest struct {
 	ParentId       string                 `protobuf:"bytes,10,opt,name=parent_id,json=parentId,proto3" json:"parent_id,omitempty"`
 	Previous       []*DraftCard           `protobuf:"bytes,11,rep,name=previous,proto3" json:"previous,omitempty"`
 	ReviewVersion  int32                  `protobuf:"varint,12,opt,name=review_version,json=reviewVersion,proto3" json:"review_version,omitempty"`
+	Audit          bool                   `protobuf:"varint,13,opt,name=audit,proto3" json:"audit,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -832,6 +857,13 @@ func (x *CreateJobRequest) GetReviewVersion() int32 {
 		return x.ReviewVersion
 	}
 	return 0
+}
+
+func (x *CreateJobRequest) GetAudit() bool {
+	if x != nil {
+		return x.Audit
+	}
+	return false
 }
 
 type ListJobsRequest struct {
@@ -1747,7 +1779,7 @@ const file_agent_v1_agent_proto_rawDesc = "" +
 	"\x06Source\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x18\n" +
 	"\asummary\x18\x02 \x01(\tR\asummary\x12\x10\n" +
-	"\x03url\x18\x03 \x01(\tR\x03url\"\xf6\x01\n" +
+	"\x03url\x18\x03 \x01(\tR\x03url\"\x8e\x02\n" +
 	"\tDraftCard\x12\x14\n" +
 	"\x05front\x18\x01 \x01(\tR\x05front\x12\x12\n" +
 	"\x04back\x18\x02 \x01(\tR\x04back\x12\x16\n" +
@@ -1756,11 +1788,12 @@ const file_agent_v1_agent_proto_rawDesc = "" +
 	"\x0eoriginal_front\x18\x05 \x01(\tR\roriginalFront\x12#\n" +
 	"\roriginal_back\x18\x06 \x01(\tR\foriginalBack\x12\x1a\n" +
 	"\bdecision\x18\a \x01(\tR\bdecision\x12&\n" +
-	"\x0fapplied_note_id\x18\b \x01(\tR\rappliedNoteId\"M\n" +
+	"\x0fapplied_note_id\x18\b \x01(\tR\rappliedNoteId\x12\x16\n" +
+	"\x06reason\x18\t \x01(\tR\x06reason\"M\n" +
 	"\x04Turn\x12\x18\n" +
 	"\arequest\x18\x01 \x01(\tR\arequest\x12\x14\n" +
 	"\x05reply\x18\x02 \x01(\tR\x05reply\x12\x15\n" +
-	"\x06job_id\x18\x03 \x01(\tR\x05jobId\"\xb3\x05\n" +
+	"\x06job_id\x18\x03 \x01(\tR\x05jobId\"\xe5\x05\n" +
 	"\x03Job\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12\x16\n" +
@@ -1786,9 +1819,11 @@ const file_agent_v1_agent_proto_rawDesc = "" +
 	"\vdescription\x18\x14 \x01(\tR\vdescription\x123\n" +
 	"\x15suggested_description\x18\x15 \x01(\tR\x14suggestedDescription\x12\x1a\n" +
 	"\breviewed\x18\x16 \x01(\bR\breviewed\x12\x18\n" +
-	"\apending\x18\x17 \x01(\x05R\apending\"\x11\n" +
+	"\apending\x18\x17 \x01(\x05R\apending\x12\x14\n" +
+	"\x05audit\x18\x18 \x01(\bR\x05audit\x12\x1a\n" +
+	"\bfindings\x18\x19 \x03(\tR\bfindings\"\x11\n" +
 	"\x0fGetModelRequest\"\x13\n" +
-	"\x11StartModelRequest\"\xa0\x03\n" +
+	"\x11StartModelRequest\"\xb6\x03\n" +
 	"\x10CreateJobRequest\x12\x14\n" +
 	"\x05title\x18\x01 \x01(\tR\x05title\x12\"\n" +
 	"\finstructions\x18\x02 \x01(\tR\finstructions\x120\n" +
@@ -1802,7 +1837,8 @@ const file_agent_v1_agent_proto_rawDesc = "" +
 	"\tparent_id\x18\n" +
 	" \x01(\tR\bparentId\x12/\n" +
 	"\bprevious\x18\v \x03(\v2\x13.agent.v1.DraftCardR\bprevious\x12%\n" +
-	"\x0ereview_version\x18\f \x01(\x05R\rreviewVersion\"'\n" +
+	"\x0ereview_version\x18\f \x01(\x05R\rreviewVersion\x12\x14\n" +
+	"\x05audit\x18\r \x01(\bR\x05audit\"'\n" +
 	"\x0fListJobsRequest\x12\x14\n" +
 	"\x05query\x18\x01 \x01(\tR\x05query\"5\n" +
 	"\x10ListJobsResponse\x12!\n" +

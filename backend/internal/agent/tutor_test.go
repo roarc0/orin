@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	pb "github.com/roarc/orin/api/go/agent/v1"
+	db "github.com/roarc/orin/backend/internal/db/sqlc"
 	"github.com/roarc/orin/backend/internal/notes"
 	"github.com/rs/xid"
 )
@@ -42,6 +43,10 @@ func TestTutor(t *testing.T) {
 			return
 		}
 		body, _ := io.ReadAll(r.Body)
+		if strings.Contains(string(body), "Audit this batch") {
+			json.NewEncoder(w).Encode(map[string]any{"choices": []any{map[string]any{"message": map[string]string{"content": `{"findings":[{"number":1,"reason":"Ambiguous greeting","front":"Hello (daytime)","back":"Bonjour"},{"number":999,"reason":"invalid","front":"x","back":"y"}]}`}}}})
+			return
+		}
 		if strings.Contains(string(body), "PRIVATE") || !strings.Contains(string(body), "Bonjour") {
 			t.Error("wrong card context")
 		}
@@ -103,6 +108,27 @@ func TestTutor(t *testing.T) {
 	_, err = s.Review(ctx, uid, &pb.ReviewJobRequest{Id: out.Proposal.Id, Changes: []*pb.CardDecision{{Number: 1, Approve: true, Front: "Hello", Back: "Bonjour!"}}})
 	if err != nil {
 		t.Fatal(err)
+	}
+	check("Bonjour!")
+	audit := &pb.CreateJobRequest{Endpoint: server.URL, Model: "test", Destination: deck, Audit: true}
+	if _, err = s.Create(ctx, uid+1, audit); !errors.Is(err, sql.ErrNoRows) {
+		t.Fatal(err)
+	}
+	job, err := s.Create(ctx, uid, audit)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = conn.Exec("UPDATE agent_jobs SET status='running',claim='lease' WHERE id=$1", job.Id); err != nil {
+		t.Fatal(err)
+	}
+	row, err := s.q.GetAgentJob(ctx, db.GetAgentJobParams{ID: job.Id, UserID: uid})
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.runStep(ctx, row)
+	done, err := s.Get(ctx, uid, job.Id)
+	if err != nil || !done.Audit || done.Status != "ready" || len(done.Cards) != 1 || done.Cards[0].NoteId != n.PublicID || done.Cards[0].Reason == "" {
+		t.Fatal(done, err)
 	}
 	check("Bonjour!")
 }

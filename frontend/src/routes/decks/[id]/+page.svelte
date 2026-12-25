@@ -99,6 +99,9 @@
       </div>
     </div>
     {#if data.deck}
+      {#if data.notes.length}
+        <a class="btn btn-soft btn-primary w-full md:w-auto" href="/agent?deck={data.deck.id}&audit=1">Audit deck</a>
+      {/if}
       <a class="btn btn-soft w-full md:w-auto" href="/agent?deck={data.deck.id}"><Sparkles size={16}/> Improve with AI</a>
     {/if}
     {#if data.deck && data.deck.cardCount > data.deck.suspendedCount}

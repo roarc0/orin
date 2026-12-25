@@ -53,6 +53,12 @@ func (s *Service) Create(ctx context.Context, uid int64, req *pb.CreateJobReques
 		return nil, ErrChanged
 	}
 	prompt := strings.TrimSpace(req.Prompt)
+	if req.Audit {
+		if req.Destination == "" || req.ParentId != "" || req.SearchProvider != "" || len(req.Documents) > 0 {
+			return nil, ErrInvalid
+		}
+		prompt = "Audit the deck for answer leaks, ambiguity, duplicates, outdated claims and missing concepts."
+	}
 	title := strings.TrimSpace(req.Title)
 	w := work{Instructions: strings.TrimSpace(req.Instructions), Search: req.SearchProvider, Destination: req.Destination}
 	target := req.Target
@@ -130,20 +136,28 @@ func (s *Service) Create(ctx context.Context, uid int64, req *pb.CreateJobReques
 			return nil, err
 		}
 		w.DestinationName, w.Description = d.Name, d.Description
-		priority := []string{}
-		for _, c := range w.Previous {
-			if id := targetNote(c); id != "" {
-				priority = append(priority, id)
+		if req.Audit {
+			title = "Audit · " + clip(d.Name, 85)
+			w.Audit, w.Planning = true, false
+			if err = w.snapshotDeck(ctx, q, uid); err != nil {
+				return nil, err
 			}
-		}
-		ids, _ := json.Marshal(priority)
-		existing, err := q.AgentDeckNotes(ctx, db.AgentDeckNotesParams{UserID: uid, PublicID: w.Destination, Priority: ids})
-		if err != nil {
-			return nil, err
-		}
-		for _, n := range existing {
-			if validCard(n.Front, n.Back) {
-				w.Existing = append(w.Existing, &pb.DraftCard{NoteId: n.PublicID, Front: n.Front, Back: n.Back})
+		} else {
+			priority := []string{}
+			for _, c := range w.Previous {
+				if id := targetNote(c); id != "" {
+					priority = append(priority, id)
+				}
+			}
+			ids, _ := json.Marshal(priority)
+			existing, err := q.AgentDeckNotes(ctx, db.AgentDeckNotesParams{UserID: uid, PublicID: w.Destination, Priority: ids})
+			if err != nil {
+				return nil, err
+			}
+			for _, n := range existing {
+				if validCard(n.Front, n.Back) {
+					w.Existing = append(w.Existing, &pb.DraftCard{NoteId: n.PublicID, Front: n.Front, Back: n.Back})
+				}
 			}
 		}
 	}
@@ -152,6 +166,11 @@ func (s *Service) Create(ctx context.Context, uid int64, req *pb.CreateJobReques
 	}
 	id := xid.New().String()
 	total := int32(len(w.Sections)) + (target+batchSize-1)/batchSize
+	if w.Audit {
+		total = int32((len(w.Existing) + batchSize - 1) / batchSize)
+		target = int32(len(w.Existing)) + total
+		w.Turns = []*pb.Turn{{Request: prompt, JobId: id}}
+	}
 	if w.Planning {
 		total++
 		w.Turns = append(w.Turns, &pb.Turn{Request: prompt, JobId: id})
@@ -185,7 +204,7 @@ func detail(row db.AgentJob, err error) (*pb.Job, error) {
 	}
 	j := &pb.Job{Id: row.ID, Title: row.Title, Status: row.Status, Step: row.Step,
 		Completed: row.Completed, Total: row.Total, Target: row.Target, Model: row.Model, Error: row.Error,
-		DeckId: row.DeckID.String, CreatedAt: row.CreatedAt.Format(time.RFC3339), Sources: w.Sources, Cards: w.Cards, Turns: w.Turns, Notice: w.Notice, Destination: w.Destination, DestinationName: w.DestinationName, Query: w.Query, Description: w.Description, SuggestedDescription: w.SuggestedDescription}
+		DeckId: row.DeckID.String, CreatedAt: row.CreatedAt.Format(time.RFC3339), Audit: w.Audit, Findings: w.Findings, Sources: w.Sources, Cards: w.Cards, Turns: w.Turns, Notice: w.Notice, Destination: w.Destination, DestinationName: w.DestinationName, Query: w.Query, Description: w.Description, SuggestedDescription: w.SuggestedDescription}
 	var r review
 	if err = json.Unmarshal(row.Review, &r); err != nil {
 		return nil, err

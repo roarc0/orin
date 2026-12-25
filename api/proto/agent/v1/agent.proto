@@ -37,6 +37,7 @@ message DraftCard {
   string original_back = 6;
   string decision = 7;
   string applied_note_id = 8;
+  string reason = 9;
 }
 
 message Turn {
@@ -69,6 +70,8 @@ message Job {
   string suggested_description = 21;
   bool reviewed = 22;
   int32 pending = 23;
+  bool audit = 24;
+  repeated string findings = 25;
 }
 message GetModelRequest {}
 message StartModelRequest {}
@@ -85,6 +88,7 @@ message CreateJobRequest {
   string parent_id = 10;
   repeated DraftCard previous = 11;
   int32 review_version = 12;
+  bool audit = 13;
 }
 message ListJobsRequest { string query = 1; }
 message ListJobsResponse { repeated Job jobs = 1; }

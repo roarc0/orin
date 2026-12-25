@@ -140,13 +140,13 @@
     saving = true;
     try {
       const result = await agentClient.reviewJob({
-        id:job.id, reviewVersion:job.reviewVersion, changes, title:draft.title.trim(),
+        id:job.id, reviewVersion:job.reviewVersion, changes:changes.slice(0,100), title:draft.title.trim(),
         description: action === 'description' || (!job.destination && approve) ? description.trim() : undefined,
       });
       // Keep other unsaved text edits as more cards arrive.
       draft.version = result.reviewVersion;
       const updated = new Map(deck.map(c => [c.id, c]));
-      for (const change of changes) {
+      for (const change of changes.slice(0,100)) {
         const i = change.number-1;
         const prev = job.cards[i], saved = result.cards[i];
         draft.cards[i] = editable(saved);
@@ -205,9 +205,9 @@
   {#if pending.length}
     <div class="flex flex-wrap items-center gap-1">
       <button type="button" class="btn btn-soft btn-primary btn-sm gap-1 px-2 text-xs" disabled={busy || checking || unavailable || !clear}
-        aria-label="Approve {clear} pending" onclick={() => decide('approve')}><Check size={15}/>Approve {clear}<span class="max-sm:hidden"> pending</span></button>
+        aria-label="Approve {Math.min(100,clear)} pending" onclick={() => decide('approve')}><Check size={15}/>Approve {Math.min(100,clear)}<span class="max-sm:hidden"> pending</span></button>
       <button type="button" class="btn btn-ghost btn-sm gap-1 px-2 text-xs" disabled={busy}
-        aria-label="Reject {pending.length} pending" onclick={() => decide('reject')}><X size={15}/>Reject {pending.length}<span class="max-sm:hidden"> pending</span></button>
+        aria-label="Reject {Math.min(100,pending.length)} pending" onclick={() => decide('reject')}><X size={15}/>Reject {Math.min(100,pending.length)}<span class="max-sm:hidden"> pending</span></button>
     </div>
     {#if checking}
       <p class="text-xs text-base-content/70" role="status">Checking for similar cards…</p>
@@ -229,6 +229,7 @@
             aria-expanded={expanded === i} title="View and edit card {i+1}" onclick={() => expanded = expanded === i ? -1 : i}>
             <span class="w-4 shrink-0 text-center text-xs text-base-content/60 tabular-nums">{i+1}</span>
             <span class="min-w-0 flex-1 text-sm leading-5">
+              {#if job.cards[i].reason}<span class="mb-1 block text-xs font-medium text-primary [overflow-wrap:anywhere]">{job.cards[i].reason}</span>{/if}
               <span class="block font-medium [overflow-wrap:anywhere] max-sm:line-clamp-2 sm:truncate" dir="auto">
                 {#if match}<span class="mr-1 rounded bg-warning/25 px-1 text-xs text-base-content">{match.exact ? 'Same front' : 'Similar'}</span>{/if}
                 {#if job.cards[i].noteId}<span class="mr-1 rounded bg-primary/10 px-1 text-xs text-primary">Edit</span>{/if}
@@ -288,7 +289,7 @@
     {/if}
     {#if isActive(job)}
       <p class="flex items-center gap-2 p-3 text-sm text-base-content/70" role="status">
-        <span class="loading loading-dots loading-sm"></span>{draft.cards.length ? 'Writing more cards…' : 'Writing the first card…'}
+        <span class="loading loading-dots loading-sm"></span>{job.audit ? 'Checking the next batch…' : draft.cards.length ? 'Writing more cards…' : 'Writing the first card…'}
       </p>
     {/if}
   </div>

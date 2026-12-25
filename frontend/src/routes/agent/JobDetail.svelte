@@ -14,7 +14,7 @@
   let { id, model }: { id: string; model: Model | null } = $props();
   const ready = $derived(model?.status === 'ready');
   let job = $state.raw<Job | null>(null);
-  const reviewing = $derived(job && (job.cards.length > 0 || (isActive(job) && job.step === 'Writing cards')));
+  const reviewing = $derived(job && (job.audit || job.cards.length > 0 || (isActive(job) && job.step === 'Writing cards')));
   function reviewed(result: Job) {
     if (!mounted) return;
     if (!busy && (!job || job.reviewVersion < result.reviewVersion)) {
@@ -111,9 +111,9 @@
       <div class="rounded-xl bg-base-200 p-3 lg:p-4" role="status">
         <div class="flex items-center justify-between gap-3 text-sm font-medium">
           <span class="min-w-0 [overflow-wrap:anywhere]">{job.step}</span>
-          <span class="shrink-0 tabular-nums">{reviewing ? job.cards.length : job.completed} / {reviewing ? job.target : job.total}</span>
+          <span class="shrink-0 tabular-nums">{reviewing && !job.audit ? job.cards.length : job.completed} / {reviewing && !job.audit ? job.target : job.total}</span>
         </div>
-        <progress class="progress progress-primary mt-2 h-1.5" value={reviewing ? job.cards.length : job.completed} max={reviewing ? job.target : job.total} aria-label={reviewing ? 'Cards drafted' : 'Completed steps'}></progress>
+        <progress class="progress progress-primary mt-2 h-1.5" value={reviewing && !job.audit ? job.cards.length : job.completed} max={reviewing && !job.audit ? job.target : job.total} aria-label={reviewing && !job.audit ? 'Cards drafted' : 'Completed steps'}></progress>
         <p class="mt-3 hidden text-sm text-base-content/70 lg:block">Orin saves progress automatically. You can leave and return from Conversations.</p>
       </div>
       <button class="btn btn-soft btn-sm lg:btn-md" disabled={busy} onclick={() => update('cancel')}>Cancel generation</button>
@@ -129,6 +129,15 @@
         <p class="text-sm" role="status">{job.error || 'Generation cancelled.'} {job.completed} of {job.total} steps saved.</p>
         <button class="btn btn-primary" disabled={busy || !ready} onclick={() => update('retry')}>Resume from saved step</button>
       {/if}
+    {/if}
+    {#if job.findings.length}
+      <details class="rounded-xl border border-base-300 p-3 text-sm" open>
+        <summary class="cursor-pointer font-semibold">Check manually ({job.findings.length})</summary>
+        <ul class="mt-2 max-h-60 space-y-2 overflow-auto text-base-content/80 [overflow-wrap:anywhere]">
+          {#each job.findings as finding}<li dir="auto">{finding}</li>{/each}
+        </ul>
+        <a class="link mt-3 inline-block text-primary" href="/browse?deck={job.destination}">Inspect deck notes</a>
+      </details>
     {/if}
     {#if job.sources.length}
       <details class="rounded-xl text-sm lg:border lg:border-base-300 lg:p-4">

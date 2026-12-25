@@ -17,6 +17,7 @@
   import Library from './Library.svelte';
 
   let { model, initial = '' }: { model: Model | null; initial?: string } = $props();
+  const audit = $derived(!initial && page.url.searchParams.get('audit')==='1');
   let prompt = $state(untrack(() => initial));
   let decks = $state.raw<Deck[]>([]);
   let files = $state.raw<(Material & {id?: string; characters?: number})[]>([]);
@@ -25,7 +26,7 @@
   let error = $state('');
   let override = $state<string | null>(null);
   let loading = $state(true);
-  let input: HTMLInputElement;
+  let input = $state<HTMLInputElement>();
   const length = $derived(files.reduce((n, file) => n + (file.characters || file.text.length), 0));
   const destination = $derived.by(() => {
     if (override !== null) return override;
@@ -50,7 +51,7 @@
   }
 
   async function addFiles(chosen: File[]) {
-    input.value = '';
+    if (input) input.value = '';
     error = '';
     try {
       for (const file of chosen) {
@@ -68,12 +69,12 @@
 
   async function submit(event: SubmitEvent) {
     event.preventDefault();
-    if (busy || !model || model.status !== 'ready' || !prompt.trim() || loading || (destination && !selected)) return;
+    if (busy || !model || model.status !== 'ready' || (audit ? !selected : !prompt.trim()) || loading || (destination && !selected)) return;
     busy = 'Saving request…';
     error = '';
     try {
       const job = await agentClient.createJob({
-        prompt:prompt.trim(), destination, documents:files.map(({id,name,text}) => ({id,name,text})),
+        audit, prompt:audit?"":prompt.trim(), destination, documents:files.map(({id,name,text}) => ({id,name,text})),
         searchProvider: search ? model.searchProvider : '', endpoint:model.endpoint, model:model.name,
       });
       void refreshJobs();
@@ -86,8 +87,17 @@
 
 <form class="surface rounded-2xl p-4 shadow-none focus-within:border-primary/50 sm:p-5" onsubmit={submit}
   ondragover={e => { if (e.dataTransfer?.types.includes('Files')) e.preventDefault(); }}
-  ondrop={e => { if (e.dataTransfer?.files.length) {e.preventDefault(); if (!busy) void addFiles([...e.dataTransfer.files]);} }}>
+  ondrop={e => { if (e.dataTransfer?.files.length) {e.preventDefault(); if (!busy && !audit) void addFiles([...e.dataTransfer.files]);} }}>
   <fieldset class="min-w-0" disabled={!!busy}>
+    {#if audit}
+      <h2 class="text-xl font-semibold">Audit {selected?.name ?? 'deck'}</h2>
+      <p class="my-3 text-sm leading-relaxed">Check every note for answers on the front, confusing questions, duplicates, possible outdated facts and gaps. Review each proposed fix before saving. Cloze and image cards get text-only checks.</p>
+      <p class="mb-5 text-sm text-base-content/70">This sends the deck description and note text in batches to {model?.name ?? 'the configured model'}. The audit can run in the background.</p>
+      <div class="flex items-center gap-3">
+        <button class="btn btn-primary" disabled={!!busy || !selected?.cardCount || model?.status!=='ready'}>Start audit</button>
+        <a href="/decks/{destination}" class="btn btn-ghost">Cancel</a>
+      </div>
+    {:else}
     <textarea class="block min-h-32 w-full resize-y bg-transparent p-1 text-base outline-none placeholder:text-base-content/50"
       aria-label="Request" maxlength="4000" required bind:value={prompt}
       placeholder="What should we study? Try “Teach me everyday Hebrew with pronunciation and short examples.”"
@@ -100,7 +110,7 @@
     {/each}
     <div class="flex flex-wrap items-center gap-1 border-t border-base-300 pt-3">
       <input hidden type="file" aria-label="Choose files" bind:this={input} multiple accept=".pdf,.md,.csv,.txt" onchange={() => addFiles(Array.from(input.files ?? []))} />
-      <button type="button" class="btn btn-ghost btn-sm rounded-full" title="PDF, TXT, Markdown or CSV · 20 MB each" onclick={() => input.click()}><Paperclip size={15}/>Attach</button>
+      <button type="button" class="btn btn-ghost btn-sm rounded-full" title="PDF, TXT, Markdown or CSV · 20 MB each" onclick={() => input?.click()}><Paperclip size={15}/>Attach</button>
       <button type="button" class="btn btn-sm rounded-full {search ? 'btn-primary btn-soft' : 'btn-ghost'}" disabled={!!files.length}
         aria-pressed={search} title="Include web search" onclick={() => search = !search}><Globe size={15}/> Web</button>
       <label class="relative flex min-w-0 items-center">
@@ -116,11 +126,12 @@
         {#if busy}<span class="loading loading-spinner loading-sm"></span>{:else}<ArrowUp size={20} />{/if}
       </button>
     </div>
+    {/if}
   </fieldset>
   {#if busy}<p class="mt-2 truncate text-sm" role="status">{busy}</p>{/if}
-  {#if selected}
+  {#if selected && !audit}
     <p class="mt-3 text-sm text-base-content/75 [overflow-wrap:anywhere]">Proposing changes to <strong>{selected.name}</strong>. {selected.cardCount ? 'Uses up to 40 recent basic cards.' : ''}</p>
-  {:else if destination && !loading}<p class="mt-2 text-sm text-error">Choose an available deck.</p>{/if}
+  {:else if !selected && destination && !loading}<p class="mt-2 text-sm text-error">Choose an available deck.</p>{/if}
   {#if files.length}
     <p class="mt-2 text-xs {length > limit ? 'text-error' : 'text-base-content/70'}">{length.toLocaleString()} / 240,000 characters · Extracted text and summaries stay in Documents until deleted. Web is off.</p>
   {:else if search}
@@ -130,7 +141,7 @@
   {#if error}<p role="alert" class="mt-3 text-sm text-error">{error}</p>{/if}
 </form>
 
-{#if !initial}
+{#if !initial && !audit}
   <p class="mt-3 px-1 text-sm text-base-content/65">Review and refine every proposal before saving it.</p>
   <Library {use} attached={files.flatMap(f => f.id ? [f.id] : [])} disabled={!!busy}
     remove={id => files = files.filter(f => f.id !== id)} />

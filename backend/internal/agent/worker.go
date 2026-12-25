@@ -32,6 +32,8 @@ func targetNote(c *pb.DraftCard) string {
 }
 
 type work struct {
+	Audit                                       bool
+	Findings                                    []string
 	Description, SuggestedDescription           string
 	PreviousNumbers                             []int
 	Rejected                                    []string
@@ -83,6 +85,9 @@ func split(doc *pb.Document) []section {
 }
 
 func (w *work) next() string {
+	if w.Audit {
+		return "Checking deck"
+	}
 	if w.Planning {
 		return "Planning your draft"
 	}
@@ -160,10 +165,18 @@ func (s *Service) runStep(parent context.Context, j db.AgentJob) {
 				save.Completed = j.Total
 				w.Instructions = ""
 				w.Previous = nil
+				if w.Audit {
+					w.Notice = fmt.Sprintf("Checked %d notes. Verify time-sensitive claims against your sources.", len(w.Existing))
+					save.Target = int32(len(w.Cards))
+				}
 				w.Existing = nil
 				if len(w.Turns) > 0 {
 					last := w.Turns[len(w.Turns)-1]
-					last.Reply = strings.TrimSpace(last.Reply + fmt.Sprintf(" Drafted %d of %d cards.", len(w.Cards), j.Target))
+					if w.Audit {
+						last.Reply = fmt.Sprintf("I found %d changes to review and %d items for manual inspection.", len(w.Cards), len(w.Findings))
+					} else {
+						last.Reply = strings.TrimSpace(last.Reply + fmt.Sprintf(" Drafted %d of %d cards.", len(w.Cards), j.Target))
+					}
 				}
 			}
 			save.Work, _ = json.Marshal(w)
@@ -178,6 +191,9 @@ func (s *Service) runStep(parent context.Context, j db.AgentJob) {
 }
 
 func (s *Service) advance(ctx context.Context, j *db.AgentJob, w *work) error {
+	if w.Audit {
+		return s.auditBatch(ctx, j, w)
+	}
 	p := s.provider
 	if w.Planning {
 		var plan struct {
