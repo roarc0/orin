@@ -8,8 +8,8 @@ Squirrel paths below are relative to `~/repos/squirrel`.
 
 1. **Deck library quick wins.** Rename, export, color and icon. The backend already supports most of this, so it is mostly UI work.
 2. **Trustworthy backup and restore.** This has to work before any migration touches real data.
-3. **Google accounts.** Agent jobs and per-user preferences need a real owner first.
-4. **Agent deck builder.** Build it on top of accounts and the job checkpoints.
+3. **Google accounts.** Connect verified identities to the existing owner IDs. Include deck builder jobs in the library migration and account isolation tests.
+4. **Agent approval inbox.** Extend the [deck builder](README.md#deck-builder) to propose additions to existing decks and show near-duplicates before approval.
 
 ## Deck library
 
@@ -38,10 +38,12 @@ Squirrel paths below are relative to `~/repos/squirrel`.
 
 ## Agent deck builder
 
-- [ ] **Model.** Connect to the running Gemma 4 through its OpenAI-compatible endpoint, verify the model ID and show whether it is available. If the port is free, start a local GGUF instead. Never stop or replace Squirrel's model. Reference: Squirrel's `backend/internal/localai`.
-- [ ] **Sources.** Accept a topic, pasted text and multiple PDFs or text files. Web research is a separate, explicit step. Show what will be sent before sending it. Send only the selected excerpts. The model gets no write tools, and document text is treated as data. Reference: Squirrel's `service/topic_service.go` and `internal/mcp`.
-- [ ] **Generation.** Split long inputs into sections and summarize each one. Generate cards in batches, remove duplicates and link each card to its source excerpt.
-- [ ] **Durable jobs.** Store jobs and partial results in PostgreSQL under the owner. Checkpoint each section so progress survives reloads and server restarts. Support cancel, retry and delete, and reopen a job from its URL. Reference: Squirrel's `service/continuous_refresh.go`.
+- [x] **Model.** Verify Gemma 4 on the shared OpenAI-compatible endpoint, display status and offer local GGUF startup when the port is free. Orin leaves Squirrel’s server running. See Squirrel’s `backend/internal/localai`.
+- [x] **Sources.** Accept topics, pasted notes, PDFs and text files. Opt-in search sends only the topic to Wikipedia or Google via Serper. Show the provider before submission. The model has no write tools. See Squirrel’s `backend/internal/service/topic_service.go` and `backend/internal/mcp`.
+- [x] **Generation.** Summarize sections, draft cards in batches, filter duplicate questions and associate each sourced card with a summary or search snippet.
+- [x] **Durable jobs.** Save each section and batch in PostgreSQL under the owner. Reopen jobs from history, the dashboard or a URL. Support cancellation, resume and deletion. Verified recovery after a backend restart. See Squirrel’s `backend/internal/service/continuous_refresh.go`.
+- [x] **New decks.** Review, edit and select cards before creating a deck in one transaction. Test double submission and cross-account access.
+- [ ] **Draft sync.** Save manual edits and selections across devices. Today generated drafts live on the server and manual changes stay in the current tab.
 - [ ] **Approve proposed entries.** Agent output is only ever a proposal. Proposals for a new deck, or for additions to an existing one, wait in a **To review** inbox with a badge on the deck. Each entry shows the card preview, its source excerpt and any near-duplicate already in the deck. Approve, edit and approve, or reject one entry at a time, or approve all at once. Shortcuts: A approves, R rejects, E edits. Approved entries are written in one transaction and enter the schedule as new cards. Rejections, with an optional reason, feed into the next generation run. Nothing reaches the library without approval. Test double approval and cross-account access.
 - [ ] **Explain this card.** During review, ask the model about the current card only, without history or other decks. After a miss, offer a rewrite, which goes through the same approval as other proposals. This pairs with leech rescue.
 - [ ] **Measure.** Run a representative textbook and track coverage, unsupported answers, time per section and retries. Never log source text.
