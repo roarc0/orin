@@ -11,7 +11,7 @@
   import type { ReviewCard } from '$api/review/v1/review_pb.js';
   import type { Job, Model } from '$api/agent/v1/agent_pb.js';
 
-  let { card, missed = false, lapses=0, onedit }: {card:Pick<ReviewCard,'id'|'fields'|'cardType'>; lapses?:number; missed?:boolean; onedit:(id:string,front:string,back:string)=>void} = $props();
+  let { card, dock=false, missed = false, lapses=0, onedit }: {dock?:boolean;card:Pick<ReviewCard,'id'|'fields'|'cardType'>; lapses?:number; missed?:boolean; onedit:(id:string,front:string,back:string)=>void} = $props();
   const options = [
     ['Explain', 'Explain this card simply, including grammar and pronunciation when relevant.'],
     ['Examples', 'Give two natural examples with translations where appropriate.'],
@@ -26,6 +26,8 @@
   let workspace=$state('');
   let includeChat=$state(false);
   let dialog: HTMLDialogElement;
+  let docked=$state(false);
+  let opened=$state(false);
   let thread = $state<HTMLDivElement>();
   let model = $state.raw<Model>();
   let question = $state('');
@@ -36,7 +38,13 @@
   onDestroy(() => controller?.abort());
 
   async function open() {
-    if (!dialog.open) dialog.showModal();
+    if(!dialog.open) {
+      docked=dock && matchMedia('(min-width: 1100px)').matches;
+      opened=true;
+      await tick();
+      if(docked) dialog.show();
+      else dialog.showModal();
+    }
     busy = 'Connecting…';
     error = '';
     try {
@@ -44,6 +52,10 @@
       if (model.status !== 'ready') error = 'Model unavailable. Check the Agent page and reconnect.';
     } catch { error = 'Could not reach the model.'; model = undefined; }
     finally { busy = ''; }
+  }
+
+  function escape(event:KeyboardEvent){
+    if(opened && docked && event.key==='Escape' && !document.querySelector('dialog:modal') && busy!=='Saving…')dialog.close();
   }
 
   async function handoff() {
@@ -92,11 +104,12 @@
     finally { busy = ''; }
   }
 </script>
+<svelte:window onkeydown={escape}/>
 
-<button class="btn btn-soft btn-primary btn-sm" onclick={open}><Sparkles size={15}/>{lapses?'Rescue':missed ? 'Help with last miss' : 'Ask tutor'}</button>
-<dialog class="modal tutor-panel justify-items-end text-left" aria-label="Card tutor" bind:this={dialog} onclose={() => controller?.abort()}
+<button class="btn btn-soft btn-primary btn-sm" aria-expanded={opened} onclick={()=>opened?dialog.close():open()}><Sparkles size={15}/>{opened?'Hide tutor':lapses?'Rescue':missed ? 'Help with last miss' : 'Ask tutor'}</button>
+<dialog class={docked?'tutor-docked bg-base-100 text-left text-base-content':'modal tutor-panel justify-items-end text-left'} aria-label="Card tutor" bind:this={dialog} onclose={() => {opened=false;controller?.abort()}}
   oncancel={e => { if (busy === 'Saving…') e.preventDefault(); }}>
-  <div class={['modal-box flex h-dvh max-h-dvh w-full flex-col gap-4 rounded-none p-4 sm:p-6', workspace?'max-w-5xl':'max-w-lg']}>
+  <div class={['flex h-dvh max-h-dvh w-full flex-col gap-4 overflow-auto rounded-none p-4 sm:p-6', docked?'':'modal-box', workspace?'max-w-5xl':'max-w-lg']}>
     <div class="flex items-center justify-between">
       <h2 class="flex items-center gap-2 text-lg font-semibold"><Sparkles size={19} class="text-primary"/>{lapses?"Rescue this card":"Card tutor"}</h2>
       <button class="btn btn-ghost btn-sm btn-square" disabled={busy === 'Saving…'} aria-label="Close tutor" onclick={() => dialog.close()}><X size={18}/></button>
@@ -112,7 +125,7 @@
       {#if !turns.length || !turns[0].proposal?.cards[0]?.noteId}
       <div class="rounded-xl bg-base-200 p-3">
         <p dir="auto" class="font-semibold">{#if card.cardType==='cloze'}<ClozePrompt text={card.fields.text || card.fields.front || card.fields.field_1} revealed/>{:else}<CardText text={card.fields.front || card.fields.field_1 || ""}/>{/if}</p>
-        <p dir="auto" class="whitespace-pre-wrap"><CardText text={card.fields.back || card.fields.field_2 || ""}/></p>
+        <p dir="auto" class="whitespace-pre-wrap [unicode-bidi:plaintext]"><CardText text={card.fields.back || card.fields.field_2 || ""}/></p>
       </div>
       {/if}
       {#if lapses}
@@ -173,3 +186,17 @@
     {#if error}<p class="text-sm text-error" role="alert">{error} <button class="link" onclick={open}>Reconnect</button></p>{/if}
   </div>
 </dialog>
+
+<style>
+  .tutor-docked {
+    position: fixed;
+    inset: 0 0 0 auto;
+    margin: 0;
+    z-index: 30;
+    width: min(100vw,25rem);
+    height: 100dvh;
+    max-height: none;
+    border-left: 1px solid var(--color-base-300);
+    box-shadow: -8px 0 32px rgb(0 0 0 / 4%);
+  }
+</style>

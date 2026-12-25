@@ -2,6 +2,8 @@
   import ClozePrompt from './ClozePrompt.svelte';
   import CardText from './CardText.svelte';
   import ReadAloud from './ReadAloud.svelte';
+  import { fade } from 'svelte/transition';
+  import { plain } from '#lib/format.ts';
   import { compare,sides } from '#lib/practice.ts';
   let {front,back,active,mode,typed=$bindable(''),revealed=$bindable(),deckId,rate=$bindable()}:{
     front:string; back:string;active?:number;mode:string;typed?:string;revealed:boolean;deckId:string;rate:number;
@@ -9,6 +11,7 @@
   const content=$derived(sides(front,back,active));
   const reversed=$derived(!active && !!content.answer && (mode==='reverse'||mode==='listen'));
   const listening=$derived(mode==='listen' && reversed);
+  const motion=()=>matchMedia('(prefers-reduced-motion: reduce)').matches?0:160;
   const diff=$derived(revealed && typed ? compare(typed,content.answer) : null);
 </script>
 
@@ -19,7 +22,8 @@
   <ReadAloud listen text={content.answer} label="Listen" {deckId} side="back" bind:rate/>
   <p class="mt-4 text-sm text-base-content/70">Listen and recall the other side.</p>
 {:else}
-  <div class="whitespace-pre-wrap text-balance text-xl leading-relaxed font-medium tracking-tight sm:text-3xl sm:leading-relaxed" dir="auto">
+  <div in:fade={{duration:motion()}} role="status" class={['mx-auto max-w-[38rem] whitespace-pre-wrap leading-relaxed font-semibold tracking-tight motion-safe:transition-[font-size,color]',
+    revealed && !active?'text-lg text-base-content/75 sm:text-xl':front.length>160?'text-xl sm:text-2xl':'text-balance text-2xl sm:text-[2rem]']} dir="auto">
     {#if active}<ClozePrompt text={front} {active} {revealed}/>{:else}<CardText text={reversed?content.first:front}/>{/if}
   </div>
   {#if reversed}
@@ -45,10 +49,10 @@
     </div>
   {/if}
   {#if back || active}
-    <div class="mx-auto my-5 h-px w-16 bg-base-300"></div>
-    <p dir="auto" class="whitespace-pre-wrap text-xl leading-relaxed sm:text-2xl"><CardText text={reversed?front:content.first}/></p>
+    <div class="mx-auto mb-4 mt-2 h-px w-12 bg-primary/40"></div>
+    <p role="status" in:fade={{duration:motion()}} dir="auto" class="mx-auto max-w-[38rem] whitespace-pre-wrap text-xl font-medium leading-relaxed sm:text-2xl"><CardText text={reversed?front:content.first}/></p>
     {#if reversed}<ReadAloud text={content.cue} label="Read answer aloud" {deckId} side="front" bind:rate/>
-    {:else}<ReadAloud text={active?content.answer:content.spoken} label="Read answer aloud" {deckId} side="back" bind:rate/>{/if}
+    {:else}<ReadAloud text={active?content.answer:content.spoken} example={!active && content.spoken===content.answer?plain(content.rest):''} label="Read answer aloud" {deckId} side="back" bind:rate/>{/if}
     {#if content.reading}
       <details class="mx-auto my-2 w-fit"><summary class="cursor-pointer text-sm text-primary">Pronunciation</summary><p dir="auto"><CardText text={content.reading}/></p></details>
     {/if}

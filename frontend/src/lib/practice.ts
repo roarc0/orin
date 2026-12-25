@@ -38,26 +38,6 @@ export function autoVoice<T extends Pick<SpeechSynthesisVoice,'lang'|'default'|'
 
 export const spokenText=(s:string)=>s.replace(/\[(?:image|audio)\]/gi,' ').trim();
 
-// Only use detection already installed in the browser.
-export async function language(text:string) {
-  const sample=text.split('\n')[0].trim();
-  const fallback=navigator.language;
-  const api=(globalThis as typeof globalThis & {LanguageDetector?:{
-    availability():Promise<string>;
-    create():Promise<{detect:(s:string)=>Promise<{detectedLanguage:string;confidence:number}[]>;destroy:()=>void}>;
-  }}).LanguageDetector;
-  try {
-    if (api && await api.availability()==='available') {
-      const detector=await api.create();
-      try {
-        const [match]=await detector.detect(sample);
-        if(match?.confidence>=0.7 && match.detectedLanguage!=='und') return speechLanguage(sample,match.detectedLanguage,fallback);
-      } finally { detector.destroy(); }
-    }
-  } catch { /* Optional on-device detection. */ }
-  return speechLanguage(sample,'',fallback);
-}
-
 export function sides(front:string, back:string, active?:number) {
   const parts=promptParts(front,active);
   const cue=active ? parts.map(p=>p.hidden?' … ':p.text).join('') : front;

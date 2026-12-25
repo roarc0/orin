@@ -325,7 +325,7 @@
   }
 
   function shortcut(e: KeyboardEvent) {
-    if (document.querySelector('dialog[open]') || loading || saving || e.isComposing || e.altKey) return;
+    if (document.querySelector('dialog:modal') || loading || saving || e.isComposing || e.altKey) return;
     if (e.target instanceof Element && e.target.closest('input, textarea, select, [contenteditable], dialog, a')) return;
     if (e.key==='?' && !e.ctrlKey && !e.metaKey) {
       e.preventDefault();
@@ -390,8 +390,8 @@
 {/snippet}
 
 <svelte:document onvisibilitychange={()=>{if(document.hidden && card && duration) checkpoint()}}/>
-<section class="trainer mx-auto max-w-3xl">
-  <header class="mb-4 flex items-center justify-between gap-3">
+<section class="trainer mx-auto max-w-3xl motion-safe:transition-[max-width]">
+  <header class="mb-3 flex items-center justify-between gap-3">
     <a class="btn btn-ghost btn-sm -ml-2" href="/decks" onclick={()=>{if(duration) checkpoint()}}><ArrowLeft size={17} /> Exit</a>
     <h1 class="truncate text-base font-semibold">{deck?.name ?? (custom ? custom.topic || (custom.focus==='coach'?'Coach picks':practice?'Focused practice':'Custom review') : quick ? 'Quick review' : 'Daily review')}</h1>
     <span class="shrink-0 text-sm font-medium tabular-nums text-base-content/70">
@@ -416,29 +416,20 @@
     {const ids = $derived(clozeIds(front))}
     {const index = $derived(Number(card.template.split('_')[1] ?? 1))}
     {const active = $derived(ids.includes(index) ? index : ids[0])}
-    <div class="mb-3 h-1.5 overflow-hidden rounded-full bg-base-300">
+    <div class="mb-5 h-1 overflow-hidden rounded-full bg-base-300">
       <div class="h-full bg-primary motion-safe:transition-all" style:width={(duration && !retrying ? 100*(1-left/duration) : 100*completed/total) + '%'}></div>
     </div>
-    <div class="mb-3 flex items-center justify-between gap-2">
-      <div class="flex items-center gap-2">
-        <button class="btn btn-square btn-ghost btn-sm" aria-label="Review shortcuts" title="Shortcuts (?)" aria-keyshortcuts="?" onclick={()=>help.showModal()}><Keyboard size={18}/></button>
-        <span class="text-xs text-base-content/65" title="Study progress in this account">{sync.status}</span>
-      </div>
-      <select class="select select-sm w-auto border-base-300 bg-base-100" aria-label="Study mode" bind:value={mode} disabled={saving} onchange={()=>{revealed=false;typed=''}}>
+    {#if editing}
+      <NoteEditor note={editing} active={editing.cardTypeId==='cloze'?index:undefined} oncancel={()=>editing=undefined} onsaved={updateReviewedNote}/>
+    {/if}
+    <div {@attach swipe(revealed, advance, ()=>revealed=true)} class="surface flex min-h-[min(53dvh,29rem)] flex-col rounded-3xl p-4 text-center shadow-none sm:px-8 sm:py-6">
+      <div class="flex items-center justify-between gap-2">
+        <select class="select select-sm max-w-[55%] w-auto border-transparent bg-base-200 font-medium" aria-label="Study mode" bind:value={mode} disabled={saving} onchange={()=>{revealed=false;typed=''}}>
         <option value="standard">Standard review</option>
         <option value="reverse">Reverse sides</option>
         <option value="listen">Listen first</option>
         <option value="write">Type answer</option>
       </select>
-    </div>
-    {#if editing}
-      <NoteEditor note={editing} active={editing.cardTypeId==='cloze'?index:undefined} oncancel={()=>editing=undefined} onsaved={updateReviewedNote}/>
-    {/if}
-    <div {@attach swipe(revealed, advance, ()=>revealed=true)} class="surface flex min-h-[min(48dvh,26rem)] flex-col rounded-3xl p-6 text-center sm:p-10">
-      <div class="flex items-center justify-between gap-2">
-        <p class="truncate text-left text-xs font-semibold tracking-widest text-primary uppercase">
-          {deck ? (practiceRound ? 'Practice' : 'Scheduled review') : names.get(card.deckId) ?? 'Daily review'}
-        </p>
         <div class="flex shrink-0 gap-1">
         <button class="btn btn-ghost btn-sm" aria-label="Edit note" title="Edit note (E)" aria-keyshortcuts="E" disabled={saving||flagging} onclick={editCard}>
           <Pencil size={15}/><span class="max-sm:sr-only">Edit</span>
@@ -452,10 +443,9 @@
         </button>
         </div>
       </div>
-      {#if practiceRound}
-        <p class="mt-1 text-sm text-base-content/65">Practice ratings count for this round only.</p>
-      {/if}
-      <div class="my-auto py-6 [overflow-wrap:anywhere]" aria-live="polite" aria-atomic="true">
+      {#if !deck}<p class="mt-3 truncate text-sm font-medium text-primary">{names.get(card.deckId) ?? 'Daily review'}</p>{/if}
+      {#if practiceRound}<p class="mt-2 text-xs text-base-content/65">Practice · ratings count for this round only</p>{/if}
+      <div class="my-auto min-w-0 py-6 [overflow-wrap:anywhere] sm:py-9">
         {#key card.id+mode}
           <StudyPrompt {front} {back} {active} {mode} bind:typed bind:revealed deckId={card.deckId} bind:rate/>
         {/key}
@@ -469,12 +459,20 @@
               </details>
             {/key}
           {/if}
-          <div class="mt-5">{#key card.id}<CardTutor {card} onedit={tutorEdit}/>{/key}</div>
+
         {/if}
+      </div>
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-1">
+        <button class="btn btn-square btn-ghost btn-sm" aria-label="Review shortcuts" title="Shortcuts (?)" aria-keyshortcuts="?" onclick={()=>help.showModal()}><Keyboard size={18}/></button>
+        <span class="text-xs text-base-content/65" title="Study progress in this account">{sync.status}</span>
+
+        </div>
+        {#if revealed}{#key card.id}<CardTutor {card} dock onedit={tutorEdit}/>{/key}{/if}
       </div>
     </div>
 
-    <div class="sticky bottom-0 bg-base-200 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+    <div class="sticky bottom-0 z-10 bg-base-200 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
       {#if flagError}<p class="mb-3 text-center text-error" role="alert">{flagError}</p>{/if}
       {#if error}<p class="mb-3 text-center text-error" role="alert">{error}</p>{/if}
       <RatingBar {card} bind:revealed {saving} {flagging} {practiceRound} {advance}/>
@@ -548,9 +546,10 @@
 
 <style>
   @media (min-width: 1100px) {
-    .trainer:has(:global(.tutor-panel[open])) {
-      margin-left: 0;
-      max-width: calc(100% - 31rem);
+    .trainer:has(:global(.tutor-docked[open])) {
+      max-width: min(48rem, calc(100vw - 29rem));
+      position: relative;
+      right: max(0px, min(12.5rem, (102rem - 100vw) / 2));
     }
   }
 </style>
