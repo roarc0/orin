@@ -6,6 +6,7 @@
   import type { Job, Model } from '$api/agent/v1/agent_pb.js';
   import { isActive, refreshJobs } from '#lib/agent.svelte.ts';
   import ArrowRight from '@lucide/svelte/icons/arrow-right';
+  import ChevronDown from '@lucide/svelte/icons/chevron-down';
   import Trash from '@lucide/svelte/icons/trash';
   import Composer from './Composer.svelte';
   import Draft from './Draft.svelte';
@@ -16,6 +17,7 @@
   const reviewing = $derived(job && (job.cards.length > 0 || (isActive(job) && job.step === 'Writing cards')));
   let busy = $state(false);
   let error = $state('');
+  let conversationOpen = $state(false);
   let confirmDelete = $state(false);
   let timer: ReturnType<typeof setTimeout>;
   function latest(el: HTMLElement) {
@@ -67,16 +69,22 @@
     <span class="loading loading-spinner" aria-label="Loading draft"></span>
   {/if}
   {#if job}
-    <article class="min-w-0 space-y-4">
+    <article class="min-w-0 space-y-3 lg:space-y-4">
     <div>
-      <p class="mb-2 text-xs font-semibold tracking-widest text-base-content/65 uppercase">{job.status === 'ready' ? 'Review draft' : job.status}</p>
-      <h2 class="text-2xl font-semibold tracking-tight [overflow-wrap:anywhere]">{job.title}</h2>
+      <p class="mb-1 text-xs lg:mb-2 font-semibold tracking-widest text-base-content/65 uppercase">{job.status === 'ready' ? 'Review draft' : job.status}</p>
+      <h2 class="text-xl font-semibold lg:text-2xl tracking-tight [overflow-wrap:anywhere]">{job.title}</h2>
       {#if job.destinationName}
         <p class="mt-1 text-sm text-primary [overflow-wrap:anywhere]">For {job.destinationName}</p>
       {/if}
     </div>
     {#if job.turns.length}
-      <div class="max-h-80 space-y-3 overflow-y-auto text-sm leading-relaxed [overflow-wrap:anywhere]" {@attach latest}>
+      {#if reviewing}
+        <button class="flex items-center gap-1 py-1 text-sm font-medium lg:hidden" aria-expanded={conversationOpen}
+          aria-controls="conversation" onclick={() => conversationOpen = !conversationOpen}>
+          Conversation <ChevronDown size={14} class={conversationOpen ? 'rotate-180' : ''}/>
+        </button>
+      {/if}
+      <div id="conversation" class={['max-h-80 space-y-3 overflow-y-auto text-sm leading-relaxed [overflow-wrap:anywhere]', { 'max-lg:hidden':reviewing && !conversationOpen }]} {@attach latest}>
         {#each job.turns as turn}
           <div class="ml-auto w-fit max-w-[90%] rounded-2xl rounded-br-sm bg-primary/10 px-4 py-2.5 whitespace-pre-wrap" dir="auto">{turn.request}</div>
           {#if turn.reply}<p dir="auto" class="whitespace-pre-wrap">{turn.reply}</p>{/if}
@@ -89,15 +97,15 @@
     {#if job.query}<p class="text-xs text-base-content/65 [overflow-wrap:anywhere]">Web query · {job.query}</p>{/if}
     {#if job.notice}<p class="rounded-xl bg-base-200 p-3 text-sm" role="status">{job.notice}</p>{/if}
     {#if isActive(job)}
-      <div class="rounded-xl bg-base-200 p-4" role="status">
+      <div class="rounded-xl bg-base-200 p-3 lg:p-4" role="status">
         <div class="flex items-center justify-between gap-3 text-sm font-medium">
-          <span class="min-w-0 [overflow-wrap:anywhere]">{job.step}{job.target && job.step === 'Writing cards' ? ' · ' + job.cards.length + ' of ' + job.target : ''}</span>
-          <span class="shrink-0 tabular-nums">{job.completed} / {job.total}</span>
+          <span class="min-w-0 [overflow-wrap:anywhere]">{job.step}</span>
+          <span class="shrink-0 tabular-nums">{reviewing ? job.cards.length : job.completed} / {reviewing ? job.target : job.total}</span>
         </div>
-        <progress class="progress progress-primary mt-3 h-2" value={job.completed} max={job.total} aria-label="Completed steps"></progress>
-        <p class="mt-3 text-sm text-base-content/70">Orin saves progress automatically. You can leave and return from History.</p>
+        <progress class="progress progress-primary mt-2 h-1.5" value={reviewing ? job.cards.length : job.completed} max={reviewing ? job.target : job.total} aria-label={reviewing ? 'Cards drafted' : 'Completed steps'}></progress>
+        <p class="mt-3 hidden text-sm text-base-content/70 lg:block">Orin saves progress automatically. You can leave and return from History.</p>
       </div>
-      <button class="btn btn-soft" disabled={busy} onclick={() => update('cancel')}>Cancel generation</button>
+      <button class="btn btn-soft btn-sm lg:btn-md" disabled={busy} onclick={() => update('cancel')}>Cancel generation</button>
     {:else if job.status === 'published'}
       {#if job.deckId}
         <a class="btn btn-primary" href="/decks/{job.deckId}">Open deck <ArrowRight size={16} /></a>
@@ -112,7 +120,7 @@
       {/if}
     {/if}
     {#if job.sources.length}
-      <details class="rounded-xl border border-base-300 p-4 text-sm">
+      <details class="rounded-xl border border-base-300 p-2 text-sm lg:p-4">
         <summary class="cursor-pointer font-semibold">Sources and summaries ({job.sources.length})</summary>
         {#each job.sources as source, i}
           <div class="mt-4 [overflow-wrap:anywhere]">

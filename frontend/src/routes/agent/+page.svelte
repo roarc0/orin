@@ -48,12 +48,12 @@
 
 <svelte:head><title>Deck builder | Orin</title></svelte:head>
 
-<header class="mb-6 flex flex-wrap items-center justify-between gap-3">
+<header class="mb-4 flex flex-wrap items-center justify-between gap-3 lg:mb-6">
   <div>
-    <h1 class="text-3xl font-semibold tracking-tight">Deck builder</h1>
-    <p class="mt-1 text-base-content/70">Create a deck or improve one you already study.</p>
+    <h1 class="text-xl font-semibold tracking-tight sm:text-3xl">Deck builder</h1>
+    <p class={["mt-1 text-base-content/70", { "max-lg:hidden":id }]}>Create a deck or improve one you already study.</p>
   </div>
-  {#if id}<a class="btn btn-primary" href="/agent"><Plus size={16} /> New request</a>{/if}
+  {#if id}<a class="btn btn-primary btn-sm sm:btn-md" href="/agent"><Plus size={16} /> New request</a>{/if}
 </header>
 
 <div class="workspace grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-6">
@@ -119,6 +119,9 @@
 </div>
 
 <style>
+  @media (max-width: 1023px) {
+    .workspace:has(:global(.proposal)) > div { grid-row: 1; }
+  }
   @media (min-width: 1024px) {
     .workspace:has(:global(.proposal)) {
       grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
