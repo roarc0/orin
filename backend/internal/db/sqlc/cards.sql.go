@@ -206,7 +206,7 @@ WHERE (d.public_id = $2
 ORDER BY
     CASE WHEN $1='coach' THEN row_number() OVER (PARTITION BY d.id ORDER BY coach.score DESC,c.due_at,c.public_id) END,
     coach.score DESC,
-    CASE WHEN $2::text = '' THEN
+    CASE WHEN $2::text = '' OR $3::int=1 THEN
         c.last_reviewed_at IS NULL AND c.repetitions = 0 AND c.lapses = 0 END,
     CASE WHEN $2::text = '' THEN
         ROW_NUMBER() OVER (PARTITION BY n.id ORDER BY c.due_at, c.public_id) END,

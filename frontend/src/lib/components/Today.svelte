@@ -6,6 +6,7 @@
   import type { Deck } from '$api/deck/v1/deck_pb.js';
   import type { StatsResponse } from '$api/review/v1/review_pb.js';
   import { reviewClient } from '#lib/api/client.ts';
+  import ExamPlan from './ExamPlan.svelte';
   import Landscape from './Landscape.svelte';
   import DailyActions from './DailyActions.svelte';
   import Arrow from '@lucide/svelte/icons/arrow-right';
@@ -98,6 +99,8 @@
     {/if}
   </div>
 </section>
+
+{#if stats && decks.length}<ExamPlan {stats} {decks}/>{/if}
 
 {#if size}
   <section class="surface mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4 shadow-none sm:px-7">

@@ -28,7 +28,7 @@ func (s *Service) Stats(ctx context.Context, uid int64, now time.Time, zone *tim
 	out := &pb.StatsResponse{Settings: settings, Today: today.Format(time.DateOnly)}
 	for _, r := range history {
 		if r.DaysAgo >= 0 {
-			out.Days = append(out.Days, &pb.StudyDay{DeckId: r.PublicID, DaysAgo: r.DaysAgo, Reviews: r.Reviews, Missed: r.Missed})
+			out.Days = append(out.Days, &pb.StudyDay{DeckId: r.PublicID, DaysAgo: r.DaysAgo, Reviews: r.Reviews, Missed: r.Missed, Introduced: r.Introduced})
 		}
 	}
 	var deck *pb.DeckStats

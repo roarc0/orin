@@ -107,6 +107,12 @@ func TestMixedDueQueue(t *testing.T) {
 		}
 	}
 	cardID := queue[0].PublicID
+	if rows, e := trainer.GetCards(ctx, other, first, 2, 10, 0); e != nil || len(rows) > 0 {
+		t.Fatal("private deck visible", e)
+	}
+	if _, e := trainer.SubmitReview(ctx, other, cardID, reviews.RatingEasy); e == nil {
+		t.Fatal("graded another account's card")
+	}
 	// Exercise undo on a learned card, including a non-null review timestamp.
 	if _, err := conn.ExecContext(ctx, `UPDATE cards SET
 		last_reviewed_at=NOW() - INTERVAL '5 days', interval_days=4.5,

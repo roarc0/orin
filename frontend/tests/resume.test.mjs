@@ -25,3 +25,8 @@ test('bad resume state cannot restore an invalid rating or missing list',()=>{
     assert.equal(parseBookmark(JSON.stringify({...progress,...partial})),undefined);
   assert.equal(resumeURL({...progress,deck:'one',custom:null}),'/review?resume=1&deck=one&practice=1');
 });
+
+test('resume preserves the exam deck and remaining session cap',()=>{
+  const deck={...progress,practice:false,deck:'one',custom:{topic:'',focus:'',minutes:0,count:12}};
+  assert.equal(resumeURL(deck),'/review?resume=1&deck=one&session=custom&cards=12');
+});

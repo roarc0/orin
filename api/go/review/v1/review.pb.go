@@ -634,6 +634,7 @@ type StudyDay struct {
 	DaysAgo       int32                  `protobuf:"varint,2,opt,name=days_ago,json=daysAgo,proto3" json:"days_ago,omitempty"`
 	Reviews       int32                  `protobuf:"varint,3,opt,name=reviews,proto3" json:"reviews,omitempty"`
 	Missed        int32                  `protobuf:"varint,4,opt,name=missed,proto3" json:"missed,omitempty"`
+	Introduced    int32                  `protobuf:"varint,5,opt,name=introduced,proto3" json:"introduced,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -692,6 +693,13 @@ func (x *StudyDay) GetReviews() int32 {
 func (x *StudyDay) GetMissed() int32 {
 	if x != nil {
 		return x.Missed
+	}
+	return 0
+}
+
+func (x *StudyDay) GetIntroduced() int32 {
+	if x != nil {
+		return x.Introduced
 	}
 	return 0
 }
@@ -1091,12 +1099,15 @@ const file_review_v1_review_proto_rawDesc = "" +
 	"\treview_id\x18\x01 \x01(\x03R\breviewId\"\x14\n" +
 	"\x12UndoReviewResponse\"*\n" +
 	"\fStatsRequest\x12\x1a\n" +
-	"\btimezone\x18\x01 \x01(\tR\btimezone\"p\n" +
+	"\btimezone\x18\x01 \x01(\tR\btimezone\"\x90\x01\n" +
 	"\bStudyDay\x12\x17\n" +
 	"\adeck_id\x18\x01 \x01(\tR\x06deckId\x12\x19\n" +
 	"\bdays_ago\x18\x02 \x01(\x05R\adaysAgo\x12\x18\n" +
 	"\areviews\x18\x03 \x01(\x05R\areviews\x12\x16\n" +
-	"\x06missed\x18\x04 \x01(\x05R\x06missed\"\xc6\x01\n" +
+	"\x06missed\x18\x04 \x01(\x05R\x06missed\x12\x1e\n" +
+	"\n" +
+	"introduced\x18\x05 \x01(\x05R\n" +
+	"introduced\"\xc6\x01\n" +
 	"\tDeckStats\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x10\n" +

@@ -44,7 +44,7 @@ WHERE (d.public_id = sqlc.arg(deck_public_id)
 ORDER BY
     CASE WHEN sqlc.arg(focus)='coach' THEN row_number() OVER (PARTITION BY d.id ORDER BY coach.score DESC,c.due_at,c.public_id) END,
     coach.score DESC,
-    CASE WHEN sqlc.arg(deck_public_id)::text = '' THEN
+    CASE WHEN sqlc.arg(deck_public_id)::text = '' OR sqlc.arg(filter)::int=1 THEN
         c.last_reviewed_at IS NULL AND c.repetitions = 0 AND c.lapses = 0 END,
     CASE WHEN sqlc.arg(deck_public_id)::text = '' THEN
         ROW_NUMBER() OVER (PARTITION BY n.id ORDER BY c.due_at, c.public_id) END,

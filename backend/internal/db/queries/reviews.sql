@@ -50,7 +50,10 @@ RETURNING id;
 
 -- name: StudyDays :many
 SELECT d.public_id, (sqlc.arg(today)::date - (l.reviewed_at AT TIME ZONE sqlc.arg(zone)::text)::date)::int AS days_ago,
-    count(*)::int AS reviews, count(*) FILTER (WHERE l.rating=1)::int AS missed
+    count(*)::int AS reviews, count(*) FILTER (WHERE l.rating=1)::int AS missed,
+    count(*) FILTER (WHERE (l.reviewed_at AT TIME ZONE sqlc.arg(zone)::text)::date=sqlc.arg(today)::date
+        AND NOT EXISTS (SELECT 1 FROM review_logs earlier
+        WHERE earlier.card_id=l.card_id AND (earlier.reviewed_at,earlier.id)<(l.reviewed_at,l.id)))::int AS introduced
 FROM review_logs l
 JOIN cards c ON c.id=l.card_id JOIN notes n ON n.id=c.note_id JOIN decks d ON d.id=n.deck_id AND NOT d.in_trash
 WHERE d.user_id=sqlc.arg(owner)

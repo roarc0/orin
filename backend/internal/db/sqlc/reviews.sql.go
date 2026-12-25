@@ -142,7 +142,10 @@ func (q *Queries) SaveStudySettings(ctx context.Context, arg SaveStudySettingsPa
 
 const studyDays = `-- name: StudyDays :many
 SELECT d.public_id, ($1::date - (l.reviewed_at AT TIME ZONE $2::text)::date)::int AS days_ago,
-    count(*)::int AS reviews, count(*) FILTER (WHERE l.rating=1)::int AS missed
+    count(*)::int AS reviews, count(*) FILTER (WHERE l.rating=1)::int AS missed,
+    count(*) FILTER (WHERE (l.reviewed_at AT TIME ZONE $2::text)::date=$1::date
+        AND NOT EXISTS (SELECT 1 FROM review_logs earlier
+        WHERE earlier.card_id=l.card_id AND (earlier.reviewed_at,earlier.id)<(l.reviewed_at,l.id)))::int AS introduced
 FROM review_logs l
 JOIN cards c ON c.id=l.card_id JOIN notes n ON n.id=c.note_id JOIN decks d ON d.id=n.deck_id AND NOT d.in_trash
 WHERE d.user_id=$3
@@ -156,10 +159,11 @@ type StudyDaysParams struct {
 }
 
 type StudyDaysRow struct {
-	PublicID string `json:"public_id"`
-	DaysAgo  int32  `json:"days_ago"`
-	Reviews  int32  `json:"reviews"`
-	Missed   int32  `json:"missed"`
+	PublicID   string `json:"public_id"`
+	DaysAgo    int32  `json:"days_ago"`
+	Reviews    int32  `json:"reviews"`
+	Missed     int32  `json:"missed"`
+	Introduced int32  `json:"introduced"`
 }
 
 func (q *Queries) StudyDays(ctx context.Context, arg StudyDaysParams) ([]StudyDaysRow, error) {
@@ -176,6 +180,7 @@ func (q *Queries) StudyDays(ctx context.Context, arg StudyDaysParams) ([]StudyDa
 			&i.DaysAgo,
 			&i.Reviews,
 			&i.Missed,
+			&i.Introduced,
 		); err != nil {
 			return nil, err
 		}

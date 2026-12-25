@@ -7,7 +7,7 @@ export const load: PageLoad = async ({ url, fetch, parent }) => {
   const deckId = url.searchParams.get('deck');
 
   const requested = url.searchParams.get('session');
-  const session = !deckId && (requested === 'quick' || requested === 'all' || requested === 'custom') ? requested : null;
+  const session = (requested === 'custom' || !deckId && (requested === 'quick' || requested === 'all')) ? requested : null;
   const focus = url.searchParams.get('focus');
   const bound = (key:string) => Math.min(100,Math.max(1,Math.floor(Number(url.searchParams.get(key))) || 1));
   const custom = session === 'custom' ? {

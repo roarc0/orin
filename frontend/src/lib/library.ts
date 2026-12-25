@@ -49,12 +49,13 @@ export function resumeURL(b:Bookmark) {
   if (b.deck) {
     params.set('deck',b.deck);
     if (b.practice) params.set('practice','1');
-  } else if (b.custom) {
+  }
+  if (b.custom) {
     const {focus,topic,minutes,count}=b.custom;
     params.set('session','custom');
     params.set(minutes?'minutes':'cards',String(minutes||count));
     if (focus) params.set('focus',focus);
     if (topic) params.set('topic',topic);
-  } else params.set('session',b.quick?'quick':'all');
+  } else if (!b.deck) params.set('session',b.quick?'quick':'all');
   return '/review?'+params;
 }
