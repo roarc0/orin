@@ -35,7 +35,7 @@ func TestClozeStudy(t *testing.T) {
 		t.Fatal(err)
 	}
 	library := decks.NewService(q)
-	deck, err := library.CreateDeck(ctx, u.ID, "Geography", "")
+	deck, err := library.CreateDeck(ctx, u.ID, "Geography", "", "", "")
 	if err != nil {
 		t.Fatal(err)
 	}

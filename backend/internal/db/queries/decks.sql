@@ -10,8 +10,8 @@ GROUP BY d.id
 ORDER BY d.created_at DESC;
 
 -- name: CreateDeck :one
-INSERT INTO decks (public_id, user_id, name, description)
-VALUES ($1, $2, $3, $4)
+INSERT INTO decks (public_id, user_id, name, description, color, icon)
+VALUES ($1, $2, $3, $4, $5, $6)
 RETURNING *;
 
 -- name: GetDeckByPublicID :one
@@ -25,7 +25,10 @@ WHERE d.public_id = $1 AND d.user_id = $2
 GROUP BY d.id;
 
 -- name: UpdateDeck :one
-UPDATE decks SET name = $3, description = $4, updated_at = NOW()
+UPDATE decks SET name = $3, description = $4,
+    color = COALESCE(sqlc.narg(color), color),
+    icon = COALESCE(sqlc.narg(icon), icon),
+    updated_at = NOW()
 WHERE public_id = $1 AND user_id = $2 RETURNING *;
 
 -- name: DeleteDeck :exec

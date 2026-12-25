@@ -7,6 +7,7 @@
     TransferScope,
   } from '$api/transfer/v1/transfer_pb.js';
   import { transferClient } from '#lib/api/client.ts';
+  import { saveFile } from '#lib/download.ts';
 
   let {
     deckId = '',
@@ -21,18 +22,6 @@
   let message = $state('');
 
   const scope = $derived(deckId ? TransferScope.DECK : TransferScope.USER);
-
-  function saveFile(data: Uint8Array, fileName: string, contentType: string) {
-    const blob = new Blob([data.slice()], { type: contentType });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = fileName;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    URL.revokeObjectURL(url);
-  }
 
   async function exportFile(format: TransferFormat) {
     busy = true;

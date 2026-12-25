@@ -221,7 +221,7 @@ func (s *Service) Publish(ctx context.Context, uid int64, req *pb.PublishJobRequ
 	}
 	deckID := w.Destination
 	if deckID == "" {
-		deck, err := decks.NewService(q).CreateDeck(ctx, uid, title, "")
+		deck, err := decks.NewService(q).CreateDeck(ctx, uid, title, "", "", "")
 		if err != nil {
 			return nil, err
 		}

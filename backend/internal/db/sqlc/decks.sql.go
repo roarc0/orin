@@ -7,13 +7,14 @@ package dbsqlc
 
 import (
 	"context"
+	"database/sql"
 	"time"
 )
 
 const createDeck = `-- name: CreateDeck :one
-INSERT INTO decks (public_id, user_id, name, description)
-VALUES ($1, $2, $3, $4)
-RETURNING id, public_id, user_id, name, description, created_at, updated_at
+INSERT INTO decks (public_id, user_id, name, description, color, icon)
+VALUES ($1, $2, $3, $4, $5, $6)
+RETURNING id, public_id, user_id, name, description, created_at, updated_at, color, icon
 `
 
 type CreateDeckParams struct {
@@ -21,6 +22,8 @@ type CreateDeckParams struct {
 	UserID      int64  `json:"user_id"`
 	Name        string `json:"name"`
 	Description string `json:"description"`
+	Color       string `json:"color"`
+	Icon        string `json:"icon"`
 }
 
 func (q *Queries) CreateDeck(ctx context.Context, arg CreateDeckParams) (Deck, error) {
@@ -29,6 +32,8 @@ func (q *Queries) CreateDeck(ctx context.Context, arg CreateDeckParams) (Deck, e
 		arg.UserID,
 		arg.Name,
 		arg.Description,
+		arg.Color,
+		arg.Icon,
 	)
 	var i Deck
 	err := row.Scan(
@@ -39,6 +44,8 @@ func (q *Queries) CreateDeck(ctx context.Context, arg CreateDeckParams) (Deck, e
 		&i.Description,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Color,
+		&i.Icon,
 	)
 	return i, err
 }
@@ -58,7 +65,7 @@ func (q *Queries) DeleteDeck(ctx context.Context, arg DeleteDeckParams) error {
 }
 
 const getDeckByPublicID = `-- name: GetDeckByPublicID :one
-SELECT d.id, d.public_id, d.user_id, d.name, d.description, d.created_at, d.updated_at,
+SELECT d.id, d.public_id, d.user_id, d.name, d.description, d.created_at, d.updated_at, d.color, d.icon,
     COUNT(c.id)::INT AS card_count,
     COUNT(c.id) FILTER (WHERE c.due_at <= NOW())::INT AS due_count
 FROM decks d
@@ -81,6 +88,8 @@ type GetDeckByPublicIDRow struct {
 	Description string    `json:"description"`
 	CreatedAt   time.Time `json:"created_at"`
 	UpdatedAt   time.Time `json:"updated_at"`
+	Color       string    `json:"color"`
+	Icon        string    `json:"icon"`
 	CardCount   int32     `json:"card_count"`
 	DueCount    int32     `json:"due_count"`
 }
@@ -96,6 +105,8 @@ func (q *Queries) GetDeckByPublicID(ctx context.Context, arg GetDeckByPublicIDPa
 		&i.Description,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Color,
+		&i.Icon,
 		&i.CardCount,
 		&i.DueCount,
 	)
@@ -103,7 +114,7 @@ func (q *Queries) GetDeckByPublicID(ctx context.Context, arg GetDeckByPublicIDPa
 }
 
 const listDecks = `-- name: ListDecks :many
-SELECT d.id, d.public_id, d.user_id, d.name, d.description, d.created_at, d.updated_at,
+SELECT d.id, d.public_id, d.user_id, d.name, d.description, d.created_at, d.updated_at, d.color, d.icon,
     COUNT(c.id)::INT AS card_count,
     COUNT(c.id) FILTER (WHERE c.due_at <= NOW())::INT AS due_count
 FROM decks d
@@ -122,6 +133,8 @@ type ListDecksRow struct {
 	Description string    `json:"description"`
 	CreatedAt   time.Time `json:"created_at"`
 	UpdatedAt   time.Time `json:"updated_at"`
+	Color       string    `json:"color"`
+	Icon        string    `json:"icon"`
 	CardCount   int32     `json:"card_count"`
 	DueCount    int32     `json:"due_count"`
 }
@@ -143,6 +156,8 @@ func (q *Queries) ListDecks(ctx context.Context, userID int64) ([]ListDecksRow, 
 			&i.Description,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.Color,
+			&i.Icon,
 			&i.CardCount,
 			&i.DueCount,
 		); err != nil {
@@ -160,15 +175,20 @@ func (q *Queries) ListDecks(ctx context.Context, userID int64) ([]ListDecksRow, 
 }
 
 const updateDeck = `-- name: UpdateDeck :one
-UPDATE decks SET name = $3, description = $4, updated_at = NOW()
-WHERE public_id = $1 AND user_id = $2 RETURNING id, public_id, user_id, name, description, created_at, updated_at
+UPDATE decks SET name = $3, description = $4,
+    color = COALESCE($5, color),
+    icon = COALESCE($6, icon),
+    updated_at = NOW()
+WHERE public_id = $1 AND user_id = $2 RETURNING id, public_id, user_id, name, description, created_at, updated_at, color, icon
 `
 
 type UpdateDeckParams struct {
-	PublicID    string `json:"public_id"`
-	UserID      int64  `json:"user_id"`
-	Name        string `json:"name"`
-	Description string `json:"description"`
+	PublicID    string         `json:"public_id"`
+	UserID      int64          `json:"user_id"`
+	Name        string         `json:"name"`
+	Description string         `json:"description"`
+	Color       sql.NullString `json:"color"`
+	Icon        sql.NullString `json:"icon"`
 }
 
 func (q *Queries) UpdateDeck(ctx context.Context, arg UpdateDeckParams) (Deck, error) {
@@ -177,6 +197,8 @@ func (q *Queries) UpdateDeck(ctx context.Context, arg UpdateDeckParams) (Deck, e
 		arg.UserID,
 		arg.Name,
 		arg.Description,
+		arg.Color,
+		arg.Icon,
 	)
 	var i Deck
 	err := row.Scan(
@@ -187,6 +209,8 @@ func (q *Queries) UpdateDeck(ctx context.Context, arg UpdateDeckParams) (Deck, e
 		&i.Description,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Color,
+		&i.Icon,
 	)
 	return i, err
 }

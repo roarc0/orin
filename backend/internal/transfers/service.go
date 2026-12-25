@@ -9,6 +9,7 @@ import (
 	"time"
 
 	dbsqlc "github.com/roarc/orin/backend/internal/db/sqlc"
+	"github.com/roarc/orin/backend/internal/decks"
 	"github.com/roarc/orin/backend/internal/notes"
 	"github.com/roarc/orin/backend/internal/transfers/exporters"
 	"github.com/rs/xid"
@@ -180,15 +181,7 @@ func (s *Service) exportInput(ctx context.Context, userID int64, scope, scopeID 
 		if err != nil {
 			return exporters.ExportInput{}, fmt.Errorf("get export deck: %w", err)
 		}
-		decks = []dbsqlc.ListDecksRow{{
-			ID:          deck.ID,
-			PublicID:    deck.PublicID,
-			UserID:      deck.UserID,
-			Name:        deck.Name,
-			Description: deck.Description,
-			CreatedAt:   deck.CreatedAt,
-			UpdatedAt:   deck.UpdatedAt,
-		}}
+		decks = []dbsqlc.ListDecksRow{dbsqlc.ListDecksRow(deck)}
 	} else {
 		rows, err := s.q.ListDecks(ctx, userID)
 		if err != nil {
@@ -199,7 +192,7 @@ func (s *Service) exportInput(ctx context.Context, userID int64, scope, scopeID 
 
 	input := exporters.ExportInput{Decks: make([]exporters.DeckExport, 0, len(decks))}
 	for _, deck := range decks {
-		deckOut := exporters.DeckExport{ID: deck.PublicID, Name: deck.Name, Description: deck.Description}
+		deckOut := exporters.DeckExport{ID: deck.PublicID, Name: deck.Name, Description: deck.Description, Color: deck.Color, Icon: deck.Icon}
 		noteRows, err := s.q.ListNotesByDeck(ctx, dbsqlc.ListNotesByDeckParams{PublicID: deck.PublicID, UserID: userID})
 		if err != nil {
 			return exporters.ExportInput{}, fmt.Errorf("list export notes: %w", err)
@@ -271,11 +264,17 @@ func (s *Service) persistExternalImport(ctx context.Context, userID int64, impor
 		}
 		deckName = uniqueDeckName(deckName, existingNames)
 		existingNames[strings.ToLower(deckName)] = struct{}{}
+		color, icon := deck.Color, deck.Icon
+		if !decks.ValidAppearance(color, icon) {
+			color, icon = "", ""
+		}
 		createdDeck, err := s.q.CreateDeck(ctx, dbsqlc.CreateDeckParams{
 			PublicID:    xid.New().String(),
 			UserID:      userID,
 			Name:        deckName,
 			Description: importedDescription(deck.Description),
+			Color:       color,
+			Icon:        icon,
 		})
 		if err != nil {
 			return nil, fmt.Errorf("create imported deck: %w", err)

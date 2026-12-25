@@ -13,18 +13,23 @@ message Deck {
   int32  due_count   = 5;
   google.protobuf.Timestamp created_at = 6;
   google.protobuf.Timestamp updated_at = 7;
+  // Theme color token (primary, secondary, accent, info, success, warning, error); empty for the default.
+  string color       = 8;
+  // Lucide icon name from the allowlist; empty for the default.
+  string icon        = 9;
 }
 
 message ListDecksRequest  {}
 message ListDecksResponse { repeated Deck decks = 1; }
 
-message CreateDeckRequest  { string name = 1; string description = 2; }
+message CreateDeckRequest  { string name = 1; string description = 2; string color = 3; string icon = 4; }
 message CreateDeckResponse { Deck deck = 1; }
 
 message GetDeckRequest  { string id = 1; }
 message GetDeckResponse { Deck deck = 1; }
 
-message UpdateDeckRequest  { string id = 1; string name = 2; string description = 3; }
+// Unset color or icon keeps the current value; an empty string resets it to the default.
+message UpdateDeckRequest  { string id = 1; string name = 2; string description = 3; optional string color = 4; optional string icon = 5; }
 message UpdateDeckResponse { Deck deck = 1; }
 
 message DeleteDeckRequest  { string id = 1; }

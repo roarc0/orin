@@ -2,6 +2,8 @@ package decks
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 	"fmt"
 
 	dbsqlc "github.com/roarc/orin/backend/internal/db/sqlc"
@@ -9,6 +11,34 @@ import (
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/codes"
 )
+
+// ErrInvalidAppearance reports a color or icon outside the allowlists.
+var ErrInvalidAppearance = errors.New("invalid deck color or icon")
+
+// Colors are daisyUI theme tokens so a deck follows the active theme.
+var colors = map[string]bool{
+	"": true, "primary": true, "secondary": true, "accent": true,
+	"info": true, "success": true, "warning": true, "error": true,
+}
+
+// Icons are Lucide names the frontend bundles.
+var icons = map[string]bool{
+	"": true, "layers": true, "book-open": true, "brain": true, "languages": true,
+	"globe": true, "flask-conical": true, "calculator": true, "code": true,
+	"palette": true, "landmark": true, "heart-pulse": true, "scale": true,
+	"briefcase": true, "graduation-cap": true, "lightbulb": true, "sprout": true, "plane": true,
+}
+
+// ValidAppearance reports whether color and icon are allowed. Empty means the default.
+func ValidAppearance(color, icon string) bool {
+	return colors[color] && icons[icon]
+}
+
+// Appearance holds optional deck color and icon changes; nil keeps the current value.
+type Appearance struct {
+	Color *string
+	Icon  *string
+}
 
 type Service struct {
 	q *dbsqlc.Queries
@@ -31,15 +61,20 @@ func (s *Service) ListDecks(ctx context.Context, userID int64) ([]dbsqlc.ListDec
 	return rows, nil
 }
 
-func (s *Service) CreateDeck(ctx context.Context, userID int64, name, description string) (*dbsqlc.Deck, error) {
+func (s *Service) CreateDeck(ctx context.Context, userID int64, name, description, color, icon string) (*dbsqlc.Deck, error) {
 	ctx, span := otel.Tracer("orin.decks").Start(ctx, "CreateDeck")
 	defer span.End()
 
+	if !ValidAppearance(color, icon) {
+		return nil, ErrInvalidAppearance
+	}
 	d, err := s.q.CreateDeck(ctx, dbsqlc.CreateDeckParams{
 		PublicID:    xid.New().String(),
 		UserID:      userID,
 		Name:        name,
 		Description: description,
+		Color:       color,
+		Icon:        icon,
 	})
 	if err != nil {
 		span.RecordError(err)
@@ -62,12 +97,16 @@ func (s *Service) GetDeck(ctx context.Context, userID int64, publicID string) (*
 	return &d, nil
 }
 
-func (s *Service) UpdateDeck(ctx context.Context, userID int64, publicID, name, description string) (*dbsqlc.Deck, error) {
+func (s *Service) UpdateDeck(ctx context.Context, userID int64, publicID, name, description string, look Appearance) (*dbsqlc.Deck, error) {
 	ctx, span := otel.Tracer("orin.decks").Start(ctx, "UpdateDeck")
 	defer span.End()
 
+	if (look.Color != nil && !colors[*look.Color]) || (look.Icon != nil && !icons[*look.Icon]) {
+		return nil, ErrInvalidAppearance
+	}
 	d, err := s.q.UpdateDeck(ctx, dbsqlc.UpdateDeckParams{
 		PublicID: publicID, UserID: userID, Name: name, Description: description,
+		Color: nullString(look.Color), Icon: nullString(look.Icon),
 	})
 	if err != nil {
 		span.RecordError(err)
@@ -87,4 +126,11 @@ func (s *Service) DeleteDeck(ctx context.Context, userID int64, publicID string)
 		span.SetStatus(codes.Error, err.Error())
 	}
 	return err
+}
+
+func nullString(v *string) sql.NullString {
+	if v == nil {
+		return sql.NullString{}
+	}
+	return sql.NullString{String: *v, Valid: true}
 }

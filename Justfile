@@ -69,8 +69,9 @@ frontend:
     cd frontend && npm run dev
 
 # Regenerate proto → Go + TS
+# Output paths in buf.gen.yaml are relative to api/proto
 proto:
-    buf generate --config api/proto/buf.yaml --template api/proto/buf.gen.yaml
+    cd api/proto && buf generate --template buf.gen.yaml
 
 # Run database migrations up
 migrate-up:

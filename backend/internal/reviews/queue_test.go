@@ -47,7 +47,7 @@ func TestMixedDueQueue(t *testing.T) {
 	defer conn.ExecContext(ctx, "DELETE FROM users WHERE id IN ($1, $2)", owner, other)
 	addDeck := func(user int64, name string) string {
 		t.Helper()
-		d, err := library.CreateDeck(ctx, user, name, "")
+		d, err := library.CreateDeck(ctx, user, name, "", "", "")
 		if err != nil {
 			t.Fatal(err)
 		}

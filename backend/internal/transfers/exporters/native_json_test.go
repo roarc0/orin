@@ -85,3 +85,20 @@ func TestNativeJSONExportImport_RoundTripBasicCards(t *testing.T) {
 		t.Fatalf("unexpected fields: %#v", fields)
 	}
 }
+
+func TestNativeJSONExportImport_KeepsDeckAppearance(t *testing.T) {
+	input := exporters.ExportInput{
+		Decks: []exporters.DeckExport{{ID: "deck1", Name: "Italian", Color: "accent", Icon: "languages"}},
+	}
+	data, err := exporters.ExportNativeJSON(input)
+	if err != nil {
+		t.Fatal(err)
+	}
+	result, err := exporters.ImportNativeJSON(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := result.Decks[0]; got.Color != "accent" || got.Icon != "languages" {
+		t.Errorf("want accent/languages, got %q/%q", got.Color, got.Icon)
+	}
+}

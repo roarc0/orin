@@ -39,6 +39,8 @@ type ImportResult struct {
 type ImportedDeck struct {
 	Name        string
 	Description string
+	Color       string
+	Icon        string
 	Notes       []ImportedNote
 }
 

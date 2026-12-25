@@ -2,11 +2,13 @@ package api
 
 import (
 	"context"
+	"errors"
+	"strings"
 
 	"connectrpc.com/connect"
 	deckv1 "github.com/roarc/orin/api/go/deck/v1"
-	"github.com/roarc/orin/backend/internal/decks"
 	dbsqlc "github.com/roarc/orin/backend/internal/db/sqlc"
+	"github.com/roarc/orin/backend/internal/decks"
 	"github.com/roarc/orin/backend/internal/users"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
@@ -51,9 +53,13 @@ func (h *DeckHandler) CreateDeck(
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInternal, err)
 	}
-	d, err := h.decks.CreateDeck(ctx, u.ID, req.Msg.Name, req.Msg.Description)
+	name := strings.TrimSpace(req.Msg.Name)
+	if name == "" {
+		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("deck name is required"))
+	}
+	d, err := h.decks.CreateDeck(ctx, u.ID, name, req.Msg.Description, req.Msg.Color, req.Msg.Icon)
 	if err != nil {
-		return nil, connect.NewError(connect.CodeInternal, err)
+		return nil, deckError(err)
 	}
 	return connect.NewResponse(&deckv1.CreateDeckResponse{Deck: deckToPb(d)}), nil
 }
@@ -89,9 +95,14 @@ func (h *DeckHandler) UpdateDeck(
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInternal, err)
 	}
-	d, err := h.decks.UpdateDeck(ctx, u.ID, req.Msg.Id, req.Msg.Name, req.Msg.Description)
+	name := strings.TrimSpace(req.Msg.Name)
+	if name == "" {
+		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("deck name is required"))
+	}
+	look := decks.Appearance{Color: req.Msg.Color, Icon: req.Msg.Icon}
+	d, err := h.decks.UpdateDeck(ctx, u.ID, req.Msg.Id, name, req.Msg.Description, look)
 	if err != nil {
-		return nil, connect.NewError(connect.CodeInternal, err)
+		return nil, deckError(err)
 	}
 	return connect.NewResponse(&deckv1.UpdateDeckResponse{Deck: deckToPb(d)}), nil
 }
@@ -114,6 +125,13 @@ func (h *DeckHandler) DeleteDeck(
 	return connect.NewResponse(&deckv1.DeleteDeckResponse{}), nil
 }
 
+func deckError(err error) error {
+	if errors.Is(err, decks.ErrInvalidAppearance) {
+		return connect.NewError(connect.CodeInvalidArgument, err)
+	}
+	return connect.NewError(connect.CodeInternal, err)
+}
+
 func rowToDeck(r dbsqlc.ListDecksRow) *deckv1.Deck {
 	return &deckv1.Deck{
 		Id:          r.PublicID,
@@ -121,6 +139,8 @@ func rowToDeck(r dbsqlc.ListDecksRow) *deckv1.Deck {
 		Description: r.Description,
 		CardCount:   r.CardCount,
 		DueCount:    r.DueCount,
+		Color:       r.Color,
+		Icon:        r.Icon,
 		CreatedAt:   timestamppb.New(r.CreatedAt),
 		UpdatedAt:   timestamppb.New(r.UpdatedAt),
 	}
@@ -131,6 +151,8 @@ func deckToPb(d *dbsqlc.Deck) *deckv1.Deck {
 		Id:          d.PublicID,
 		Name:        d.Name,
 		Description: d.Description,
+		Color:       d.Color,
+		Icon:        d.Icon,
 		CreatedAt:   timestamppb.New(d.CreatedAt),
 		UpdatedAt:   timestamppb.New(d.UpdatedAt),
 	}

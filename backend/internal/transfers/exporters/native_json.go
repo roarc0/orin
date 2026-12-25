@@ -16,6 +16,8 @@ type DeckExport struct {
 	ID          string
 	Name        string
 	Description string
+	Color       string
+	Icon        string
 	Notes       []NoteExport
 }
 
@@ -53,6 +55,8 @@ type nativeDeck struct {
 	ID          string       `json:"id"`
 	Name        string       `json:"name"`
 	Description string       `json:"description"`
+	Color       string       `json:"color,omitempty"`
+	Icon        string       `json:"icon,omitempty"`
 	Notes       []nativeNote `json:"notes"`
 }
 
@@ -81,7 +85,7 @@ func ExportNativeJSON(input ExportInput) ([]byte, error) {
 		User:       nativeUser{Email: input.UserEmail, DisplayName: input.DisplayName},
 	}
 	for _, d := range input.Decks {
-		nd := nativeDeck{ID: d.ID, Name: d.Name, Description: d.Description}
+		nd := nativeDeck{ID: d.ID, Name: d.Name, Description: d.Description, Color: d.Color, Icon: d.Icon}
 		for _, n := range d.Notes {
 			nn := nativeNote{ID: n.ID, CardType: n.CardType, Fields: n.Fields}
 			for _, c := range n.Cards {
@@ -113,7 +117,7 @@ func ImportNativeJSON(data []byte) (*ImportResult, error) {
 
 	out := &ImportResult{Decks: make([]ImportedDeck, 0, len(input.Decks))}
 	for _, deck := range input.Decks {
-		importedDeck := ImportedDeck{Name: deck.Name, Description: deck.Description}
+		importedDeck := ImportedDeck{Name: deck.Name, Description: deck.Description, Color: deck.Color, Icon: deck.Icon}
 		for _, note := range deck.Notes {
 			fields := note.Fields
 			if fields == nil {

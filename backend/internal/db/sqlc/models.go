@@ -71,6 +71,8 @@ type Deck struct {
 	Description string    `json:"description"`
 	CreatedAt   time.Time `json:"created_at"`
 	UpdatedAt   time.Time `json:"updated_at"`
+	Color       string    `json:"color"`
+	Icon        string    `json:"icon"`
 }
 
 type LoginSession struct {

@@ -1,17 +1,57 @@
 <script lang="ts">
-  import Layers3 from '@lucide/svelte/icons/layers';
   import MoreVertical from '@lucide/svelte/icons/ellipsis-vertical';
+  import Pencil from '@lucide/svelte/icons/pencil';
+  import Download from '@lucide/svelte/icons/download';
   import Trash2 from '@lucide/svelte/icons/trash';
   import ArrowRight from '@lucide/svelte/icons/arrow-right';
   import type { Deck } from '$api/deck/v1/deck_pb.js';
+  import { TransferFormat, TransferScope } from '$api/transfer/v1/transfer_pb.js';
+  import { transferClient } from '#lib/api/client.ts';
+  import { deckIcon, deckTint } from '#lib/deckAppearance.ts';
+  import { saveFile } from '#lib/download.ts';
 
-  let { deck, ondelete }: { deck: Deck; ondelete: (deck: Deck) => void } = $props();
+  let { deck, onedit, ondelete }: {
+    deck: Deck;
+    onedit: (deck: Deck) => void;
+    ondelete: (deck: Deck) => void;
+  } = $props();
+
+  let exporting = $state(false);
+  let exportError = $state('');
+  const Icon = $derived(deckIcon(deck.icon));
+
+  function closeMenu() {
+    (document.activeElement as HTMLElement | null)?.blur();
+  }
+
+  async function exportDeck(format: TransferFormat) {
+    closeMenu();
+    if (exporting) return;
+    exporting = true;
+    exportError = '';
+    try {
+      const res = await transferClient.createExport({ format, scope: TransferScope.DECK, scopeId: deck.id });
+      const isPackage = format === TransferFormat.ANKI_APKG;
+      const fallback = deck.name + (isPackage ? '.apkg' : '.json');
+      saveFile(res.data, res.fileName || fallback, isPackage ? 'application/zip' : 'application/json');
+    } catch {
+      exportError = 'Export failed. Try again.';
+    } finally {
+      exporting = false;
+    }
+  }
 </script>
 
 <article class="surface flex min-w-0 flex-col gap-3 rounded-2xl p-4 sm:gap-4 sm:p-5 shadow-none transition-colors hover:border-primary/40">
   <div class="flex items-center justify-between gap-2">
-    <span class="text-base-content/55"><Layers3 size={20} /></span>
-    {#if deck.cardCount}
+    <span class="grid size-9 place-items-center rounded-xl {deck.color ? '' : 'text-base-content/55'}" style={deckTint(deck.color)}>
+      <Icon size={20} />
+    </span>
+    {#if exporting}
+      <span class="ml-auto flex items-center gap-1.5 text-xs text-base-content/65" role="status">
+        <span class="loading loading-spinner loading-xs"></span> Exporting
+      </span>
+    {:else if deck.cardCount}
       <span class="ml-auto rounded-full px-3 py-1 text-xs font-semibold {deck.dueCount ? 'bg-primary/10 text-base-content' : 'bg-success/15'}">
         {deck.dueCount ? deck.dueCount + ' due' : 'Caught up'}
       </span>
@@ -20,8 +60,17 @@
       <button class="btn btn-ghost btn-sm btn-square" type="button" aria-label="Deck actions for {deck.name}">
         <MoreVertical size={18} />
       </button>
-      <div class="dropdown-content z-10 mt-2 w-44 rounded-box border border-base-300 bg-base-100 p-1 shadow-lg">
-        <button class="btn btn-ghost btn-sm w-full justify-start text-error" type="button" onclick={() => ondelete(deck)}>
+      <div class="dropdown-content z-10 mt-2 w-52 rounded-box border border-base-300 bg-base-100 p-1 shadow-lg">
+        <button class="btn btn-ghost btn-sm w-full justify-start" type="button" onclick={() => { closeMenu(); onedit(deck); }}>
+          <Pencil size={16} /> Rename and style
+        </button>
+        <button class="btn btn-ghost btn-sm w-full justify-start" type="button" disabled={exporting} onclick={() => exportDeck(TransferFormat.ANKI_APKG)}>
+          <Download size={16} /> Export for Anki
+        </button>
+        <button class="btn btn-ghost btn-sm w-full justify-start" type="button" disabled={exporting} onclick={() => exportDeck(TransferFormat.NATIVE_JSON)}>
+          <Download size={16} /> Export Orin backup
+        </button>
+        <button class="btn btn-ghost btn-sm w-full justify-start text-error" type="button" onclick={() => { closeMenu(); ondelete(deck); }}>
           <Trash2 size={16} /> Delete
         </button>
       </div>
@@ -32,6 +81,7 @@
     <p class="mt-1 line-clamp-2 text-sm text-base-content/65">
       {deck.cardCount} {deck.cardCount === 1 ? 'card' : 'cards'}{deck.description && deck.description !== 'Imported from external source' ? ' · ' + deck.description : ''}
     </p>
+    {#if exportError}<p role="alert" class="mt-1 text-sm text-error">{exportError}</p>{/if}
   </div>
   <div class="flex items-center gap-2">
     {#if deck.cardCount}
