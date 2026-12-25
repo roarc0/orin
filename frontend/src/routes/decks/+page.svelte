@@ -79,6 +79,14 @@
   const pending = $derived(pendingCount(inbox()));
   const title = $derived({ create: 'Add deck', edit: 'Rename and style', delete: 'Delete deck?' }[mode]);
 
+  $effect(()=>{
+    if (page.url.searchParams.get('create')!=='1') return;
+    const url=new URL(page.url.href);
+    url.searchParams.delete('create');
+    replaceState(url,page.state);
+    void open('create');
+  });
+
   async function open(next: typeof mode, deck: Deck | null = null) {
     mode = next;
     target = deck;

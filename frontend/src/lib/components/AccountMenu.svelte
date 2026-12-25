@@ -52,6 +52,8 @@
     } catch { /* The menu still works with only the current account. */ }
   }
 
+  export function show() { if (!open) toggle(); trigger.focus(); }
+
   function toggle() {
     open = !open;
     if (open && mode === 'google') loadAccounts();
@@ -122,6 +124,8 @@
         <p class="truncate text-xs text-base-content/65">{local ? 'Development account' : user.email}</p>
       </div>
     </div>
+    <a href="/transfer" class="btn btn-ghost w-full justify-start text-sm">Import, export & backup</a>
+    <a href="/review" class="btn btn-ghost w-full justify-start text-sm">Study settings & offline review</a>
     <ThemeToggle {user} {mode} />
     {#if mode === 'google'}
       <button onclick={() => copy(user.id)} class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs text-base-content/70 hover:bg-base-200" aria-label="Copy account ID">

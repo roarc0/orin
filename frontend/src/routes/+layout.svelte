@@ -1,16 +1,16 @@
 <script lang="ts">
   import '../app.css';
-  import Search from '@lucide/svelte/icons/search';
-  import { goto } from '$app/navigation';
+  import NavigationTools from '#lib/components/NavigationTools.svelte';
+
   import { page } from '$app/state';
   import { onMount } from 'svelte';
-  import { activity, watchJobs, isActive } from '#lib/agent.svelte.ts';
+  import { watchJobs } from '#lib/agent.svelte.ts';
   import Sparkles from '@lucide/svelte/icons/sparkles';
   import Lightbulb from '@lucide/svelte/icons/lightbulb';
   import BookOpen from '@lucide/svelte/icons/book-open';
   import Layers3 from '@lucide/svelte/icons/layers';
   import Chart from '@lucide/svelte/icons/chart-column';
-  import Repeat2 from '@lucide/svelte/icons/repeat-2';
+
   import AccountMenu from '#lib/components/AccountMenu.svelte';
   import { userClient } from '#lib/api/client.ts';
   import type { LayoutProps } from './$types';
@@ -47,24 +47,16 @@
       window.removeEventListener('pageshow', restore);
     };
   });
-  const running = $derived(activity.jobs.filter(isActive).length);
-  function quickSearch(e:KeyboardEvent) {
-    if (!data.user || studying || !(e.metaKey||e.ctrlKey) || e.key.toLowerCase()!=='k' || document.querySelector('dialog[open]')) return;
-    e.preventDefault();
-    const input=document.getElementById('library-search') as HTMLInputElement|null;
-    if (input) {input.focus();input.select();}
-    else void goto('/browse?focus=1');
-  }
+  let menu = $state<AccountMenu>();
   const links = [
     { href: '/decks', title: 'Decks', icon: Layers3 },
     { href: '/review', title: 'Review', icon: BookOpen },
     { href: '/agent', title: 'Agent', icon: Sparkles },
     { href: '/stats', title: 'Stats', icon: Chart },
-    { href: '/transfer', title: 'Transfer', icon: Repeat2 },
   ];
 </script>
 
-<svelte:window onkeydown={quickSearch}/>
+
 
 {#snippet navigation()}
   {#each links as link}
@@ -72,9 +64,6 @@
       href={link.href} aria-current={page.url.pathname.startsWith(link.href) ? 'page' : undefined}>
       <link.icon size={17} />
       {link.title}
-      {#if link.href === '/agent' && running}
-        <span class="size-2 rounded-full bg-primary motion-safe:animate-pulse" aria-label="{running} active jobs"></span>
-      {/if}
     </a>
   {/each}
 {/snippet}
@@ -91,8 +80,8 @@
       </a>
       <nav class="hidden items-center gap-1 md:flex" aria-label="Primary">{@render navigation()}</nav>
       <div class="flex items-center gap-1">
-        <a class="btn btn-ghost btn-circle btn-sm aria-[current=page]:bg-primary/10 aria-[current=page]:text-primary" aria-label="Search cards" title="Card browser (⌘K)" aria-keyshortcuts="Meta+k Control+k" href="/browse?focus=1" aria-current={page.url.pathname==='/browse'?'page':undefined}><Search size={18}/></a>
-        <AccountMenu user={data.user} mode={data.mode} />
+        {#if !studying}<NavigationTools account={()=>menu?.show()}/>{/if}
+        <AccountMenu bind:this={menu} user={data.user} mode={data.mode} />
       </div>
     </div>
   </header>
@@ -102,8 +91,13 @@
   </main>
 
   {#if !studying}
-    <nav class="fixed inset-x-0 bottom-0 z-30 flex justify-evenly border-t border-base-300 bg-base-100 pt-2 pb-[max(.5rem,env(safe-area-inset-bottom))] max-[470px]:[&_svg]:hidden max-[390px]:[&_a]:px-1 max-[350px]:[&_a]:text-xs md:hidden" aria-label="Mobile primary">
-      {@render navigation()}
+    <nav class="fixed inset-x-0 bottom-0 z-30 flex justify-evenly border-t border-base-300 bg-base-100 pt-2 pb-[max(.5rem,env(safe-area-inset-bottom))]  md:hidden" aria-label="Mobile primary">
+      {#each links as link}
+        <a href={link.href==='/review'?'/review?session=quick':link.href} aria-current={page.url.pathname.startsWith(link.href)?'page':undefined}
+          class={['flex min-h-12 min-w-16 flex-col items-center justify-center gap-1 rounded-2xl text-xs font-medium aria-[current=page]:text-primary',link.href==='/review'?'bg-primary px-4 text-primary-content aria-[current=page]:text-primary-content':'']}>
+          <link.icon size={18}/>{link.href==='/review'?'Study 10':link.title}
+        </a>
+      {/each}
     </nav>
   {/if}
 </div>

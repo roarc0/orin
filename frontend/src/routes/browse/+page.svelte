@@ -22,6 +22,7 @@
   const filters = [['','All'],['due','Due'],['new','New'],['difficult','Difficult'],['flagged','Flagged'],['duplicates','Duplicates'],['suspended','Suspended'],['trash','Trash']];
   const names = $derived(new Map(data.decks.map(d=>[d.id,d.name])));
   let query = $state('');
+  $effect(()=>{query=page.url.searchParams.get('q') ?? '';});
   let deck = $state(untrack(()=>page.url.searchParams.get('deck') ?? ''));
   let filter = $state(untrack(()=>page.url.searchParams.get('filter') ?? ''));
   let advanced = $state(false);
