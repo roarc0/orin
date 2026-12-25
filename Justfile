@@ -27,6 +27,13 @@ dev api_port=env("PORT", "8080") ui_port="5173":
     API_PORT=$(free_port {{api_port}})
     UI_PORT=$(free_port {{ui_port}})
     export PORT=$API_PORT VITE_API_URL=http://localhost:$API_PORT
+    if [[ "${AUTH_MODE:-}" == google ]]; then
+        export ORIN_PUBLIC_URL="${ORIN_PUBLIC_URL:-http://localhost:$UI_PORT}"
+        export ORIN_API_TARGET="$VITE_API_URL" VITE_API_URL=""
+        if [[ "$ORIN_PUBLIC_URL" != "http://localhost:$UI_PORT" ]]; then
+            echo "Google sign-in uses $ORIN_PUBLIC_URL. Check the UI port and registered callback."
+        fi
+    fi
     docker compose up -d --wait db
     cleanup() {
         trap '' INT TERM EXIT
@@ -108,3 +115,7 @@ update-backend:
 # Update frontend npm dependencies to latest
 update-frontend:
     cd frontend && npm update && npm install
+
+# Transfer the development library to an empty Google account after a backup
+claim-google account_id:
+    cd backend && go run ./cmd/claim-google {{quote(account_id)}}

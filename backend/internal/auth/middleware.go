@@ -43,6 +43,7 @@ func Middleware(cfg Config) func(http.Handler) http.Handler {
 					DisplayName: r.Header.Get("X-Auth-Display-Name"),
 				}
 			}
+			p.Mode = cfg.Mode
 			next.ServeHTTP(w, r.WithContext(WithPrincipal(r.Context(), p)))
 		})
 	}

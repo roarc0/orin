@@ -58,7 +58,7 @@ func NewMux(
 	if staticFiles != nil {
 		mux.Handle("/", http.FileServerFS(staticFiles))
 		// Serve the SPA shell on direct visits and reloads without masking missing assets.
-		for _, route := range []string{"GET /decks", "GET /decks/{id}", "GET /review", "GET /transfer", "GET /agent"} {
+		for _, route := range []string{"GET /decks", "GET /decks/{id}", "GET /review", "GET /transfer", "GET /agent", "GET /login"} {
 			mux.HandleFunc(route, func(w http.ResponseWriter, r *http.Request) {
 				http.ServeFileFS(w, r, staticFiles, "index.html")
 			})

@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"errors"
 
 	"connectrpc.com/connect"
 	userv1 "github.com/roarc/orin/api/go/user/v1"
@@ -26,11 +27,27 @@ func (h *UserHandler) GetCurrentUser(
 		return nil, connect.NewError(connect.CodeInternal, err)
 	}
 	return connect.NewResponse(&userv1.GetCurrentUserResponse{
+		Mode: p.Mode,
 		User: &userv1.User{
+			Theme:       u.Theme,
 			Id:          u.PublicID,
 			Email:       u.Email,
 			DisplayName: u.DisplayName,
 			CreatedAt:   timestamppb.New(u.CreatedAt),
 		},
 	}), nil
+}
+
+func (h *UserHandler) SetTheme(ctx context.Context, req *connect.Request[userv1.SetThemeRequest]) (*connect.Response[userv1.SetThemeResponse], error) {
+	p, err := requirePrincipal(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if err = h.users.SetTheme(ctx, p.Subject, req.Msg.Theme); err != nil {
+		if errors.Is(err, users.ErrTheme) {
+			return nil, connect.NewError(connect.CodeInvalidArgument, err)
+		}
+		return nil, connect.NewError(connect.CodeInternal, errors.New("Could not save your theme."))
+	}
+	return connect.NewResponse(&userv1.SetThemeResponse{}), nil
 }

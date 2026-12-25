@@ -1,7 +1,8 @@
 import { clients } from '#lib/api/client.ts';
 import type { PageLoad } from './$types';
 
-export const load: PageLoad = async ({ url, fetch }) => {
+export const load: PageLoad = async ({ url, fetch, parent }) => {
+  await parent();
   const { deckClient } = clients(fetch);
   const deckId = url.searchParams.get('deck');
   const practice = !!deckId && url.searchParams.get('practice') === '1';

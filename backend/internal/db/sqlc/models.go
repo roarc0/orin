@@ -63,6 +63,12 @@ type Deck struct {
 	UpdatedAt   time.Time `json:"updated_at"`
 }
 
+type LoginSession struct {
+	TokenHash []byte    `json:"token_hash"`
+	UserID    int64     `json:"user_id"`
+	ExpiresAt time.Time `json:"expires_at"`
+}
+
 type Note struct {
 	ID         int64           `json:"id"`
 	PublicID   string          `json:"public_id"`
@@ -117,4 +123,5 @@ type User struct {
 	DisplayName     string    `json:"display_name"`
 	CreatedAt       time.Time `json:"created_at"`
 	UpdatedAt       time.Time `json:"updated_at"`
+	Theme           string    `json:"theme"`
 }

@@ -60,3 +60,18 @@ func (s *Service) GetByPublicID(ctx context.Context, publicID string) (*dbsqlc.U
 	}
 	return &u, nil
 }
+
+var ErrTheme = errors.New("unknown theme")
+
+func (s *Service) SetTheme(ctx context.Context, subject, theme string) error {
+	switch theme {
+	case "system", "light", "dark", "mint", "dim", "corporate", "nord", "midnight", "coffee", "rose", "amber":
+	default:
+		return ErrTheme
+	}
+	n, err := s.q.SaveTheme(ctx, dbsqlc.SaveThemeParams{ExternalSubject: subject, Theme: theme})
+	if err == nil && n == 0 {
+		return sql.ErrNoRows
+	}
+	return err
+}

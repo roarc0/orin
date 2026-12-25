@@ -2,6 +2,7 @@ package users_test
 
 import (
 	"context"
+	"database/sql"
 	"os"
 	"testing"
 
@@ -10,6 +11,7 @@ import (
 	"github.com/roarc/orin/backend/internal/db"
 	dbsqlc "github.com/roarc/orin/backend/internal/db/sqlc"
 	"github.com/roarc/orin/backend/internal/users"
+	"github.com/rs/xid"
 )
 
 func TestProvisionUser_CreatesNewUser(t *testing.T) {
@@ -41,5 +43,39 @@ func TestProvisionUser_CreatesNewUser(t *testing.T) {
 	}
 	if u.PublicID != u2.PublicID {
 		t.Error("expected same user on second call")
+	}
+}
+
+func TestAccountThemes(t *testing.T) {
+	url := os.Getenv("DATABASE_URL")
+	if url == "" {
+		t.Skip("DATABASE_URL not set")
+	}
+	conn, err := sql.Open("pgx", url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	svc := users.NewService(dbsqlc.New(conn))
+	ctx := t.Context()
+	a := auth.Principal{Subject: xid.New().String(), Email: "same@example.test"}
+	b := auth.Principal{Subject: xid.New().String(), Email: a.Email}
+	defer conn.Exec("DELETE FROM users WHERE external_subject IN ($1,$2)", a.Subject, b.Subject)
+	for _, p := range []auth.Principal{a, b} {
+		if _, err := svc.ProvisionUser(ctx, p); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := svc.SetTheme(ctx, a.Subject, "mint"); err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.SetTheme(ctx, a.Subject, "invalid"); err != users.ErrTheme {
+		t.Fatal("accepted invalid theme")
+	}
+	for _, p := range []auth.Principal{a, b} {
+		u, err := svc.ProvisionUser(ctx, p)
+		if err != nil || p == a && u.Theme != "mint" || p == b && u.Theme != "" {
+			t.Fatal("wrong account preference", err)
+		}
 	}
 }

@@ -8,7 +8,7 @@ Squirrel paths below are relative to `~/repos/squirrel`.
 
 1. **Deck library quick wins.** Rename, export, color and icon. The backend already supports most of this, so it is mostly UI work.
 2. **Trustworthy backup and restore.** This has to work before any migration touches real data.
-3. **Google accounts.** Connect verified identities to the existing owner IDs. Include deck builder jobs in the library migration and account isolation tests.
+3. **Account isolation.** Extend two-user tests to every transfer and review operation.
 4. **Agent approval inbox.** Extend the [deck builder](README.md#deck-builder) to propose additions to existing decks and show near-duplicates before approval.
 
 ## Deck library
@@ -30,11 +30,12 @@ Squirrel paths below are relative to `~/repos/squirrel`.
 
 ## Accounts (Google)
 
-1. **Sign-in.** Use Google OAuth with `openid email profile`, keyed by the Google `sub`, never by email. Squirrel's `backend/internal/auth` (state check, HMAC-signed session cookie, `/me`) and `ui/src/views/LoginView.tsx` are working templates. Strip incoming identity headers at the proxy. Test expired sessions and sign-out.
-2. **Claim existing data.** After a verified backup, the owner claims the development library once, in a single transaction that rolls back on conflict, like Squirrel's `-claim-local-data`. Rehearse on a copy and compare counts. New identities start empty.
-3. **Switch accounts.** Show the active account. Move the theme and other preferences from localStorage onto the account (see Squirrel's `ui/src/utils/userTheme.ts`). On a switch, cancel requests, close open editors and clear cached data. Background jobs stay with the account that started them.
-4. **Isolation.** Filter by owner on the server. Test two users against every read and write, including import, export, undo, jobs and publishing. Only operators can start the model or change credentials.
-5. **Privacy and limits.** Add per-user queue budgets, job retention, and account export and deletion, with cascade tests. Users share inference capacity and nothing else.
+- [x] **Sign-in.** Follow Squirrel’s sign-in flow using Google’s stable subject ID, state and PKCE. Use revocable PostgreSQL sessions and HTTP-only cookies. Test expiry, sign-out and stale tabs.
+- [x] **Claim existing data.** The operator can move a local library to an empty Google account with `just claim-google`. Test successful transfer and rollback on conflict using a disposable database.
+- [x] **Switch accounts.** Show the active identity and synchronize account changes across tabs. Save themes by account. Block stale writes and clear local draft edits when the owner changes.
+- [ ] **Activation.** Configure the installation’s Google client, verify live consent, and rehearse a restore and ownership transfer on a copy before moving personal data.
+- [ ] **Isolation.** Filter by owner on the server. Test two users against every read and write, including import, export, undo, jobs and publishing. Only operators can start the model or change credentials.
+- [ ] **Privacy and limits.** Add per-user queue budgets, job retention, and account export and deletion, with cascade tests. Users share inference capacity and nothing else.
 
 ## Agent deck builder
 

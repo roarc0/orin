@@ -16,11 +16,12 @@ func TestStudyRoutes(t *testing.T) {
 	}
 	mux := api.NewMux(nil, nil, nil, nil, nil, nil, files)
 	for path, body := range map[string]string{
-		"/agent?job=abc":   "app",
-		"/decks":           "app",
-		"/decks/abc":       "app",
-		"/review?deck=abc": "app",
-		"/_app/start.js":   "script",
+		"/login?error=expired": "app",
+		"/agent?job=abc":       "app",
+		"/decks":               "app",
+		"/decks/abc":           "app",
+		"/review?deck=abc":     "app",
+		"/_app/start.js":       "script",
 	} {
 		rec := httptest.NewRecorder()
 		mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))

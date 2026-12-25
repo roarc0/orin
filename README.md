@@ -13,6 +13,20 @@ just dev
 
 Open http://localhost:5173 (frontend) or http://localhost:8080 (API).
 
+## Google sign-in
+
+Open the account menu in the upper right. **Appearance** saves your selection to your account. **System** follows each device’s color scheme. The local development account imports its old browser theme on first use.
+
+1. Choose **Set up Google sign-in** in the local menu. In [Google Cloud](https://console.cloud.google.com/auth/clients), create an OAuth **Web application** for Orin. Register the exact redirect URI shown in the menu, such as `http://localhost:5175/auth/callback`. For a private installation restrict access in Google’s audience settings. Orin accepts any verified user the OAuth app permits, including access to the configured model.
+2. In the root `.env`, set `AUTH_MODE=google`, `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. Keep the secret on the server. Restart with `just dev 8082 5175` for the example above. Use the printed UI URL. If the port changed, update the registered callback. For a hosted instance set `ORIN_PUBLIC_URL` to its HTTPS origin and serve the frontend, `/auth/` and RPCs on that origin.
+3. Choose **Sign in with Google**. The account menu shows your identity and offers **Switch account** and **Sign out**. Orin uses [Google’s stable subject identifier](https://developers.google.com/identity/openid-connect/openid-connect). Each Google identity starts with an empty library. The browser holds an HTTP-only session cookie for up to 30 days. Sign-out revokes that browser session and resets open tabs. Background jobs stay with their owner.
+
+### Bring a local library into Google sign-in
+
+Back up PostgreSQL and verify that the backup restores before transferring ownership. In the empty Google account, verify the email and copy the **Account ID** from the menu. Run `just claim-google ACCOUNT_ID` on the server with the original `DEV_AUTH_SUBJECT` and the same database. Reload Orin.
+
+This command moves the local decks with their notes, schedules, review history, undo state, transfers and agent jobs in one transaction. The local theme carries over if the destination has no preference. The command refuses to merge into a nonempty library. Signing in alone never moves data.
+
 ## Daily review
 
 Open **Decks** or **Review** to study due cards across your decks. With more than ten due, choose **Study 10** for a short session or **Review all** to work through the queue. Previously studied cards come first. To focus on one subject, use **Study** on its deck.
@@ -41,7 +55,7 @@ For independent startup, install `llama-server` on your PATH and set `ORIN_AI_MO
 
 For another OpenAI-compatible provider, set `ORIN_AI_URL` (base URL including the API version) and `ORIN_AI_MODEL` (exact model ID). The provider must support `GET /models` and `POST /chat/completions` with JSON object output. Use HTTPS outside loopback. Set `ORIN_AI_KEY` for bearer authentication or `ORIN_AI_USERNAME` and `ORIN_AI_PASSWORD` for Basic authentication. Keep credentials server-side. A remote model receives the material you submit.
 
-Development Agent requests require a loopback connection. For hosted use, run behind a trusted authenticating proxy that strips incoming identity headers and sets the verified user's headers. Model startup is disabled outside development.
+Development Agent requests require a loopback connection. For hosted use, choose Google sign-in or a trusted authenticating proxy that strips incoming identity headers and sets the verified user’s headers. Model startup is disabled outside development.
 
 ## Requirements
 
@@ -67,7 +81,7 @@ just image       # build Docker image
 
 - **Backend:** Go 1.26, ConnectRPC, PostgreSQL 16, sqlc, goose
 - **Frontend:** Svelte 5, SvelteKit, @connectrpc/connect-web
-- **Auth:** External proxy forwards trusted headers; backend reads X-Auth-Subject/Email/Display-Name
+- **Auth** uses Google OAuth or an external proxy forwarding trusted X-Auth-Subject/Email/Display-Name headers.
 - **Scheduling:** SM-2 spaced repetition (4-button: Again/Hard/Good/Easy)
 - **Export:** Native JSON v1 format
 

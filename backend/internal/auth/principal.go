@@ -3,6 +3,7 @@ package auth
 import "context"
 
 type Principal struct {
+	Mode        string
 	Subject     string
 	Email       string
 	DisplayName string

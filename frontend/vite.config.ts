@@ -5,6 +5,8 @@ import { defineConfig } from 'vite';
 import { fileURLToPath } from 'node:url';
 import { platform } from 'node:os';
 
+const target = process.env.ORIN_API_TARGET;
+
 export default defineConfig({
   plugins: [
     tailwindcss(),
@@ -13,7 +15,10 @@ export default defineConfig({
     }),
   ],
   // macOS can miss file events when the dev server runs under just.
-  server: { watch: platform() === 'darwin' ? { usePolling: true, interval: 500 } : {} },
+  server: {
+    watch: platform() === 'darwin' ? { usePolling: true, interval: 500 } : {},
+    proxy: target ? { '/auth/': target, '^/[a-z]+[.]v1[.]': target } : undefined,
+  },
   // The generated API lives outside frontend and shares its protobuf runtime.
   resolve: {
     alias: { '$api': fileURLToPath(new URL('../api/ts', import.meta.url)) },

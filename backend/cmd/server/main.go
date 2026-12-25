@@ -86,12 +86,24 @@ func main() {
 	staticFS := frontend.FS()
 
 	mux := api.NewMux(userSvc, deckSvc, noteSvc, reviewSvc, transferSvc, agentSvc, staticFS)
-	handler := auth.Middleware(auth.Config{
-		Mode:       cfg.AuthMode,
-		DevSubject: cfg.DevAuthSubject,
-		DevEmail:   cfg.DevAuthEmail,
-		DevDisplay: cfg.DevAuthDisplay,
-	})(mux)
+	var handler http.Handler
+	switch cfg.AuthMode {
+	case "google":
+		google, err := auth.NewGoogle(q, os.Getenv("ORIN_PUBLIC_URL"), os.Getenv("GOOGLE_CLIENT_ID"), os.Getenv("GOOGLE_CLIENT_SECRET"))
+		if err != nil {
+			log.Fatal().Err(err).Msg("invalid authentication configuration")
+		}
+		handler = google.Handler(mux)
+	case "dev", "jwt", "proxy":
+		handler = auth.Middleware(auth.Config{
+			Mode:       cfg.AuthMode,
+			DevSubject: cfg.DevAuthSubject,
+			DevEmail:   cfg.DevAuthEmail,
+			DevDisplay: cfg.DevAuthDisplay,
+		})(mux)
+	default:
+		log.Fatal().Msg("unknown AUTH_MODE")
+	}
 
 	addr := ":" + cfg.Port
 	log.Info().Str("addr", addr).Str("auth_mode", cfg.AuthMode).Msg("server starting")

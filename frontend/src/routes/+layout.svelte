@@ -8,11 +8,42 @@
   import BookOpen from '@lucide/svelte/icons/book-open';
   import Layers3 from '@lucide/svelte/icons/layers';
   import Repeat2 from '@lucide/svelte/icons/repeat-2';
-  import ThemeToggle from '#lib/components/ThemeToggle.svelte';
+  import AccountMenu from '#lib/components/AccountMenu.svelte';
+  import { userClient } from '#lib/api/client.ts';
+  import type { LayoutProps } from './$types';
 
-  let { children } = $props();
+  let { children, data }: LayoutProps = $props();
   const studying = $derived(page.url.pathname === '/review' && !!(page.data.deckId || page.data.session));
-  onMount(watchJobs);
+  onMount(() => {
+    const stop = data.user ? watchJobs() : undefined;
+    if (data.mode !== 'google') return stop;
+    const id = data.user?.id;
+    try {
+      if (sessionStorage.getItem('orin-owner') !== id) {
+        for (const key of Object.keys(sessionStorage)) {
+          if (key.startsWith('draft-')) sessionStorage.removeItem(key);
+        }
+        sessionStorage.setItem('orin-owner', id ?? '');
+      }
+    } catch { /* Storage may be disabled. */ }
+    const channel = new BroadcastChannel('orin-account');
+    channel.onmessage = event => {
+      if (event.data !== id) location.replace('/decks');
+    };
+    channel.postMessage(id);
+    const restore = async (e: PageTransitionEvent) => {
+      if (!e.persisted) return;
+      try {
+        if ((await userClient.getCurrentUser({})).user?.id !== id) location.replace('/decks');
+      } catch { location.reload(); }
+    };
+    window.addEventListener('pageshow', restore);
+    return () => {
+      stop?.();
+      channel.close();
+      window.removeEventListener('pageshow', restore);
+    };
+  });
   const running = $derived(activity.jobs.filter(isActive).length);
   const links = [
     { href: '/decks', title: 'Decks', icon: Layers3 },
@@ -35,6 +66,9 @@
   {/each}
 {/snippet}
 
+{#if !data.user || page.url.pathname === '/login'}
+  {@render children()}
+{:else}
 <div class="min-h-dvh bg-base-200 text-base-content">
   <header class="border-b border-base-300 bg-base-100" hidden={studying}>
     <div class="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
@@ -43,7 +77,7 @@
         Orin
       </a>
       <nav class="hidden items-center gap-1 md:flex" aria-label="Primary">{@render navigation()}</nav>
-      <ThemeToggle />
+      <AccountMenu user={data.user} mode={data.mode} />
     </div>
   </header>
 
@@ -57,6 +91,8 @@
     </nav>
   {/if}
 </div>
+
+{/if}
 
 <style>
   @media (max-width: 767px) {
