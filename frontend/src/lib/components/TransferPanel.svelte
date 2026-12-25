@@ -70,12 +70,16 @@
     } finally { busy = ''; }
   }
 
-  async function changeDeck(id:string) {
+  async function changeDeck(select:HTMLSelectElement) {
+    const id=select.value;
     begin('Checking duplicates…');
     try {
       preview=await transferClient.previewRestore({data:archive,format:TransferFormat.ANKI_APKG,destination:id});
       destination=id;
-    } catch {error='Could not check the destination. Previous selection retained.';}
+    } catch {
+      select.value=destination;
+      error='Could not check the destination. Previous selection retained.';
+    }
     finally {busy='';}
   }
 
@@ -177,7 +181,7 @@
               {#each preview.samples as sample}<p class="truncate py-1 text-base-content/75">{sample}</p>{/each}
             </details>
             <label class="block font-medium">Import destination
-              <select class="select mt-1 w-full" disabled={!!busy} value={destination} onchange={e=>changeDeck(e.currentTarget.value)}>
+              <select class="select mt-1 w-full" disabled={!!busy} value={destination} onchange={e=>changeDeck(e.currentTarget)}>
                 <option value="">Create separate decks</option>
                 {#each destinations as d}<option value={d.id}>Add all to {d.name}</option>{/each}
               </select>
