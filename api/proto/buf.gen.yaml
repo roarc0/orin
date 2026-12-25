@@ -4,18 +4,17 @@ managed:
   override:
     - file_option: go_package_prefix
       value: github.com/roarc/orin/api/go
+# Pin plugin versions: unpinned remote plugins pull new major versions
+# (connectrpc/go now targets connect v2, the backend uses connect v1).
 plugins:
-  - remote: buf.build/protocolbuffers/go
+  - remote: buf.build/protocolbuffers/go:v1.36.12
     out: ../../api/go
     opt: paths=source_relative
-  - remote: buf.build/connectrpc/go
+  - remote: buf.build/connectrpc/go:v1.19.1
     out: ../../api/go
     opt: paths=source_relative
-  - remote: buf.build/bufbuild/es
-    out: ../../api/ts
-    opt:
-      - target=ts
-  - remote: buf.build/connectrpc/es
+  # protoc-gen-es v2 emits service descriptors in *_pb.ts for @connectrpc/connect v2.
+  - remote: buf.build/bufbuild/es:v2.17.0
     out: ../../api/ts
     opt:
       - target=ts

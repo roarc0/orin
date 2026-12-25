@@ -323,7 +323,8 @@ const file_user_v1_user_proto_rawDesc = "" +
 	"\x10SetThemeResponse2\xa1\x01\n" +
 	"\vUserService\x12?\n" +
 	"\bSetTheme\x12\x18.user.v1.SetThemeRequest\x1a\x19.user.v1.SetThemeResponse\x12Q\n" +
-	"\x0eGetCurrentUser\x12\x1e.user.v1.GetCurrentUserRequest\x1a\x1f.user.v1.GetCurrentUserResponseB-Z+github.com/roarc/orin/api/go/user/v1;userv1b\x06proto3"
+	"\x0eGetCurrentUser\x12\x1e.user.v1.GetCurrentUserRequest\x1a\x1f.user.v1.GetCurrentUserResponseB\x82\x01\n" +
+	"\vcom.user.v1B\tUserProtoP\x01Z+github.com/roarc/orin/api/go/user/v1;userv1\xa2\x02\x03UXX\xaa\x02\aUser.V1\xca\x02\aUser\\V1\xe2\x02\x13User\\V1\\GPBMetadata\xea\x02\bUser::V1b\x06proto3"
 
 var (
 	file_user_v1_user_proto_rawDescOnce sync.Once

@@ -1482,7 +1482,9 @@ const file_agent_v1_agent_proto_rawDesc = "" +
 	"\bRetryJob\x12\x19.agent.v1.RetryJobRequest\x1a\r.agent.v1.Job\x12D\n" +
 	"\tDeleteJob\x12\x1a.agent.v1.DeleteJobRequest\x1a\x1b.agent.v1.DeleteJobResponse\x12G\n" +
 	"\n" +
-	"PublishJob\x12\x1b.agent.v1.PublishJobRequest\x1a\x1c.agent.v1.PublishJobResponseB/Z-github.com/roarc/orin/api/go/agent/v1;agentv1b\x06proto3"
+	"PublishJob\x12\x1b.agent.v1.PublishJobRequest\x1a\x1c.agent.v1.PublishJobResponseB\x8a\x01\n" +
+	"\fcom.agent.v1B\n" +
+	"AgentProtoP\x01Z-github.com/roarc/orin/api/go/agent/v1;agentv1\xa2\x02\x03AXX\xaa\x02\bAgent.V1\xca\x02\bAgent\\V1\xe2\x02\x14Agent\\V1\\GPBMetadata\xea\x02\tAgent::V1b\x06proto3"
 
 var (
 	file_agent_v1_agent_proto_rawDescOnce sync.Once
