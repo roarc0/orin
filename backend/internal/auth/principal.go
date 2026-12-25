@@ -7,6 +7,7 @@ type Principal struct {
 	Subject     string
 	Email       string
 	DisplayName string
+	Picture     string
 }
 
 type contextKey struct{}

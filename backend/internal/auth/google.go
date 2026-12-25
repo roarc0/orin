@@ -72,22 +72,150 @@ func (g *Google) identify(ctx context.Context, code, verifier string) (Principal
 	}
 	defer res.Body.Close()
 	var info struct {
-		Sub, Email, Name string
-		Verified         bool `json:"email_verified"`
+		Sub, Email, Name, Picture string
+		Verified                  bool `json:"email_verified"`
 	}
 	if res.StatusCode != http.StatusOK || json.NewDecoder(io.LimitReader(res.Body, 64<<10)).Decode(&info) != nil || info.Sub == "" || info.Email == "" || !info.Verified {
 		return Principal{}, errors.New("unverified Google profile")
 	}
-	return Principal{Mode: "google", Subject: "google:" + info.Sub, Email: info.Email, DisplayName: info.Name}, nil
+	if !strings.HasPrefix(info.Picture, "https://") {
+		info.Picture = ""
+	}
+	return Principal{Mode: "google", Subject: "google:" + info.Sub, Email: info.Email, DisplayName: info.Name, Picture: info.Picture}, nil
 }
 
-func (g *Google) hash(r *http.Request) []byte {
+// maxAccounts bounds how many Google accounts one browser keeps signed in.
+const maxAccounts = 5
+
+func digest(token string) []byte {
+	hash := sha256.Sum256([]byte(token))
+	return hash[:]
+}
+
+// tokens returns the browser's session tokens; the first one is the active account.
+func (g *Google) tokens(r *http.Request) []string {
 	cookie, err := r.Cookie(g.prefix + "orin_session")
 	if err != nil {
 		return nil
 	}
-	hash := sha256.Sum256([]byte(cookie.Value))
-	return hash[:]
+	var tokens []string
+	for _, t := range strings.Split(cookie.Value, ".") {
+		if t != "" && len(tokens) < maxAccounts {
+			tokens = append(tokens, t)
+		}
+	}
+	return tokens
+}
+
+func (g *Google) hash(r *http.Request) []byte {
+	if tokens := g.tokens(r); len(tokens) > 0 {
+		return digest(tokens[0])
+	}
+	return nil
+}
+
+func (g *Google) save(w http.ResponseWriter, tokens []string) {
+	if len(tokens) == 0 {
+		g.cookie(w, "session", "", -1)
+		return
+	}
+	g.cookie(w, "session", strings.Join(tokens, "."), 30*24*60*60)
+}
+
+type account struct {
+	token string
+	user  db.User
+}
+
+// accounts resolves the browser's tokens, dropping expired or revoked sessions.
+func (g *Google) accounts(ctx context.Context, r *http.Request) ([]account, error) {
+	var list []account
+	for _, t := range g.tokens(r) {
+		u, err := g.q.SessionUser(ctx, digest(t))
+		if errors.Is(err, sql.ErrNoRows) {
+			continue
+		}
+		if err != nil {
+			return nil, err
+		}
+		list = append(list, account{t, u})
+	}
+	return list, nil
+}
+
+func tokensOf(list []account) []string {
+	tokens := make([]string, len(list))
+	for i, a := range list {
+		tokens[i] = a.token
+	}
+	return tokens
+}
+
+// find returns the index of the account with the given public ID, or the active one when id is empty.
+func find(list []account, id string) int {
+	for i, a := range list {
+		if id == "" || a.user.PublicID == id {
+			return i
+		}
+	}
+	return -1
+}
+
+func (g *Google) sessions(w http.ResponseWriter, r *http.Request) {
+	list, err := g.accounts(r.Context(), r)
+	if err != nil {
+		http.Error(w, "Session unavailable", 503)
+		return
+	}
+	type entry struct {
+		ID      string `json:"id"`
+		Email   string `json:"email"`
+		Name    string `json:"name"`
+		Picture string `json:"picture"`
+		Active  bool   `json:"active"`
+	}
+	out := []entry{}
+	for i, a := range list {
+		out = append(out, entry{a.user.PublicID, a.user.Email, a.user.DisplayName, a.user.Picture, i == 0})
+	}
+	g.save(w, tokensOf(list))
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(out)
+}
+
+func (g *Google) switchAccount(w http.ResponseWriter, r *http.Request) {
+	list, err := g.accounts(r.Context(), r)
+	if err != nil {
+		http.Error(w, "Session unavailable", 503)
+		return
+	}
+	i := find(list, r.URL.Query().Get("account"))
+	if r.URL.Query().Get("account") == "" || i < 0 {
+		http.Error(w, "Account not signed in", 404)
+		return
+	}
+	g.save(w, append([]string{list[i].token}, tokensOf(append(list[:i:i], list[i+1:]...))...))
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (g *Google) logout(w http.ResponseWriter, r *http.Request) {
+	list, err := g.accounts(r.Context(), r)
+	if err != nil {
+		http.Error(w, "Unable to sign out", 503)
+		return
+	}
+	i := find(list, r.URL.Query().Get("account"))
+	if i < 0 {
+		http.Error(w, "Session expired", 401)
+		return
+	}
+	if g.q.EndSession(r.Context(), digest(list[i].token)) != nil {
+		http.Error(w, "Unable to sign out", 503)
+		return
+	}
+	g.save(w, tokensOf(append(list[:i:i], list[i+1:]...)))
+	g.cookie(w, "flow", "", -1)
+	w.WriteHeader(http.StatusNoContent)
 }
 
 func (g *Google) callback(w http.ResponseWriter, r *http.Request) {
@@ -119,13 +247,22 @@ func (g *Google) callback(w http.ResponseWriter, r *http.Request) {
 		fail("failed")
 		return
 	}
+	list, err := g.accounts(ctx, r)
 	token := rand.Text()
-	hash := sha256.Sum256([]byte(token))
-	if g.q.EndSession(ctx, g.hash(r)) != nil || g.q.StartSession(ctx, db.StartSessionParams{PublicID: xid.New().String(), ExternalSubject: p.Subject, Email: p.Email, DisplayName: p.DisplayName, TokenHash: hash[:]}) != nil {
+	if err != nil || g.q.StartSession(ctx, db.StartSessionParams{PublicID: xid.New().String(), ExternalSubject: p.Subject, Email: p.Email, DisplayName: p.DisplayName, Picture: p.Picture, TokenHash: digest(token)}) != nil {
 		fail("failed")
 		return
 	}
-	g.cookie(w, "session", token, 30*24*60*60)
+	// Signing in again replaces that account's old session; the oldest accounts fall off past the limit.
+	tokens := []string{token}
+	for _, a := range list {
+		if a.user.ExternalSubject == p.Subject || len(tokens) == maxAccounts {
+			g.q.EndSession(ctx, digest(a.token))
+			continue
+		}
+		tokens = append(tokens, a.token)
+	}
+	g.save(w, tokens)
 	http.Redirect(w, r, "/decks", http.StatusSeeOther)
 }
 
@@ -133,6 +270,9 @@ func (g *Google) Handler(app http.Handler) http.Handler {
 	routes := http.NewServeMux()
 	routes.HandleFunc("GET /auth/login/google", g.login)
 	routes.HandleFunc("GET /auth/callback", g.callback)
+	routes.HandleFunc("GET /auth/sessions", g.sessions)
+	routes.HandleFunc("POST /auth/switch", g.switchAccount)
+	routes.HandleFunc("POST /auth/logout", g.logout)
 	routes.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		if (r.Method == "GET" || r.Method == "HEAD") && r.URL.Path != "/metrics" && !strings.Contains(r.URL.Path, ".v1.") {
 			app.ServeHTTP(w, r)
@@ -157,17 +297,7 @@ func (g *Google) Handler(app http.Handler) http.Handler {
 			http.Error(w, "Account changed", 401)
 			return
 		}
-		if r.Method == http.MethodPost && r.URL.Path == "/auth/logout" {
-			if g.q.EndSession(r.Context(), hash) != nil {
-				http.Error(w, "Unable to sign out", 503)
-				return
-			}
-			g.cookie(w, "session", "", -1)
-			g.cookie(w, "flow", "", -1)
-			w.WriteHeader(http.StatusNoContent)
-			return
-		}
-		p := Principal{Mode: "google", Subject: u.ExternalSubject, Email: u.Email, DisplayName: u.DisplayName}
+		p := Principal{Mode: "google", Subject: u.ExternalSubject, Email: u.Email, DisplayName: u.DisplayName, Picture: u.Picture}
 		app.ServeHTTP(w, r.WithContext(WithPrincipal(r.Context(), p)))
 	})
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

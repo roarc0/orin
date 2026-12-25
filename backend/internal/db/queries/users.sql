@@ -19,10 +19,10 @@ UPDATE users SET theme = $2, primary_color = $3, secondary_color = $4, updated_a
 
 -- name: StartSession :exec
 WITH account AS (
-    INSERT INTO users(public_id, external_subject, email, display_name)
-    VALUES ($1, $2, $3, $4)
+    INSERT INTO users(public_id, external_subject, email, display_name, picture)
+    VALUES ($1, $2, $3, $4, $6)
     ON CONFLICT (external_subject) DO UPDATE SET
-        email = EXCLUDED.email, display_name = EXCLUDED.display_name, updated_at = NOW()
+        email = EXCLUDED.email, display_name = EXCLUDED.display_name, picture = EXCLUDED.picture, updated_at = NOW()
     RETURNING id
 )
 INSERT INTO login_sessions(token_hash, user_id, expires_at)

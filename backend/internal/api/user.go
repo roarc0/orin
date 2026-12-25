@@ -35,6 +35,7 @@ func (h *UserHandler) GetCurrentUser(
 			Id:             u.PublicID,
 			Email:          u.Email,
 			DisplayName:    u.DisplayName,
+			Picture:        u.Picture,
 			CreatedAt:      timestamppb.New(u.CreatedAt),
 		},
 	}), nil

@@ -2,6 +2,7 @@ package auth
 
 import (
 	"database/sql"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -44,7 +45,7 @@ func TestGoogleSession(t *testing.T) {
 		t.Fatal(err)
 	}
 	sub := xid.New().String()
-	defer conn.Exec("DELETE FROM users WHERE external_subject=$1", "google:"+sub)
+	defer conn.Exec("DELETE FROM users WHERE external_subject IN ($1, $2)", "google:"+sub, "google:"+sub+"b")
 	var challenge string
 	fake := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
@@ -55,7 +56,11 @@ func TestGoogleSession(t *testing.T) {
 			}
 			fmt.Fprintf(w, `{"access_token":%q,"token_type":"Bearer"}`, r.FormValue("code"))
 		case "/profile":
-			fmt.Fprintf(w, `{"sub":%q,"email":"test@example.test","email_verified":%t,"name":"Ana"}`, sub, r.Header.Get("Authorization") == "Bearer verified")
+			id, name := sub, "Ana"
+			if r.Header.Get("Authorization") == "Bearer second" {
+				id, name = sub+"b", "Bea"
+			}
+			fmt.Fprintf(w, `{"sub":%q,"email":"test@example.test","email_verified":%t,"name":%q,"picture":"https://lh3.example/a.png"}`, id, r.Header.Get("Authorization") != "Bearer unverified", name)
 		default:
 			t.Errorf("unexpected request %s", r.URL.Path)
 		}
@@ -65,7 +70,7 @@ func TestGoogleSession(t *testing.T) {
 	g.userinfo = fake.URL + "/profile"
 	app := g.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		p, ok := PrincipalFromContext(r.Context())
-		if !ok || p.Subject != "google:"+sub || p.DisplayName != "Ana" {
+		if !ok || p.Subject != "google:"+sub || p.DisplayName != "Ana" || p.Picture != "https://lh3.example/a.png" {
 			t.Fatal("incorrect principal", p)
 		}
 	}))
@@ -142,5 +147,117 @@ func TestGoogleSession(t *testing.T) {
 	}
 	if request("POST", path, c, u.PublicID, origin).StatusCode != 401 {
 		t.Fatal("accepted expired session")
+	}
+}
+
+func TestGoogleAccounts(t *testing.T) {
+	database := os.Getenv("DATABASE_URL")
+	if database == "" {
+		t.Skip("DATABASE_URL not set")
+	}
+	conn, err := sql.Open("pgx", database)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	q := db.New(conn)
+	const origin = "https://orin.example"
+	g, err := NewGoogle(q, origin, "id", "secret")
+	if err != nil {
+		t.Fatal(err)
+	}
+	sub := xid.New().String()
+	defer conn.Exec("DELETE FROM users WHERE external_subject LIKE $1", "google:"+sub+"%")
+	fake := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		if r.URL.Path == "/token" {
+			fmt.Fprintf(w, `{"access_token":%q,"token_type":"Bearer"}`, r.FormValue("code"))
+			return
+		}
+		code := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
+		fmt.Fprintf(w, `{"sub":%q,"email":"%s@example.test","email_verified":true,"name":%q,"picture":"http://insecure.example/a.png"}`, sub+code, code, code)
+	}))
+	defer fake.Close()
+	g.oauth.Endpoint.TokenURL = fake.URL + "/token"
+	g.userinfo = fake.URL + "/profile"
+	var seen Principal
+	app := g.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { seen, _ = PrincipalFromContext(r.Context()) }))
+	var session *http.Cookie
+	do := func(method, path, account string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(method, origin+path, nil)
+		if session != nil {
+			req.AddCookie(session)
+		}
+		req.Header.Set("X-Orin-Account", account)
+		rec := httptest.NewRecorder()
+		app.ServeHTTP(rec, req)
+		for _, c := range rec.Result().Cookies() {
+			if c.Name == "__Host-orin_session" {
+				session = c
+			}
+		}
+		return rec
+	}
+	type entry struct {
+		ID, Email, Name, Picture string
+		Active                   bool
+	}
+	list := func() []entry {
+		var out []entry
+		if err := json.NewDecoder(do("GET", "/auth/sessions", "").Body).Decode(&out); err != nil {
+			t.Fatal(err)
+		}
+		return out
+	}
+	login := func(code string) {
+		res := do("GET", "/auth/login/google", "").Result()
+		dest, _ := url.Parse(res.Header.Get("Location"))
+		req := httptest.NewRequest("GET", origin+"/auth/callback?state="+dest.Query().Get("state")+"&code="+code, nil)
+		req.AddCookie(res.Cookies()[0])
+		if session != nil {
+			req.AddCookie(session)
+		}
+		rec := httptest.NewRecorder()
+		app.ServeHTTP(rec, req)
+		if rec.Header().Get("Location") != "/decks" {
+			t.Fatal("login failed", code)
+		}
+		for _, c := range rec.Result().Cookies() {
+			if c.Name == "__Host-orin_session" {
+				session = c
+			}
+		}
+	}
+	login("ana")
+	login("bea")
+	login("ana")
+	got := list()
+	if len(got) != 2 || got[0].Name != "ana" || !got[0].Active || got[1].Name != "bea" || got[1].Active || got[0].Picture != "" {
+		t.Fatalf("unexpected accounts %+v", got)
+	}
+	ana, bea := got[0].ID, got[1].ID
+	if do("POST", "/auth/switch?account=missing", "").Code != 404 || do("POST", "/auth/switch?account="+bea, "").Code != 204 {
+		t.Fatal("switch failed")
+	}
+	if do("POST", "/deck.v1.DeckService/ListDecks", bea).Code != 200 || seen.DisplayName != "bea" {
+		t.Fatal("switched account not active", seen)
+	}
+	if do("POST", "/deck.v1.DeckService/ListDecks", ana).Code != 401 {
+		t.Fatal("stale tab accepted")
+	}
+	if do("POST", "/auth/logout?account="+ana, "").Code != 204 {
+		t.Fatal("logout of other account failed")
+	}
+	if got = list(); len(got) != 1 || got[0].ID != bea || !got[0].Active {
+		t.Fatalf("unexpected accounts after logout %+v", got)
+	}
+	for i := range maxAccounts + 1 {
+		login(fmt.Sprint("x", i))
+	}
+	if got = list(); len(got) != maxAccounts || got[0].Name != fmt.Sprint("x", maxAccounts) {
+		t.Fatalf("account limit not applied %+v", got)
+	}
+	if do("POST", "/auth/logout", "").Code != 204 || len(list()) != maxAccounts-1 {
+		t.Fatal("logout of active account failed")
 	}
 }

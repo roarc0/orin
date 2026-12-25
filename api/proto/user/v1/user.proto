@@ -13,6 +13,7 @@ message User {
   string theme = 5;
   string primary_color = 6;
   string secondary_color = 7;
+  string picture = 8;
 }
 
 message GetCurrentUserRequest {}

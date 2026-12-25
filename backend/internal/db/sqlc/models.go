@@ -139,4 +139,5 @@ type User struct {
 	Theme           string    `json:"theme"`
 	PrimaryColor    string    `json:"primary_color"`
 	SecondaryColor  string    `json:"secondary_color"`
+	Picture         string    `json:"picture"`
 }

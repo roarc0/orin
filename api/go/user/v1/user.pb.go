@@ -31,6 +31,7 @@ type User struct {
 	Theme          string                 `protobuf:"bytes,5,opt,name=theme,proto3" json:"theme,omitempty"`
 	PrimaryColor   string                 `protobuf:"bytes,6,opt,name=primary_color,json=primaryColor,proto3" json:"primary_color,omitempty"`
 	SecondaryColor string                 `protobuf:"bytes,7,opt,name=secondary_color,json=secondaryColor,proto3" json:"secondary_color,omitempty"`
+	Picture        string                 `protobuf:"bytes,8,opt,name=picture,proto3" json:"picture,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -110,6 +111,13 @@ func (x *User) GetPrimaryColor() string {
 func (x *User) GetSecondaryColor() string {
 	if x != nil {
 		return x.SecondaryColor
+	}
+	return ""
+}
+
+func (x *User) GetPicture() string {
+	if x != nil {
+		return x.Picture
 	}
 	return ""
 }
@@ -302,7 +310,7 @@ var File_user_v1_user_proto protoreflect.FileDescriptor
 
 const file_user_v1_user_proto_rawDesc = "" +
 	"\n" +
-	"\x12user/v1/user.proto\x12\auser.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xee\x01\n" +
+	"\x12user/v1/user.proto\x12\auser.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\x88\x02\n" +
 	"\x04User\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
 	"\x05email\x18\x02 \x01(\tR\x05email\x12!\n" +
@@ -311,7 +319,8 @@ const file_user_v1_user_proto_rawDesc = "" +
 	"created_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x12\x14\n" +
 	"\x05theme\x18\x05 \x01(\tR\x05theme\x12#\n" +
 	"\rprimary_color\x18\x06 \x01(\tR\fprimaryColor\x12'\n" +
-	"\x0fsecondary_color\x18\a \x01(\tR\x0esecondaryColor\"\x17\n" +
+	"\x0fsecondary_color\x18\a \x01(\tR\x0esecondaryColor\x12\x18\n" +
+	"\apicture\x18\b \x01(\tR\apicture\"\x17\n" +
 	"\x15GetCurrentUserRequest\"O\n" +
 	"\x16GetCurrentUserResponse\x12!\n" +
 	"\x04user\x18\x01 \x01(\v2\r.user.v1.UserR\x04user\x12\x12\n" +
