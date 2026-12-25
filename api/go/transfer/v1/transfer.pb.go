@@ -947,6 +947,86 @@ func (x *GetImportResponse) GetJob() *TransferJob {
 	return nil
 }
 
+type BackupStatusRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *BackupStatusRequest) Reset() {
+	*x = BackupStatusRequest{}
+	mi := &file_transfer_v1_transfer_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BackupStatusRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BackupStatusRequest) ProtoMessage() {}
+
+func (x *BackupStatusRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_transfer_v1_transfer_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BackupStatusRequest.ProtoReflect.Descriptor instead.
+func (*BackupStatusRequest) Descriptor() ([]byte, []int) {
+	return file_transfer_v1_transfer_proto_rawDescGZIP(), []int{11}
+}
+
+type BackupStatusResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	VerifiedAt    *timestamppb.Timestamp `protobuf:"bytes,1,opt,name=verified_at,json=verifiedAt,proto3" json:"verified_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *BackupStatusResponse) Reset() {
+	*x = BackupStatusResponse{}
+	mi := &file_transfer_v1_transfer_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BackupStatusResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BackupStatusResponse) ProtoMessage() {}
+
+func (x *BackupStatusResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_transfer_v1_transfer_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BackupStatusResponse.ProtoReflect.Descriptor instead.
+func (*BackupStatusResponse) Descriptor() ([]byte, []int) {
+	return file_transfer_v1_transfer_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *BackupStatusResponse) GetVerifiedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.VerifiedAt
+	}
+	return nil
+}
+
 var File_transfer_v1_transfer_proto protoreflect.FileDescriptor
 
 const file_transfer_v1_transfer_proto_rawDesc = "" +
@@ -1016,7 +1096,11 @@ const file_transfer_v1_transfer_proto_rawDesc = "" +
 	"\x10GetImportRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\"?\n" +
 	"\x11GetImportResponse\x12*\n" +
-	"\x03job\x18\x01 \x01(\v2\x18.transfer.v1.TransferJobR\x03job*q\n" +
+	"\x03job\x18\x01 \x01(\v2\x18.transfer.v1.TransferJobR\x03job\"\x15\n" +
+	"\x13BackupStatusRequest\"S\n" +
+	"\x14BackupStatusResponse\x12;\n" +
+	"\vverified_at\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
+	"verifiedAt*q\n" +
 	"\x0eTransferFormat\x12\x1f\n" +
 	"\x1bTRANSFER_FORMAT_UNSPECIFIED\x10\x00\x12\x1f\n" +
 	"\x1bTRANSFER_FORMAT_NATIVE_JSON\x10\x01\x12\x1d\n" +
@@ -1030,8 +1114,9 @@ const file_transfer_v1_transfer_proto_rawDesc = "" +
 	"\x17TRANSFER_STATUS_PENDING\x10\x01\x12\x1e\n" +
 	"\x1aTRANSFER_STATUS_PROCESSING\x10\x02\x12\x18\n" +
 	"\x14TRANSFER_STATUS_DONE\x10\x03\x12\x1a\n" +
-	"\x16TRANSFER_STATUS_FAILED\x10\x042\xae\x03\n" +
+	"\x16TRANSFER_STATUS_FAILED\x10\x042\x83\x04\n" +
 	"\x0fTransferService\x12S\n" +
+	"\fBackupStatus\x12 .transfer.v1.BackupStatusRequest\x1a!.transfer.v1.BackupStatusResponse\x12S\n" +
 	"\fCreateExport\x12 .transfer.v1.CreateExportRequest\x1a!.transfer.v1.CreateExportResponse\x12J\n" +
 	"\tGetExport\x12\x1d.transfer.v1.GetExportRequest\x1a\x1e.transfer.v1.GetExportResponse\x12Y\n" +
 	"\x0ePreviewRestore\x12\".transfer.v1.PreviewRestoreRequest\x1a#.transfer.v1.PreviewRestoreResponse\x12S\n" +
@@ -1052,7 +1137,7 @@ func file_transfer_v1_transfer_proto_rawDescGZIP() []byte {
 }
 
 var file_transfer_v1_transfer_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
-var file_transfer_v1_transfer_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
+var file_transfer_v1_transfer_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
 var file_transfer_v1_transfer_proto_goTypes = []any{
 	(TransferFormat)(0),            // 0: transfer.v1.TransferFormat
 	(TransferScope)(0),             // 1: transfer.v1.TransferScope
@@ -1068,14 +1153,16 @@ var file_transfer_v1_transfer_proto_goTypes = []any{
 	(*PreviewRestoreResponse)(nil), // 11: transfer.v1.PreviewRestoreResponse
 	(*GetImportRequest)(nil),       // 12: transfer.v1.GetImportRequest
 	(*GetImportResponse)(nil),      // 13: transfer.v1.GetImportResponse
-	(*timestamppb.Timestamp)(nil),  // 14: google.protobuf.Timestamp
+	(*BackupStatusRequest)(nil),    // 14: transfer.v1.BackupStatusRequest
+	(*BackupStatusResponse)(nil),   // 15: transfer.v1.BackupStatusResponse
+	(*timestamppb.Timestamp)(nil),  // 16: google.protobuf.Timestamp
 }
 var file_transfer_v1_transfer_proto_depIdxs = []int32{
 	0,  // 0: transfer.v1.TransferJob.format:type_name -> transfer.v1.TransferFormat
 	1,  // 1: transfer.v1.TransferJob.scope:type_name -> transfer.v1.TransferScope
 	2,  // 2: transfer.v1.TransferJob.status:type_name -> transfer.v1.TransferStatus
-	14, // 3: transfer.v1.TransferJob.created_at:type_name -> google.protobuf.Timestamp
-	14, // 4: transfer.v1.TransferJob.updated_at:type_name -> google.protobuf.Timestamp
+	16, // 3: transfer.v1.TransferJob.created_at:type_name -> google.protobuf.Timestamp
+	16, // 4: transfer.v1.TransferJob.updated_at:type_name -> google.protobuf.Timestamp
 	0,  // 5: transfer.v1.CreateExportRequest.format:type_name -> transfer.v1.TransferFormat
 	1,  // 6: transfer.v1.CreateExportRequest.scope:type_name -> transfer.v1.TransferScope
 	3,  // 7: transfer.v1.CreateExportResponse.job:type_name -> transfer.v1.TransferJob
@@ -1084,23 +1171,26 @@ var file_transfer_v1_transfer_proto_depIdxs = []int32{
 	1,  // 10: transfer.v1.CreateImportRequest.scope:type_name -> transfer.v1.TransferScope
 	3,  // 11: transfer.v1.CreateImportResponse.job:type_name -> transfer.v1.TransferJob
 	0,  // 12: transfer.v1.PreviewRestoreRequest.format:type_name -> transfer.v1.TransferFormat
-	14, // 13: transfer.v1.PreviewRestoreResponse.exported_at:type_name -> google.protobuf.Timestamp
+	16, // 13: transfer.v1.PreviewRestoreResponse.exported_at:type_name -> google.protobuf.Timestamp
 	3,  // 14: transfer.v1.GetImportResponse.job:type_name -> transfer.v1.TransferJob
-	4,  // 15: transfer.v1.TransferService.CreateExport:input_type -> transfer.v1.CreateExportRequest
-	6,  // 16: transfer.v1.TransferService.GetExport:input_type -> transfer.v1.GetExportRequest
-	10, // 17: transfer.v1.TransferService.PreviewRestore:input_type -> transfer.v1.PreviewRestoreRequest
-	8,  // 18: transfer.v1.TransferService.CreateImport:input_type -> transfer.v1.CreateImportRequest
-	12, // 19: transfer.v1.TransferService.GetImport:input_type -> transfer.v1.GetImportRequest
-	5,  // 20: transfer.v1.TransferService.CreateExport:output_type -> transfer.v1.CreateExportResponse
-	7,  // 21: transfer.v1.TransferService.GetExport:output_type -> transfer.v1.GetExportResponse
-	11, // 22: transfer.v1.TransferService.PreviewRestore:output_type -> transfer.v1.PreviewRestoreResponse
-	9,  // 23: transfer.v1.TransferService.CreateImport:output_type -> transfer.v1.CreateImportResponse
-	13, // 24: transfer.v1.TransferService.GetImport:output_type -> transfer.v1.GetImportResponse
-	20, // [20:25] is the sub-list for method output_type
-	15, // [15:20] is the sub-list for method input_type
-	15, // [15:15] is the sub-list for extension type_name
-	15, // [15:15] is the sub-list for extension extendee
-	0,  // [0:15] is the sub-list for field type_name
+	16, // 15: transfer.v1.BackupStatusResponse.verified_at:type_name -> google.protobuf.Timestamp
+	14, // 16: transfer.v1.TransferService.BackupStatus:input_type -> transfer.v1.BackupStatusRequest
+	4,  // 17: transfer.v1.TransferService.CreateExport:input_type -> transfer.v1.CreateExportRequest
+	6,  // 18: transfer.v1.TransferService.GetExport:input_type -> transfer.v1.GetExportRequest
+	10, // 19: transfer.v1.TransferService.PreviewRestore:input_type -> transfer.v1.PreviewRestoreRequest
+	8,  // 20: transfer.v1.TransferService.CreateImport:input_type -> transfer.v1.CreateImportRequest
+	12, // 21: transfer.v1.TransferService.GetImport:input_type -> transfer.v1.GetImportRequest
+	15, // 22: transfer.v1.TransferService.BackupStatus:output_type -> transfer.v1.BackupStatusResponse
+	5,  // 23: transfer.v1.TransferService.CreateExport:output_type -> transfer.v1.CreateExportResponse
+	7,  // 24: transfer.v1.TransferService.GetExport:output_type -> transfer.v1.GetExportResponse
+	11, // 25: transfer.v1.TransferService.PreviewRestore:output_type -> transfer.v1.PreviewRestoreResponse
+	9,  // 26: transfer.v1.TransferService.CreateImport:output_type -> transfer.v1.CreateImportResponse
+	13, // 27: transfer.v1.TransferService.GetImport:output_type -> transfer.v1.GetImportResponse
+	22, // [22:28] is the sub-list for method output_type
+	16, // [16:22] is the sub-list for method input_type
+	16, // [16:16] is the sub-list for extension type_name
+	16, // [16:16] is the sub-list for extension extendee
+	0,  // [0:16] is the sub-list for field type_name
 }
 
 func init() { file_transfer_v1_transfer_proto_init() }
@@ -1114,7 +1204,7 @@ func file_transfer_v1_transfer_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_transfer_v1_transfer_proto_rawDesc), len(file_transfer_v1_transfer_proto_rawDesc)),
 			NumEnums:      3,
-			NumMessages:   11,
+			NumMessages:   13,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

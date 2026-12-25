@@ -18,6 +18,21 @@ type TransferHandler struct {
 	users     *users.Service
 }
 
+func (h *TransferHandler) BackupStatus(ctx context.Context, _ *connect.Request[transferv1.BackupStatusRequest]) (*connect.Response[transferv1.BackupStatusResponse], error) {
+	if _, err := requirePrincipal(ctx); err != nil {
+		return nil, err
+	}
+	at, err := h.transfers.BackupStatus(ctx)
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, errors.New("backup status unavailable"))
+	}
+	out := &transferv1.BackupStatusResponse{}
+	if !at.IsZero() {
+		out.VerifiedAt = timestamppb.New(at)
+	}
+	return connect.NewResponse(out), nil
+}
+
 func (h *TransferHandler) CreateExport(
 	ctx context.Context,
 	req *connect.Request[transferv1.CreateExportRequest],

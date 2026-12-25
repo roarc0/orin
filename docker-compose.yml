@@ -15,5 +15,22 @@ services:
       timeout: 5s
       retries: 5
 
+  backups:
+    image: postgres:16-alpine
+    depends_on:
+      db:
+        condition: service_healthy
+    user: postgres
+    entrypoint: ["sh", "/opt/orin/backup.sh"]
+    environment:
+      PGHOST: db
+      PGUSER: orin
+      PGPASSWORD: orin
+      PGDATABASE: orin
+    volumes:
+      - backups:/var/lib/postgresql/data
+      - ./scripts/backup.sh:/opt/orin/backup.sh:ro
+
 volumes:
+  backups:
   pgdata:

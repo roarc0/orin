@@ -26,6 +26,12 @@ func NewService(db *sql.DB) *Service {
 	return &Service{db: db, q: dbsqlc.New(db)}
 }
 
+func (s *Service) BackupStatus(ctx context.Context) (time.Time, error) {
+	var at sql.NullTime
+	err := s.db.QueryRowContext(ctx, "SELECT max(verified_at) FROM backup_status").Scan(&at)
+	return at.Time, err
+}
+
 type ExportResult struct {
 	Job      *dbsqlc.TransferJob
 	Data     []byte

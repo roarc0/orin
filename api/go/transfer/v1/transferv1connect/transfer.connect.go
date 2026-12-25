@@ -33,6 +33,9 @@ const (
 // reflection-formatted method names, remove the leading slash and convert the remaining slash to a
 // period.
 const (
+	// TransferServiceBackupStatusProcedure is the fully-qualified name of the TransferService's
+	// BackupStatus RPC.
+	TransferServiceBackupStatusProcedure = "/transfer.v1.TransferService/BackupStatus"
 	// TransferServiceCreateExportProcedure is the fully-qualified name of the TransferService's
 	// CreateExport RPC.
 	TransferServiceCreateExportProcedure = "/transfer.v1.TransferService/CreateExport"
@@ -52,6 +55,7 @@ const (
 
 // TransferServiceClient is a client for the transfer.v1.TransferService service.
 type TransferServiceClient interface {
+	BackupStatus(context.Context, *connect.Request[v1.BackupStatusRequest]) (*connect.Response[v1.BackupStatusResponse], error)
 	CreateExport(context.Context, *connect.Request[v1.CreateExportRequest]) (*connect.Response[v1.CreateExportResponse], error)
 	GetExport(context.Context, *connect.Request[v1.GetExportRequest]) (*connect.Response[v1.GetExportResponse], error)
 	PreviewRestore(context.Context, *connect.Request[v1.PreviewRestoreRequest]) (*connect.Response[v1.PreviewRestoreResponse], error)
@@ -70,6 +74,12 @@ func NewTransferServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 	baseURL = strings.TrimRight(baseURL, "/")
 	transferServiceMethods := v1.File_transfer_v1_transfer_proto.Services().ByName("TransferService").Methods()
 	return &transferServiceClient{
+		backupStatus: connect.NewClient[v1.BackupStatusRequest, v1.BackupStatusResponse](
+			httpClient,
+			baseURL+TransferServiceBackupStatusProcedure,
+			connect.WithSchema(transferServiceMethods.ByName("BackupStatus")),
+			connect.WithClientOptions(opts...),
+		),
 		createExport: connect.NewClient[v1.CreateExportRequest, v1.CreateExportResponse](
 			httpClient,
 			baseURL+TransferServiceCreateExportProcedure,
@@ -105,11 +115,17 @@ func NewTransferServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 
 // transferServiceClient implements TransferServiceClient.
 type transferServiceClient struct {
+	backupStatus   *connect.Client[v1.BackupStatusRequest, v1.BackupStatusResponse]
 	createExport   *connect.Client[v1.CreateExportRequest, v1.CreateExportResponse]
 	getExport      *connect.Client[v1.GetExportRequest, v1.GetExportResponse]
 	previewRestore *connect.Client[v1.PreviewRestoreRequest, v1.PreviewRestoreResponse]
 	createImport   *connect.Client[v1.CreateImportRequest, v1.CreateImportResponse]
 	getImport      *connect.Client[v1.GetImportRequest, v1.GetImportResponse]
+}
+
+// BackupStatus calls transfer.v1.TransferService.BackupStatus.
+func (c *transferServiceClient) BackupStatus(ctx context.Context, req *connect.Request[v1.BackupStatusRequest]) (*connect.Response[v1.BackupStatusResponse], error) {
+	return c.backupStatus.CallUnary(ctx, req)
 }
 
 // CreateExport calls transfer.v1.TransferService.CreateExport.
@@ -139,6 +155,7 @@ func (c *transferServiceClient) GetImport(ctx context.Context, req *connect.Requ
 
 // TransferServiceHandler is an implementation of the transfer.v1.TransferService service.
 type TransferServiceHandler interface {
+	BackupStatus(context.Context, *connect.Request[v1.BackupStatusRequest]) (*connect.Response[v1.BackupStatusResponse], error)
 	CreateExport(context.Context, *connect.Request[v1.CreateExportRequest]) (*connect.Response[v1.CreateExportResponse], error)
 	GetExport(context.Context, *connect.Request[v1.GetExportRequest]) (*connect.Response[v1.GetExportResponse], error)
 	PreviewRestore(context.Context, *connect.Request[v1.PreviewRestoreRequest]) (*connect.Response[v1.PreviewRestoreResponse], error)
@@ -153,6 +170,12 @@ type TransferServiceHandler interface {
 // and JSON codecs. They also support gzip compression.
 func NewTransferServiceHandler(svc TransferServiceHandler, opts ...connect.HandlerOption) (string, http.Handler) {
 	transferServiceMethods := v1.File_transfer_v1_transfer_proto.Services().ByName("TransferService").Methods()
+	transferServiceBackupStatusHandler := connect.NewUnaryHandler(
+		TransferServiceBackupStatusProcedure,
+		svc.BackupStatus,
+		connect.WithSchema(transferServiceMethods.ByName("BackupStatus")),
+		connect.WithHandlerOptions(opts...),
+	)
 	transferServiceCreateExportHandler := connect.NewUnaryHandler(
 		TransferServiceCreateExportProcedure,
 		svc.CreateExport,
@@ -185,6 +208,8 @@ func NewTransferServiceHandler(svc TransferServiceHandler, opts ...connect.Handl
 	)
 	return "/transfer.v1.TransferService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
+		case TransferServiceBackupStatusProcedure:
+			transferServiceBackupStatusHandler.ServeHTTP(w, r)
 		case TransferServiceCreateExportProcedure:
 			transferServiceCreateExportHandler.ServeHTTP(w, r)
 		case TransferServiceGetExportProcedure:
@@ -203,6 +228,10 @@ func NewTransferServiceHandler(svc TransferServiceHandler, opts ...connect.Handl
 
 // UnimplementedTransferServiceHandler returns CodeUnimplemented from all methods.
 type UnimplementedTransferServiceHandler struct{}
+
+func (UnimplementedTransferServiceHandler) BackupStatus(context.Context, *connect.Request[v1.BackupStatusRequest]) (*connect.Response[v1.BackupStatusResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("transfer.v1.TransferService.BackupStatus is not implemented"))
+}
 
 func (UnimplementedTransferServiceHandler) CreateExport(context.Context, *connect.Request[v1.CreateExportRequest]) (*connect.Response[v1.CreateExportResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("transfer.v1.TransferService.CreateExport is not implemented"))

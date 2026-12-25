@@ -34,7 +34,7 @@ dev api_port=env("PORT", "8080") ui_port="5173":
             echo "Google sign-in uses $ORIN_PUBLIC_URL. Check the UI port and registered callback."
         fi
     fi
-    docker compose up -d --wait db
+    docker compose up -d --wait db backups
     cleanup() {
         trap '' INT TERM EXIT
         echo; echo "Stopping dev services..."
@@ -42,7 +42,7 @@ dev api_port=env("PORT", "8080") ui_port="5173":
         kill -INT 0 2>/dev/null || true
         wait 2>/dev/null || true
         pkill -f "$PWD/backend/tmp/main" 2>/dev/null || true
-        docker compose stop db >/dev/null
+        docker compose stop backups db >/dev/null
     }
     trap cleanup INT TERM EXIT
     (cd backend && go run github.com/air-verse/air@latest 2>&1 | sed 's/^/[backend]  /') &

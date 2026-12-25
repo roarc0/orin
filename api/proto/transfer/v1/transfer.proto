@@ -78,7 +78,11 @@ message PreviewRestoreResponse {
 message GetImportRequest  { string id = 1; }
 message GetImportResponse { TransferJob job = 1; }
 
+message BackupStatusRequest {}
+message BackupStatusResponse { google.protobuf.Timestamp verified_at = 1; }
+
 service TransferService {
+  rpc BackupStatus (BackupStatusRequest) returns (BackupStatusResponse);
   rpc CreateExport (CreateExportRequest) returns (CreateExportResponse);
   rpc GetExport    (GetExportRequest)    returns (GetExportResponse);
   rpc PreviewRestore (PreviewRestoreRequest) returns (PreviewRestoreResponse);
