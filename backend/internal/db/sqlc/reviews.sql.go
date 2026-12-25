@@ -15,7 +15,7 @@ import (
 const recallHistory = `-- name: RecallHistory :many
 SELECT c.public_id, l.reviewed_at, l.rating
 FROM cards c JOIN review_logs l ON l.card_id=c.id
-JOIN notes n ON n.id=c.note_id JOIN decks d ON d.id=n.deck_id
+JOIN notes n ON n.id=c.note_id JOIN decks d ON d.id=n.deck_id AND NOT d.in_trash
 WHERE d.user_id=$1 AND c.public_id IN (SELECT jsonb_array_elements_text($2::jsonb))
 ORDER BY l.reviewed_at,l.id
 `
@@ -59,7 +59,7 @@ WITH previous AS (
     SELECT c.id, c.public_id, c.note_id, c.template, c.due_at, c.interval_days, c.ease_factor, c.repetitions, c.lapses, c.last_reviewed_at, c.created_at, c.updated_at, c.retired
     FROM cards c
     JOIN notes n ON n.id = c.note_id
-    JOIN decks d ON d.id = n.deck_id
+    JOIN decks d ON d.id = n.deck_id AND NOT d.in_trash
     WHERE c.public_id = $1 AND d.user_id = $2
       AND NOT c.retired AND NOT n.suspended AND NOT n.trashed AND c.due_at <= NOW() AND c.due_at=$3::timestamptz AND NOT d.archived
       AND NOT EXISTS (SELECT 1 FROM held_cards h WHERE h.deck_id=d.id AND h.card_id=c.id)
@@ -144,7 +144,7 @@ const studyDays = `-- name: StudyDays :many
 SELECT d.public_id, ($1::date - (l.reviewed_at AT TIME ZONE $2::text)::date)::int AS days_ago,
     count(*)::int AS reviews, count(*) FILTER (WHERE l.rating=1)::int AS missed
 FROM review_logs l
-JOIN cards c ON c.id=l.card_id JOIN notes n ON n.id=c.note_id JOIN decks d ON d.id=n.deck_id
+JOIN cards c ON c.id=l.card_id JOIN notes n ON n.id=c.note_id JOIN decks d ON d.id=n.deck_id AND NOT d.in_trash
 WHERE d.user_id=$3
 GROUP BY d.public_id, days_ago
 `
@@ -202,7 +202,7 @@ FROM decks d LEFT JOIN notes n ON n.deck_id=d.id AND NOT d.archived AND NOT n.su
 LEFT JOIN cards c ON c.note_id=n.id AND NOT c.retired
     AND c.id NOT IN (SELECT h.card_id FROM held_cards h JOIN decks limited ON limited.id=h.deck_id WHERE limited.user_id=$4)
 LEFT JOIN coach_cards coach ON coach.card_id=c.id
-WHERE d.user_id=$4
+WHERE NOT d.in_trash AND d.user_id=$4
 GROUP BY d.public_id,d.name,day_index ORDER BY d.name,d.public_id
 `
 

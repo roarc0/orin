@@ -12,7 +12,7 @@ FROM decks d
 LEFT JOIN notes n ON n.deck_id = d.id AND NOT n.trashed
 LEFT JOIN cards c ON c.note_id = n.id AND NOT c.retired
 LEFT JOIN held_cards h ON h.card_id=c.id AND h.deck_id=d.id
-WHERE d.user_id = $1
+WHERE d.user_id = $1 AND NOT d.in_trash
 GROUP BY d.id
 ORDER BY d.created_at DESC;
 
@@ -35,7 +35,7 @@ FROM decks d
 LEFT JOIN notes n ON n.deck_id = d.id AND NOT n.trashed
 LEFT JOIN cards c ON c.note_id = n.id AND NOT c.retired
 LEFT JOIN held_cards h ON h.card_id=c.id AND h.deck_id=d.id
-WHERE d.public_id = $1 AND d.user_id = $2
+WHERE d.public_id = $1 AND d.user_id = $2 AND NOT d.in_trash
 GROUP BY d.id;
 
 -- name: UpdateDeck :one
@@ -46,14 +46,14 @@ UPDATE decks SET name = $3, description = $4,
     topics = coalesce(sqlc.narg(topics),topics), new_limit = coalesce(sqlc.narg(new_limit),new_limit),
     study_zone = coalesce(nullif(sqlc.arg(study_zone)::text,''),study_zone),
     updated_at = NOW()
-WHERE public_id = $1 AND user_id = $2 RETURNING *;
+WHERE public_id = $1 AND user_id = $2 AND NOT in_trash RETURNING *;
 
 -- name: DeleteDeck :exec
 DELETE FROM decks WHERE public_id = $1 AND user_id = $2;
 
 -- name: DuplicateDeck :one
 WITH source AS (
-  SELECT src.* FROM decks src WHERE src.public_id=sqlc.arg(source_id) AND src.user_id=sqlc.arg(owner)
+  SELECT src.* FROM decks src WHERE NOT src.in_trash AND src.public_id=sqlc.arg(source_id) AND src.user_id=sqlc.arg(owner)
 ), clone AS (
   INSERT INTO decks(public_id,user_id,name,description,color,icon,topics,new_limit,study_zone)
   SELECT sqlc.arg(clone_id),user_id,sqlc.arg(clone_name),description,color,icon,topics,new_limit,study_zone FROM source
@@ -69,3 +69,19 @@ WITH source AS (
   JOIN cards c ON c.note_id=o.id WHERE NOT c.retired
 )
 SELECT * FROM clone;
+
+-- name: ListDeckTrash :many
+SELECT public_id,name FROM decks WHERE user_id=$1 AND in_trash ORDER BY updated_at DESC;
+
+-- name: SetDeckTrash :execrows
+UPDATE decks SET in_trash=$3,updated_at=now() WHERE user_id=$1 AND public_id=$2 AND in_trash<>$3;
+
+-- name: SetTopics :execrows
+WITH locked AS (
+ SELECT d.id,d.public_id FROM decks d
+ WHERE d.user_id=sqlc.arg(owner) AND NOT d.in_trash
+ AND d.topics=(sqlc.arg(changes)::jsonb->d.public_id->>'before')
+ ORDER BY d.id FOR UPDATE
+)
+UPDATE decks d SET topics=sqlc.arg(changes)::jsonb->locked.public_id->>'after', updated_at=now()
+FROM locked WHERE d.id=locked.id AND (SELECT count(*) FROM locked)=sqlc.arg(expected)::int;

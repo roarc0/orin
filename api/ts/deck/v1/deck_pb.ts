@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file deck/v1/deck.proto.
  */
 export const file_deck_v1_deck: GenFile = /*@__PURE__*/
-  fileDesc("ChJkZWNrL3YxL2RlY2sucHJvdG8SB2RlY2sudjEiogMKBERlY2sSCgoCaWQYASABKAkSDAoEbmFtZRgCIAEoCRITCgtkZXNjcmlwdGlvbhgDIAEoCRISCgpjYXJkX2NvdW50GAQgASgFEhEKCWR1ZV9jb3VudBgFIAEoBRIuCgpjcmVhdGVkX2F0GAYgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIuCgp1cGRhdGVkX2F0GAcgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBINCgVjb2xvchgIIAEoCRIMCgRpY29uGAkgASgJEhcKD3N1c3BlbmRlZF9jb3VudBgKIAEoBRIOCgZwaW5uZWQYCyABKAgSEAoIYXJjaGl2ZWQYDCABKAgSDgoGdG9waWNzGA0gASgJEhEKCW5ld19saW1pdBgOIAEoBRIRCgluZXdfY291bnQYDyABKAUSFgoObGVhcm5pbmdfY291bnQYECABKAUSFAoMbWF0dXJlX2NvdW50GBEgASgFEhIKCmhlbGRfY291bnQYEiABKAUSFAoMbGFzdF9zdHVkaWVkGBMgASgDIhIKEExpc3REZWNrc1JlcXVlc3QiMQoRTGlzdERlY2tzUmVzcG9uc2USHAoFZGVja3MYASADKAsyDS5kZWNrLnYxLkRlY2siqgEKEUNyZWF0ZURlY2tSZXF1ZXN0EgwKBG5hbWUYASABKAkSEwoLZGVzY3JpcHRpb24YAiABKAkSDQoFY29sb3IYAyABKAkSDAoEaWNvbhgEIAEoCRIOCgZ0b3BpY3MYBSABKAkSFgoJbmV3X2xpbWl0GAYgASgFSACIAQESDAoEem9uZRgHIAEoCRIRCgljb3B5X2Zyb20YCCABKAlCDAoKX25ld19saW1pdCIxChJDcmVhdGVEZWNrUmVzcG9uc2USGwoEZGVjaxgBIAEoCzINLmRlY2sudjEuRGVjayIcCg5HZXREZWNrUmVxdWVzdBIKCgJpZBgBIAEoCSIuCg9HZXREZWNrUmVzcG9uc2USGwoEZGVjaxgBIAEoCzINLmRlY2sudjEuRGVjayKUAgoRVXBkYXRlRGVja1JlcXVlc3QSCgoCaWQYASABKAkSDAoEbmFtZRgCIAEoCRITCgtkZXNjcmlwdGlvbhgDIAEoCRISCgVjb2xvchgEIAEoCUgAiAEBEhEKBGljb24YBSABKAlIAYgBARITCgZwaW5uZWQYBiABKAhIAogBARIVCghhcmNoaXZlZBgHIAEoCEgDiAEBEhMKBnRvcGljcxgIIAEoCUgEiAEBEhYKCW5ld19saW1pdBgJIAEoBUgFiAEBEgwKBHpvbmUYCiABKAlCCAoGX2NvbG9yQgcKBV9pY29uQgkKB19waW5uZWRCCwoJX2FyY2hpdmVkQgkKB190b3BpY3NCDAoKX25ld19saW1pdCIxChJVcGRhdGVEZWNrUmVzcG9uc2USGwoEZGVjaxgBIAEoCzINLmRlY2sudjEuRGVjayIfChFEZWxldGVEZWNrUmVxdWVzdBIKCgJpZBgBIAEoCSIUChJEZWxldGVEZWNrUmVzcG9uc2Uy5AIKC0RlY2tTZXJ2aWNlEkIKCUxpc3REZWNrcxIZLmRlY2sudjEuTGlzdERlY2tzUmVxdWVzdBoaLmRlY2sudjEuTGlzdERlY2tzUmVzcG9uc2USRQoKQ3JlYXRlRGVjaxIaLmRlY2sudjEuQ3JlYXRlRGVja1JlcXVlc3QaGy5kZWNrLnYxLkNyZWF0ZURlY2tSZXNwb25zZRI8CgdHZXREZWNrEhcuZGVjay52MS5HZXREZWNrUmVxdWVzdBoYLmRlY2sudjEuR2V0RGVja1Jlc3BvbnNlEkUKClVwZGF0ZURlY2sSGi5kZWNrLnYxLlVwZGF0ZURlY2tSZXF1ZXN0GhsuZGVjay52MS5VcGRhdGVEZWNrUmVzcG9uc2USRQoKRGVsZXRlRGVjaxIaLmRlY2sudjEuRGVsZXRlRGVja1JlcXVlc3QaGy5kZWNrLnYxLkRlbGV0ZURlY2tSZXNwb25zZUKCAQoLY29tLmRlY2sudjFCCURlY2tQcm90b1ABWitnaXRodWIuY29tL3JvYXJjL29yaW4vYXBpL2dvL2RlY2svdjE7ZGVja3YxogIDRFhYqgIHRGVjay5WMcoCB0RlY2tcVjHiAhNEZWNrXFYxXEdQQk1ldGFkYXRh6gIIRGVjazo6VjFiBnByb3RvMw", [file_google_protobuf_timestamp]);
+  fileDesc("ChJkZWNrL3YxL2RlY2sucHJvdG8SB2RlY2sudjEiogMKBERlY2sSCgoCaWQYASABKAkSDAoEbmFtZRgCIAEoCRITCgtkZXNjcmlwdGlvbhgDIAEoCRISCgpjYXJkX2NvdW50GAQgASgFEhEKCWR1ZV9jb3VudBgFIAEoBRIuCgpjcmVhdGVkX2F0GAYgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIuCgp1cGRhdGVkX2F0GAcgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBINCgVjb2xvchgIIAEoCRIMCgRpY29uGAkgASgJEhcKD3N1c3BlbmRlZF9jb3VudBgKIAEoBRIOCgZwaW5uZWQYCyABKAgSEAoIYXJjaGl2ZWQYDCABKAgSDgoGdG9waWNzGA0gASgJEhEKCW5ld19saW1pdBgOIAEoBRIRCgluZXdfY291bnQYDyABKAUSFgoObGVhcm5pbmdfY291bnQYECABKAUSFAoMbWF0dXJlX2NvdW50GBEgASgFEhIKCmhlbGRfY291bnQYEiABKAUSFAoMbGFzdF9zdHVkaWVkGBMgASgDIikKEExpc3REZWNrc1JlcXVlc3QSFQoNaW5jbHVkZV90cmFzaBgBIAEoCCJPChFMaXN0RGVja3NSZXNwb25zZRIcCgVkZWNrcxgBIAMoCzINLmRlY2sudjEuRGVjaxIcCgV0cmFzaBgCIAMoCzINLmRlY2sudjEuRGVjayKqAQoRQ3JlYXRlRGVja1JlcXVlc3QSDAoEbmFtZRgBIAEoCRITCgtkZXNjcmlwdGlvbhgCIAEoCRINCgVjb2xvchgDIAEoCRIMCgRpY29uGAQgASgJEg4KBnRvcGljcxgFIAEoCRIWCgluZXdfbGltaXQYBiABKAVIAIgBARIMCgR6b25lGAcgASgJEhEKCWNvcHlfZnJvbRgIIAEoCUIMCgpfbmV3X2xpbWl0IjEKEkNyZWF0ZURlY2tSZXNwb25zZRIbCgRkZWNrGAEgASgLMg0uZGVjay52MS5EZWNrIhwKDkdldERlY2tSZXF1ZXN0EgoKAmlkGAEgASgJIi4KD0dldERlY2tSZXNwb25zZRIbCgRkZWNrGAEgASgLMg0uZGVjay52MS5EZWNrIpQCChFVcGRhdGVEZWNrUmVxdWVzdBIKCgJpZBgBIAEoCRIMCgRuYW1lGAIgASgJEhMKC2Rlc2NyaXB0aW9uGAMgASgJEhIKBWNvbG9yGAQgASgJSACIAQESEQoEaWNvbhgFIAEoCUgBiAEBEhMKBnBpbm5lZBgGIAEoCEgCiAEBEhUKCGFyY2hpdmVkGAcgASgISAOIAQESEwoGdG9waWNzGAggASgJSASIAQESFgoJbmV3X2xpbWl0GAkgASgFSAWIAQESDAoEem9uZRgKIAEoCUIICgZfY29sb3JCBwoFX2ljb25CCQoHX3Bpbm5lZEILCglfYXJjaGl2ZWRCCQoHX3RvcGljc0IMCgpfbmV3X2xpbWl0IjEKElVwZGF0ZURlY2tSZXNwb25zZRIbCgRkZWNrGAEgASgLMg0uZGVjay52MS5EZWNrIh8KEURlbGV0ZURlY2tSZXF1ZXN0EgoKAmlkGAEgASgJIhQKEkRlbGV0ZURlY2tSZXNwb25zZSIgChJSZXN0b3JlRGVja1JlcXVlc3QSCgoCaWQYASABKAkiFQoTUmVzdG9yZURlY2tSZXNwb25zZSI4CgtUb3BpY0NoYW5nZRIKCgJpZBgBIAEoCRIOCgZiZWZvcmUYAiABKAkSDQoFYWZ0ZXIYAyABKAkiOQoQU2V0VG9waWNzUmVxdWVzdBIlCgdjaGFuZ2VzGAEgAygLMhQuZGVjay52MS5Ub3BpY0NoYW5nZSITChFTZXRUb3BpY3NSZXNwb25zZTLyAwoLRGVja1NlcnZpY2USSAoLUmVzdG9yZURlY2sSGy5kZWNrLnYxLlJlc3RvcmVEZWNrUmVxdWVzdBocLmRlY2sudjEuUmVzdG9yZURlY2tSZXNwb25zZRJCCglTZXRUb3BpY3MSGS5kZWNrLnYxLlNldFRvcGljc1JlcXVlc3QaGi5kZWNrLnYxLlNldFRvcGljc1Jlc3BvbnNlEkIKCUxpc3REZWNrcxIZLmRlY2sudjEuTGlzdERlY2tzUmVxdWVzdBoaLmRlY2sudjEuTGlzdERlY2tzUmVzcG9uc2USRQoKQ3JlYXRlRGVjaxIaLmRlY2sudjEuQ3JlYXRlRGVja1JlcXVlc3QaGy5kZWNrLnYxLkNyZWF0ZURlY2tSZXNwb25zZRI8CgdHZXREZWNrEhcuZGVjay52MS5HZXREZWNrUmVxdWVzdBoYLmRlY2sudjEuR2V0RGVja1Jlc3BvbnNlEkUKClVwZGF0ZURlY2sSGi5kZWNrLnYxLlVwZGF0ZURlY2tSZXF1ZXN0GhsuZGVjay52MS5VcGRhdGVEZWNrUmVzcG9uc2USRQoKRGVsZXRlRGVjaxIaLmRlY2sudjEuRGVsZXRlRGVja1JlcXVlc3QaGy5kZWNrLnYxLkRlbGV0ZURlY2tSZXNwb25zZUKCAQoLY29tLmRlY2sudjFCCURlY2tQcm90b1ABWitnaXRodWIuY29tL3JvYXJjL29yaW4vYXBpL2dvL2RlY2svdjE7ZGVja3YxogIDRFhYqgIHRGVjay5WMcoCB0RlY2tcVjHiAhNEZWNrXFYxXEdQQk1ldGFkYXRh6gIIRGVjazo6VjFiBnByb3RvMw", [file_google_protobuf_timestamp]);
 
 /**
  * @generated from message deck.v1.Deck
@@ -131,6 +131,10 @@ export const DeckSchema: GenMessage<Deck> = /*@__PURE__*/
  * @generated from message deck.v1.ListDecksRequest
  */
 export type ListDecksRequest = Message<"deck.v1.ListDecksRequest"> & {
+  /**
+   * @generated from field: bool include_trash = 1;
+   */
+  includeTrash: boolean;
 };
 
 /**
@@ -148,6 +152,11 @@ export type ListDecksResponse = Message<"deck.v1.ListDecksResponse"> & {
    * @generated from field: repeated deck.v1.Deck decks = 1;
    */
   decks: Deck[];
+
+  /**
+   * @generated from field: repeated deck.v1.Deck trash = 2;
+   */
+  trash: Deck[];
 };
 
 /**
@@ -372,9 +381,112 @@ export const DeleteDeckResponseSchema: GenMessage<DeleteDeckResponse> = /*@__PUR
   messageDesc(file_deck_v1_deck, 10);
 
 /**
+ * @generated from message deck.v1.RestoreDeckRequest
+ */
+export type RestoreDeckRequest = Message<"deck.v1.RestoreDeckRequest"> & {
+  /**
+   * @generated from field: string id = 1;
+   */
+  id: string;
+};
+
+/**
+ * Describes the message deck.v1.RestoreDeckRequest.
+ * Use `create(RestoreDeckRequestSchema)` to create a new message.
+ */
+export const RestoreDeckRequestSchema: GenMessage<RestoreDeckRequest> = /*@__PURE__*/
+  messageDesc(file_deck_v1_deck, 11);
+
+/**
+ * @generated from message deck.v1.RestoreDeckResponse
+ */
+export type RestoreDeckResponse = Message<"deck.v1.RestoreDeckResponse"> & {
+};
+
+/**
+ * Describes the message deck.v1.RestoreDeckResponse.
+ * Use `create(RestoreDeckResponseSchema)` to create a new message.
+ */
+export const RestoreDeckResponseSchema: GenMessage<RestoreDeckResponse> = /*@__PURE__*/
+  messageDesc(file_deck_v1_deck, 12);
+
+/**
+ * @generated from message deck.v1.TopicChange
+ */
+export type TopicChange = Message<"deck.v1.TopicChange"> & {
+  /**
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * @generated from field: string before = 2;
+   */
+  before: string;
+
+  /**
+   * @generated from field: string after = 3;
+   */
+  after: string;
+};
+
+/**
+ * Describes the message deck.v1.TopicChange.
+ * Use `create(TopicChangeSchema)` to create a new message.
+ */
+export const TopicChangeSchema: GenMessage<TopicChange> = /*@__PURE__*/
+  messageDesc(file_deck_v1_deck, 13);
+
+/**
+ * @generated from message deck.v1.SetTopicsRequest
+ */
+export type SetTopicsRequest = Message<"deck.v1.SetTopicsRequest"> & {
+  /**
+   * @generated from field: repeated deck.v1.TopicChange changes = 1;
+   */
+  changes: TopicChange[];
+};
+
+/**
+ * Describes the message deck.v1.SetTopicsRequest.
+ * Use `create(SetTopicsRequestSchema)` to create a new message.
+ */
+export const SetTopicsRequestSchema: GenMessage<SetTopicsRequest> = /*@__PURE__*/
+  messageDesc(file_deck_v1_deck, 14);
+
+/**
+ * @generated from message deck.v1.SetTopicsResponse
+ */
+export type SetTopicsResponse = Message<"deck.v1.SetTopicsResponse"> & {
+};
+
+/**
+ * Describes the message deck.v1.SetTopicsResponse.
+ * Use `create(SetTopicsResponseSchema)` to create a new message.
+ */
+export const SetTopicsResponseSchema: GenMessage<SetTopicsResponse> = /*@__PURE__*/
+  messageDesc(file_deck_v1_deck, 15);
+
+/**
  * @generated from service deck.v1.DeckService
  */
 export const DeckService: GenService<{
+  /**
+   * @generated from rpc deck.v1.DeckService.RestoreDeck
+   */
+  restoreDeck: {
+    methodKind: "unary";
+    input: typeof RestoreDeckRequestSchema;
+    output: typeof RestoreDeckResponseSchema;
+  },
+  /**
+   * @generated from rpc deck.v1.DeckService.SetTopics
+   */
+  setTopics: {
+    methodKind: "unary";
+    input: typeof SetTopicsRequestSchema;
+    output: typeof SetTopicsResponseSchema;
+  },
   /**
    * @generated from rpc deck.v1.DeckService.ListDecks
    */

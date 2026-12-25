@@ -91,7 +91,7 @@ const getCardByPublicID = `-- name: GetCardByPublicID :one
 SELECT c.id, c.public_id, c.note_id, c.template, c.due_at, c.interval_days, c.ease_factor, c.repetitions, c.lapses, c.last_reviewed_at, c.created_at, c.updated_at, c.retired, d.user_id
 FROM cards c
 JOIN notes n ON n.id = c.note_id
-JOIN decks d ON d.id = n.deck_id
+JOIN decks d ON d.id = n.deck_id AND NOT d.in_trash
 WHERE c.public_id = $1 AND NOT c.retired AND NOT n.suspended AND NOT n.trashed LIMIT 1
 `
 
@@ -185,7 +185,7 @@ SELECT c.public_id, c.template, c.due_at, c.interval_days, c.ease_factor,
 FROM cards c
 JOIN notes n ON n.id = c.note_id
 JOIN card_types ct ON ct.id = n.card_type_id
-JOIN decks d ON d.id = n.deck_id
+JOIN decks d ON d.id = n.deck_id AND NOT d.in_trash
 LEFT JOIN coach_cards coach ON $1::text='coach' AND coach.card_id=c.id
 WHERE (d.public_id = $2
        OR ($2::text = '' AND NOT d.archived AND ($3::int = 1 OR $1::text <> '' OR $4::text <> '')))

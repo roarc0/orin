@@ -84,6 +84,7 @@ type Deck struct {
 	Topics      string    `json:"topics"`
 	NewLimit    int32     `json:"new_limit"`
 	StudyZone   string    `json:"study_zone"`
+	InTrash     bool      `json:"in_trash"`
 }
 
 type HeldCard struct {

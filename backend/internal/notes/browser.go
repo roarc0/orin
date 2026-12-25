@@ -28,7 +28,7 @@ WITH held AS MATERIALIZED (
      THEN 'cloze' ELSE t.name END AS kind,
   regexp_replace(coalesce(nullif(n.fields->>'front',''),n.fields->>'text',n.fields->>'field_1',''), '</?(b|i|ul|ol|li|table|thead|tbody|tr|th|td)>|<img src="data:image/[^"]+">|<span style="color: ?#[a-f0-9]{6};?">|</span>', '', 'gi') AS front,
   regexp_replace(coalesce(nullif(n.fields->>'back',''),n.fields->>'field_2',''), '</?(b|i|ul|ol|li|table|thead|tbody|tr|th|td)>|<img src="data:image/[^"]+">|<span style="color: ?#[a-f0-9]{6};?">|</span>', '', 'gi') AS back
- FROM notes n JOIN decks d ON d.id=n.deck_id JOIN card_types t ON t.id=n.card_type_id
+ FROM notes n JOIN decks d ON d.id=n.deck_id AND NOT d.in_trash JOIN card_types t ON t.id=n.card_type_id
  WHERE d.user_id=$1 AND n.trashed=($4='trash')
 ), grouped AS (
  SELECT *,count(*) OVER(PARTITION BY lower(trim(regexp_replace(front,'[[:space:][:punct:]]+',' ','g')))) AS copies
@@ -127,7 +127,7 @@ func changeNote(ctx context.Context, tx *sql.Tx, uid int64, c *pb.NoteChange) (*
 	var kind, deck string
 	var flagged, suspended, trashed bool
 	err := tx.QueryRowContext(ctx, `SELECT n.fields,t.name,d.public_id,n.flagged,n.suspended,n.trashed
- FROM notes n JOIN decks d ON d.id=n.deck_id JOIN card_types t ON t.id=n.card_type_id
+ FROM notes n JOIN decks d ON d.id=n.deck_id AND NOT d.in_trash JOIN card_types t ON t.id=n.card_type_id
  WHERE n.public_id=$1 AND d.user_id=$2 AND n.xmin::text=$3 FOR UPDATE OF n`, c.Id, uid, c.Revision).Scan(&raw, &kind, &deck, &flagged, &suspended, &trashed)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrConflict
@@ -189,7 +189,7 @@ func changeNote(ctx context.Context, tx *sql.Tx, uid int64, c *pb.NoteChange) (*
 	}
 	err = tx.QueryRowContext(ctx, `UPDATE notes n SET deck_id=d.id,fields=$4,flagged=coalesce($5,n.flagged),
  suspended=coalesce($6,n.suspended),trashed=coalesce($7,n.trashed),updated_at=now()
- FROM decks d WHERE n.public_id=$1 AND d.user_id=$2 AND d.public_id=$3 RETURNING n.xmin::text`,
+ FROM decks d WHERE NOT d.in_trash AND n.public_id=$1 AND d.user_id=$2 AND d.public_id=$3 RETURNING n.xmin::text`,
 		c.Id, uid, dest, raw, c.Flagged, c.Suspended, c.Trashed).Scan(&undo.Revision)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrConflict

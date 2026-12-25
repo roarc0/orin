@@ -26,7 +26,7 @@ func (s *Service) Paste(ctx context.Context, uid int64, req *pb.PasteNotesReques
 		return nil, err
 	}
 	defer tx.Rollback()
-	lookup := "SELECT id FROM decks WHERE public_id=$1 AND user_id=$2 AND NOT archived"
+	lookup := "SELECT id FROM decks WHERE NOT in_trash AND public_id=$1 AND user_id=$2 AND NOT archived"
 	if len(selected) > 0 {
 		lookup += " FOR UPDATE"
 	}

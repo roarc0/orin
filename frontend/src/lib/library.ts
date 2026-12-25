@@ -1,6 +1,7 @@
 export const topics = (s:string) => [...new Set(s.split(',').map(t=>t.trim()).filter(Boolean))];
 
-export function topicColor(name:string) {
+export function topicColor(name:string, colors:Record<string,string>={}) {
+  if(Object.hasOwn(colors,name)) return colors[name];
   let hash=0;
   for (const ch of name) hash=(hash*31+ch.codePointAt(0)!)>>>0;
   return 'oklch(65% 0.16 '+hash%360+')';

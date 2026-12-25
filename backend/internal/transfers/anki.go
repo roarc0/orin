@@ -27,12 +27,12 @@ func (s *Service) PreviewAnki(ctx context.Context, uid int64, data []byte, desti
 func inspectAnki(ctx context.Context, tx *sql.Tx, uid int64, in *exporters.ImportResult, destination string, skip bool) (*pb.PreviewRestoreResponse, error) {
 	if destination != "" {
 		var id int64
-		if err := tx.QueryRowContext(ctx, "SELECT id FROM decks WHERE public_id=$1 AND user_id=$2 AND NOT archived", destination, uid).Scan(&id); err != nil {
+		if err := tx.QueryRowContext(ctx, "SELECT id FROM decks WHERE NOT in_trash AND public_id=$1 AND user_id=$2 AND NOT archived", destination, uid).Scan(&id); err != nil {
 			return nil, err
 		}
 	}
 	rows, err := tx.QueryContext(ctx, `SELECT coalesce(nullif(n.fields->>'front',''),n.fields->>'text',n.fields->>'field_1','')
- FROM notes n JOIN decks d ON n.deck_id=d.id WHERE d.user_id=$1 AND NOT n.trashed AND ($2='' OR d.public_id=$2)`, uid, destination)
+ FROM notes n JOIN decks d ON n.deck_id=d.id AND NOT d.in_trash WHERE d.user_id=$1 AND NOT n.trashed AND ($2='' OR d.public_id=$2)`, uid, destination)
 	if err != nil {
 		return nil, err
 	}

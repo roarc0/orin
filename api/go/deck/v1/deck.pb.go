@@ -214,6 +214,7 @@ func (x *Deck) GetLastStudied() int64 {
 
 type ListDecksRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
+	IncludeTrash  bool                   `protobuf:"varint,1,opt,name=include_trash,json=includeTrash,proto3" json:"include_trash,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -248,9 +249,17 @@ func (*ListDecksRequest) Descriptor() ([]byte, []int) {
 	return file_deck_v1_deck_proto_rawDescGZIP(), []int{1}
 }
 
+func (x *ListDecksRequest) GetIncludeTrash() bool {
+	if x != nil {
+		return x.IncludeTrash
+	}
+	return false
+}
+
 type ListDecksResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Decks         []*Deck                `protobuf:"bytes,1,rep,name=decks,proto3" json:"decks,omitempty"`
+	Trash         []*Deck                `protobuf:"bytes,2,rep,name=trash,proto3" json:"trash,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -288,6 +297,13 @@ func (*ListDecksResponse) Descriptor() ([]byte, []int) {
 func (x *ListDecksResponse) GetDecks() []*Deck {
 	if x != nil {
 		return x.Decks
+	}
+	return nil
+}
+
+func (x *ListDecksResponse) GetTrash() []*Deck {
+	if x != nil {
+		return x.Trash
 	}
 	return nil
 }
@@ -765,6 +781,226 @@ func (*DeleteDeckResponse) Descriptor() ([]byte, []int) {
 	return file_deck_v1_deck_proto_rawDescGZIP(), []int{10}
 }
 
+type RestoreDeckRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RestoreDeckRequest) Reset() {
+	*x = RestoreDeckRequest{}
+	mi := &file_deck_v1_deck_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RestoreDeckRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RestoreDeckRequest) ProtoMessage() {}
+
+func (x *RestoreDeckRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_deck_v1_deck_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RestoreDeckRequest.ProtoReflect.Descriptor instead.
+func (*RestoreDeckRequest) Descriptor() ([]byte, []int) {
+	return file_deck_v1_deck_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *RestoreDeckRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+type RestoreDeckResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RestoreDeckResponse) Reset() {
+	*x = RestoreDeckResponse{}
+	mi := &file_deck_v1_deck_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RestoreDeckResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RestoreDeckResponse) ProtoMessage() {}
+
+func (x *RestoreDeckResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_deck_v1_deck_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RestoreDeckResponse.ProtoReflect.Descriptor instead.
+func (*RestoreDeckResponse) Descriptor() ([]byte, []int) {
+	return file_deck_v1_deck_proto_rawDescGZIP(), []int{12}
+}
+
+type TopicChange struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Before        string                 `protobuf:"bytes,2,opt,name=before,proto3" json:"before,omitempty"`
+	After         string                 `protobuf:"bytes,3,opt,name=after,proto3" json:"after,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TopicChange) Reset() {
+	*x = TopicChange{}
+	mi := &file_deck_v1_deck_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TopicChange) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TopicChange) ProtoMessage() {}
+
+func (x *TopicChange) ProtoReflect() protoreflect.Message {
+	mi := &file_deck_v1_deck_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TopicChange.ProtoReflect.Descriptor instead.
+func (*TopicChange) Descriptor() ([]byte, []int) {
+	return file_deck_v1_deck_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *TopicChange) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *TopicChange) GetBefore() string {
+	if x != nil {
+		return x.Before
+	}
+	return ""
+}
+
+func (x *TopicChange) GetAfter() string {
+	if x != nil {
+		return x.After
+	}
+	return ""
+}
+
+type SetTopicsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Changes       []*TopicChange         `protobuf:"bytes,1,rep,name=changes,proto3" json:"changes,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SetTopicsRequest) Reset() {
+	*x = SetTopicsRequest{}
+	mi := &file_deck_v1_deck_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetTopicsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetTopicsRequest) ProtoMessage() {}
+
+func (x *SetTopicsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_deck_v1_deck_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetTopicsRequest.ProtoReflect.Descriptor instead.
+func (*SetTopicsRequest) Descriptor() ([]byte, []int) {
+	return file_deck_v1_deck_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *SetTopicsRequest) GetChanges() []*TopicChange {
+	if x != nil {
+		return x.Changes
+	}
+	return nil
+}
+
+type SetTopicsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SetTopicsResponse) Reset() {
+	*x = SetTopicsResponse{}
+	mi := &file_deck_v1_deck_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetTopicsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetTopicsResponse) ProtoMessage() {}
+
+func (x *SetTopicsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_deck_v1_deck_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetTopicsResponse.ProtoReflect.Descriptor instead.
+func (*SetTopicsResponse) Descriptor() ([]byte, []int) {
+	return file_deck_v1_deck_proto_rawDescGZIP(), []int{15}
+}
+
 var File_deck_v1_deck_proto protoreflect.FileDescriptor
 
 const file_deck_v1_deck_proto_rawDesc = "" +
@@ -794,10 +1030,12 @@ const file_deck_v1_deck_proto_rawDesc = "" +
 	"\fmature_count\x18\x11 \x01(\x05R\vmatureCount\x12\x1d\n" +
 	"\n" +
 	"held_count\x18\x12 \x01(\x05R\theldCount\x12!\n" +
-	"\flast_studied\x18\x13 \x01(\x03R\vlastStudied\"\x12\n" +
-	"\x10ListDecksRequest\"8\n" +
+	"\flast_studied\x18\x13 \x01(\x03R\vlastStudied\"7\n" +
+	"\x10ListDecksRequest\x12#\n" +
+	"\rinclude_trash\x18\x01 \x01(\bR\fincludeTrash\"]\n" +
 	"\x11ListDecksResponse\x12#\n" +
-	"\x05decks\x18\x01 \x03(\v2\r.deck.v1.DeckR\x05decks\"\xec\x01\n" +
+	"\x05decks\x18\x01 \x03(\v2\r.deck.v1.DeckR\x05decks\x12#\n" +
+	"\x05trash\x18\x02 \x03(\v2\r.deck.v1.DeckR\x05trash\"\xec\x01\n" +
 	"\x11CreateDeckRequest\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12 \n" +
 	"\vdescription\x18\x02 \x01(\tR\vdescription\x12\x14\n" +
@@ -838,8 +1076,20 @@ const file_deck_v1_deck_proto_rawDesc = "" +
 	"\x04deck\x18\x01 \x01(\v2\r.deck.v1.DeckR\x04deck\"#\n" +
 	"\x11DeleteDeckRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\"\x14\n" +
-	"\x12DeleteDeckResponse2\xe4\x02\n" +
-	"\vDeckService\x12B\n" +
+	"\x12DeleteDeckResponse\"$\n" +
+	"\x12RestoreDeckRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\"\x15\n" +
+	"\x13RestoreDeckResponse\"K\n" +
+	"\vTopicChange\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x16\n" +
+	"\x06before\x18\x02 \x01(\tR\x06before\x12\x14\n" +
+	"\x05after\x18\x03 \x01(\tR\x05after\"B\n" +
+	"\x10SetTopicsRequest\x12.\n" +
+	"\achanges\x18\x01 \x03(\v2\x14.deck.v1.TopicChangeR\achanges\"\x13\n" +
+	"\x11SetTopicsResponse2\xf2\x03\n" +
+	"\vDeckService\x12H\n" +
+	"\vRestoreDeck\x12\x1b.deck.v1.RestoreDeckRequest\x1a\x1c.deck.v1.RestoreDeckResponse\x12B\n" +
+	"\tSetTopics\x12\x19.deck.v1.SetTopicsRequest\x1a\x1a.deck.v1.SetTopicsResponse\x12B\n" +
 	"\tListDecks\x12\x19.deck.v1.ListDecksRequest\x1a\x1a.deck.v1.ListDecksResponse\x12E\n" +
 	"\n" +
 	"CreateDeck\x12\x1a.deck.v1.CreateDeckRequest\x1a\x1b.deck.v1.CreateDeckResponse\x12<\n" +
@@ -862,7 +1112,7 @@ func file_deck_v1_deck_proto_rawDescGZIP() []byte {
 	return file_deck_v1_deck_proto_rawDescData
 }
 
-var file_deck_v1_deck_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
+var file_deck_v1_deck_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
 var file_deck_v1_deck_proto_goTypes = []any{
 	(*Deck)(nil),                  // 0: deck.v1.Deck
 	(*ListDecksRequest)(nil),      // 1: deck.v1.ListDecksRequest
@@ -875,30 +1125,41 @@ var file_deck_v1_deck_proto_goTypes = []any{
 	(*UpdateDeckResponse)(nil),    // 8: deck.v1.UpdateDeckResponse
 	(*DeleteDeckRequest)(nil),     // 9: deck.v1.DeleteDeckRequest
 	(*DeleteDeckResponse)(nil),    // 10: deck.v1.DeleteDeckResponse
-	(*timestamppb.Timestamp)(nil), // 11: google.protobuf.Timestamp
+	(*RestoreDeckRequest)(nil),    // 11: deck.v1.RestoreDeckRequest
+	(*RestoreDeckResponse)(nil),   // 12: deck.v1.RestoreDeckResponse
+	(*TopicChange)(nil),           // 13: deck.v1.TopicChange
+	(*SetTopicsRequest)(nil),      // 14: deck.v1.SetTopicsRequest
+	(*SetTopicsResponse)(nil),     // 15: deck.v1.SetTopicsResponse
+	(*timestamppb.Timestamp)(nil), // 16: google.protobuf.Timestamp
 }
 var file_deck_v1_deck_proto_depIdxs = []int32{
-	11, // 0: deck.v1.Deck.created_at:type_name -> google.protobuf.Timestamp
-	11, // 1: deck.v1.Deck.updated_at:type_name -> google.protobuf.Timestamp
+	16, // 0: deck.v1.Deck.created_at:type_name -> google.protobuf.Timestamp
+	16, // 1: deck.v1.Deck.updated_at:type_name -> google.protobuf.Timestamp
 	0,  // 2: deck.v1.ListDecksResponse.decks:type_name -> deck.v1.Deck
-	0,  // 3: deck.v1.CreateDeckResponse.deck:type_name -> deck.v1.Deck
-	0,  // 4: deck.v1.GetDeckResponse.deck:type_name -> deck.v1.Deck
-	0,  // 5: deck.v1.UpdateDeckResponse.deck:type_name -> deck.v1.Deck
-	1,  // 6: deck.v1.DeckService.ListDecks:input_type -> deck.v1.ListDecksRequest
-	3,  // 7: deck.v1.DeckService.CreateDeck:input_type -> deck.v1.CreateDeckRequest
-	5,  // 8: deck.v1.DeckService.GetDeck:input_type -> deck.v1.GetDeckRequest
-	7,  // 9: deck.v1.DeckService.UpdateDeck:input_type -> deck.v1.UpdateDeckRequest
-	9,  // 10: deck.v1.DeckService.DeleteDeck:input_type -> deck.v1.DeleteDeckRequest
-	2,  // 11: deck.v1.DeckService.ListDecks:output_type -> deck.v1.ListDecksResponse
-	4,  // 12: deck.v1.DeckService.CreateDeck:output_type -> deck.v1.CreateDeckResponse
-	6,  // 13: deck.v1.DeckService.GetDeck:output_type -> deck.v1.GetDeckResponse
-	8,  // 14: deck.v1.DeckService.UpdateDeck:output_type -> deck.v1.UpdateDeckResponse
-	10, // 15: deck.v1.DeckService.DeleteDeck:output_type -> deck.v1.DeleteDeckResponse
-	11, // [11:16] is the sub-list for method output_type
-	6,  // [6:11] is the sub-list for method input_type
-	6,  // [6:6] is the sub-list for extension type_name
-	6,  // [6:6] is the sub-list for extension extendee
-	0,  // [0:6] is the sub-list for field type_name
+	0,  // 3: deck.v1.ListDecksResponse.trash:type_name -> deck.v1.Deck
+	0,  // 4: deck.v1.CreateDeckResponse.deck:type_name -> deck.v1.Deck
+	0,  // 5: deck.v1.GetDeckResponse.deck:type_name -> deck.v1.Deck
+	0,  // 6: deck.v1.UpdateDeckResponse.deck:type_name -> deck.v1.Deck
+	13, // 7: deck.v1.SetTopicsRequest.changes:type_name -> deck.v1.TopicChange
+	11, // 8: deck.v1.DeckService.RestoreDeck:input_type -> deck.v1.RestoreDeckRequest
+	14, // 9: deck.v1.DeckService.SetTopics:input_type -> deck.v1.SetTopicsRequest
+	1,  // 10: deck.v1.DeckService.ListDecks:input_type -> deck.v1.ListDecksRequest
+	3,  // 11: deck.v1.DeckService.CreateDeck:input_type -> deck.v1.CreateDeckRequest
+	5,  // 12: deck.v1.DeckService.GetDeck:input_type -> deck.v1.GetDeckRequest
+	7,  // 13: deck.v1.DeckService.UpdateDeck:input_type -> deck.v1.UpdateDeckRequest
+	9,  // 14: deck.v1.DeckService.DeleteDeck:input_type -> deck.v1.DeleteDeckRequest
+	12, // 15: deck.v1.DeckService.RestoreDeck:output_type -> deck.v1.RestoreDeckResponse
+	15, // 16: deck.v1.DeckService.SetTopics:output_type -> deck.v1.SetTopicsResponse
+	2,  // 17: deck.v1.DeckService.ListDecks:output_type -> deck.v1.ListDecksResponse
+	4,  // 18: deck.v1.DeckService.CreateDeck:output_type -> deck.v1.CreateDeckResponse
+	6,  // 19: deck.v1.DeckService.GetDeck:output_type -> deck.v1.GetDeckResponse
+	8,  // 20: deck.v1.DeckService.UpdateDeck:output_type -> deck.v1.UpdateDeckResponse
+	10, // 21: deck.v1.DeckService.DeleteDeck:output_type -> deck.v1.DeleteDeckResponse
+	15, // [15:22] is the sub-list for method output_type
+	8,  // [8:15] is the sub-list for method input_type
+	8,  // [8:8] is the sub-list for extension type_name
+	8,  // [8:8] is the sub-list for extension extendee
+	0,  // [0:8] is the sub-list for field type_name
 }
 
 func init() { file_deck_v1_deck_proto_init() }
@@ -914,7 +1175,7 @@ func file_deck_v1_deck_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_deck_v1_deck_proto_rawDesc), len(file_deck_v1_deck_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   11,
+			NumMessages:   16,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

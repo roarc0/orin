@@ -14,13 +14,13 @@ RETURNING *;
 
 -- name: BackupCards :many
 SELECT c.* FROM cards c
-JOIN notes n ON n.id=c.note_id JOIN decks d ON d.id=n.deck_id
+JOIN notes n ON n.id=c.note_id JOIN decks d ON d.id=n.deck_id AND NOT d.in_trash
 WHERE d.user_id=$1 AND (sqlc.arg(deck)::text='' OR d.public_id=sqlc.arg(deck))
 ORDER BY c.note_id, c.template, c.id;
 
 -- name: BackupReviews :many
 SELECT l.* FROM review_logs l
-JOIN cards c ON c.id=l.card_id JOIN notes n ON n.id=c.note_id JOIN decks d ON d.id=n.deck_id
+JOIN cards c ON c.id=l.card_id JOIN notes n ON n.id=c.note_id JOIN decks d ON d.id=n.deck_id AND NOT d.in_trash
 WHERE d.user_id=$1 AND (sqlc.arg(deck)::text='' OR d.public_id=sqlc.arg(deck))
 ORDER BY l.card_id, l.reviewed_at, l.id;
 

@@ -39,7 +39,17 @@ func (h *DeckHandler) ListDecks(
 	for i, r := range rows {
 		pbDecks[i] = rowToDeck(r)
 	}
-	return connect.NewResponse(&deckv1.ListDecksResponse{Decks: pbDecks}), nil
+	out := &deckv1.ListDecksResponse{Decks: pbDecks}
+	if req.Msg.IncludeTrash {
+		items, e := h.decks.ListTrash(ctx, u.ID)
+		if e != nil {
+			return nil, deckError(e)
+		}
+		for _, item := range items {
+			out.Trash = append(out.Trash, &deckv1.Deck{Id: item.PublicID, Name: item.Name})
+		}
+	}
+	return connect.NewResponse(out), nil
 }
 
 func (h *DeckHandler) CreateDeck(
@@ -134,7 +144,7 @@ func (h *DeckHandler) DeleteDeck(
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInternal, err)
 	}
-	if err := h.decks.DeleteDeck(ctx, u.ID, req.Msg.Id); err != nil {
+	if err := h.decks.Trash(ctx, u.ID, req.Msg.Id, true); err != nil {
 		return nil, connect.NewError(connect.CodeInternal, err)
 	}
 	return connect.NewResponse(&deckv1.DeleteDeckResponse{}), nil
@@ -188,4 +198,33 @@ func deckToPb(d *dbsqlc.Deck) *deckv1.Deck {
 		CreatedAt:   timestamppb.New(d.CreatedAt),
 		UpdatedAt:   timestamppb.New(d.UpdatedAt),
 	}
+}
+
+func (h *DeckHandler) RestoreDeck(ctx context.Context, req *connect.Request[deckv1.RestoreDeckRequest]) (*connect.Response[deckv1.RestoreDeckResponse], error) {
+	p, err := requirePrincipal(ctx)
+	if err != nil {
+		return nil, err
+	}
+	u, err := h.users.ProvisionUser(ctx, p)
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, err)
+	}
+	if err = h.decks.Trash(ctx, u.ID, req.Msg.Id, false); err != nil {
+		return nil, deckError(err)
+	}
+	return connect.NewResponse(&deckv1.RestoreDeckResponse{}), nil
+}
+func (h *DeckHandler) SetTopics(ctx context.Context, req *connect.Request[deckv1.SetTopicsRequest]) (*connect.Response[deckv1.SetTopicsResponse], error) {
+	p, err := requirePrincipal(ctx)
+	if err != nil {
+		return nil, err
+	}
+	u, err := h.users.ProvisionUser(ctx, p)
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, err)
+	}
+	if err = h.decks.SetTopics(ctx, u.ID, req.Msg.Changes); err != nil {
+		return nil, deckError(err)
+	}
+	return connect.NewResponse(&deckv1.SetTopicsResponse{}), nil
 }

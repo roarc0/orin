@@ -128,7 +128,7 @@ func (s *Service) ImportInto(ctx context.Context, userID int64, format, scope st
 	if destination != "" || skip {
 		if destination != "" {
 			var id int64
-			if err = tx.QueryRowContext(ctx, "SELECT id FROM decks WHERE public_id=$1 AND user_id=$2 AND NOT archived FOR UPDATE", destination, userID).Scan(&id); err != nil {
+			if err = tx.QueryRowContext(ctx, "SELECT id FROM decks WHERE NOT in_trash AND public_id=$1 AND user_id=$2 AND NOT archived FOR UPDATE", destination, userID).Scan(&id); err != nil {
 				return nil, err
 			}
 		}

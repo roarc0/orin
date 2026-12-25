@@ -3,11 +3,13 @@ package decks
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
 	"time"
 
+	pb "github.com/roarc/orin/api/go/deck/v1"
 	dbsqlc "github.com/roarc/orin/backend/internal/db/sqlc"
 	"github.com/rs/xid"
 	"go.opentelemetry.io/otel"
@@ -195,4 +197,38 @@ func nullString(v *string) sql.NullString {
 		return sql.NullString{}
 	}
 	return sql.NullString{String: *v, Valid: true}
+}
+
+func (s *Service) Trash(ctx context.Context, uid int64, id string, removed bool) error {
+	n, err := s.q.SetDeckTrash(ctx, dbsqlc.SetDeckTrashParams{UserID: uid, PublicID: id, InTrash: removed})
+	if err == nil && n != 1 {
+		return sql.ErrNoRows
+	}
+	return err
+}
+
+func (s *Service) ListTrash(ctx context.Context, uid int64) ([]dbsqlc.ListDeckTrashRow, error) {
+	return s.q.ListDeckTrash(ctx, uid)
+}
+
+func (s *Service) SetTopics(ctx context.Context, uid int64, changes []*pb.TopicChange) error {
+	if len(changes) < 1 || len(changes) > 2000 {
+		return ErrSettings
+	}
+	input := map[string]map[string]string{}
+	for _, c := range changes {
+		if c == nil || c.Id == "" || input[c.Id] != nil || !ValidSettings(c.After, nil, "UTC") {
+			return ErrSettings
+		}
+		input[c.Id] = map[string]string{"before": c.Before, "after": c.After}
+	}
+	raw, err := json.Marshal(input)
+	if err != nil {
+		return err
+	}
+	n, err := s.q.SetTopics(ctx, dbsqlc.SetTopicsParams{Owner: uid, Changes: raw, Expected: int32(len(input))})
+	if err == nil && n != int64(len(input)) {
+		return sql.ErrNoRows
+	}
+	return err
 }

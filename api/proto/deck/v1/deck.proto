@@ -29,8 +29,8 @@ message Deck {
   int64 last_studied = 19;
 }
 
-message ListDecksRequest  {}
-message ListDecksResponse { repeated Deck decks = 1; }
+message ListDecksRequest  { bool include_trash = 1; }
+message ListDecksResponse { repeated Deck decks = 1; repeated Deck trash = 2; }
 
 message CreateDeckRequest  { string name = 1; string description = 2; string color = 3; string icon = 4; string topics = 5; optional int32 new_limit = 6; string zone = 7; string copy_from = 8; }
 message CreateDeckResponse { Deck deck = 1; }
@@ -45,7 +45,15 @@ message UpdateDeckResponse { Deck deck = 1; }
 message DeleteDeckRequest  { string id = 1; }
 message DeleteDeckResponse {}
 
+message RestoreDeckRequest { string id = 1; }
+message RestoreDeckResponse {}
+message TopicChange { string id = 1; string before = 2; string after = 3; }
+message SetTopicsRequest { repeated TopicChange changes = 1; }
+message SetTopicsResponse {}
+
 service DeckService {
+  rpc RestoreDeck(RestoreDeckRequest) returns (RestoreDeckResponse);
+  rpc SetTopics(SetTopicsRequest) returns (SetTopicsResponse);
   rpc ListDecks  (ListDecksRequest)  returns (ListDecksResponse);
   rpc CreateDeck (CreateDeckRequest) returns (CreateDeckResponse);
   rpc GetDeck    (GetDeckRequest)    returns (GetDeckResponse);

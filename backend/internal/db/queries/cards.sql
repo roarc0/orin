@@ -22,7 +22,7 @@ SELECT c.public_id, c.template, c.due_at, c.interval_days, c.ease_factor,
 FROM cards c
 JOIN notes n ON n.id = c.note_id
 JOIN card_types ct ON ct.id = n.card_type_id
-JOIN decks d ON d.id = n.deck_id
+JOIN decks d ON d.id = n.deck_id AND NOT d.in_trash
 LEFT JOIN coach_cards coach ON sqlc.arg(focus)::text='coach' AND coach.card_id=c.id
 WHERE (d.public_id = sqlc.arg(deck_public_id)
        OR (sqlc.arg(deck_public_id)::text = '' AND NOT d.archived AND (sqlc.arg(filter)::int = 1 OR sqlc.arg(focus)::text <> '' OR sqlc.arg(selected)::text <> '')))
@@ -58,7 +58,7 @@ OFFSET sqlc.arg(offset_count);
 SELECT c.*, d.user_id
 FROM cards c
 JOIN notes n ON n.id = c.note_id
-JOIN decks d ON d.id = n.deck_id
+JOIN decks d ON d.id = n.deck_id AND NOT d.in_trash
 WHERE c.public_id = $1 AND NOT c.retired AND NOT n.suspended AND NOT n.trashed LIMIT 1;
 
 -- name: ListNoteCardStates :many

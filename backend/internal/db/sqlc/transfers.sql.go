@@ -13,7 +13,7 @@ import (
 
 const backupCards = `-- name: BackupCards :many
 SELECT c.id, c.public_id, c.note_id, c.template, c.due_at, c.interval_days, c.ease_factor, c.repetitions, c.lapses, c.last_reviewed_at, c.created_at, c.updated_at, c.retired FROM cards c
-JOIN notes n ON n.id=c.note_id JOIN decks d ON d.id=n.deck_id
+JOIN notes n ON n.id=c.note_id JOIN decks d ON d.id=n.deck_id AND NOT d.in_trash
 WHERE d.user_id=$1 AND ($2::text='' OR d.public_id=$2)
 ORDER BY c.note_id, c.template, c.id
 `
@@ -62,7 +62,7 @@ func (q *Queries) BackupCards(ctx context.Context, arg BackupCardsParams) ([]Car
 
 const backupReviews = `-- name: BackupReviews :many
 SELECT l.id, l.card_id, l.rating, l.interval_days, l.ease_factor, l.reviewed_at FROM review_logs l
-JOIN cards c ON c.id=l.card_id JOIN notes n ON n.id=c.note_id JOIN decks d ON d.id=n.deck_id
+JOIN cards c ON c.id=l.card_id JOIN notes n ON n.id=c.note_id JOIN decks d ON d.id=n.deck_id AND NOT d.in_trash
 WHERE d.user_id=$1 AND ($2::text='' OR d.public_id=$2)
 ORDER BY l.card_id, l.reviewed_at, l.id
 `

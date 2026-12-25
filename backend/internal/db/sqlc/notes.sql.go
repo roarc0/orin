@@ -15,7 +15,7 @@ const createNote = `-- name: CreateNote :one
 INSERT INTO notes (public_id, deck_id, card_type_id, fields)
 VALUES (
     $1,
-    (SELECT id FROM decks WHERE decks.public_id = $2 AND decks.user_id = $3),
+    (SELECT id FROM decks WHERE NOT decks.in_trash AND decks.public_id = $2 AND decks.user_id = $3),
     (SELECT id FROM card_types WHERE card_types.public_id = $4),
     $5
 ) RETURNING id, public_id, deck_id, card_type_id, fields, created_at, updated_at, flagged, suspended, trashed
@@ -56,7 +56,7 @@ func (q *Queries) CreateNote(ctx context.Context, arg CreateNoteParams) (Note, e
 const deleteNote = `-- name: DeleteNote :exec
 DELETE FROM notes
 WHERE notes.public_id = $1 AND NOT notes.trashed AND notes.deck_id IN (
-    SELECT id FROM decks WHERE decks.user_id = $2
+    SELECT id FROM decks WHERE NOT decks.in_trash AND decks.user_id = $2
 )
 `
 
@@ -74,7 +74,7 @@ const getNoteByPublicID = `-- name: GetNoteByPublicID :one
 SELECT n.id, n.public_id, n.deck_id, n.card_type_id, n.fields, n.created_at, n.updated_at, n.flagged, n.suspended, n.trashed, ct.name AS card_type_name, d.public_id AS deck_public_id, n.xmin::text AS revision
 FROM notes n
 JOIN card_types ct ON ct.id = n.card_type_id
-JOIN decks d ON d.id = n.deck_id
+JOIN decks d ON d.id = n.deck_id AND NOT d.in_trash
 WHERE n.public_id = $1 AND d.user_id = $2 AND NOT n.trashed
 LIMIT 1 FOR UPDATE OF n
 `
@@ -125,7 +125,7 @@ const listNotesByDeck = `-- name: ListNotesByDeck :many
 SELECT n.id, n.public_id, n.deck_id, n.card_type_id, n.fields, n.created_at, n.updated_at, n.flagged, n.suspended, n.trashed, ct.name AS card_type_name, d.public_id AS deck_public_id, n.xmin::text AS revision
 FROM notes n
 JOIN card_types ct ON ct.id = n.card_type_id
-JOIN decks d ON d.id = n.deck_id
+JOIN decks d ON d.id = n.deck_id AND NOT d.in_trash
 WHERE NOT n.trashed AND d.user_id = $1
   AND (d.public_id = $2
        OR ($2::text = '' AND $3::boolean))
@@ -195,7 +195,7 @@ func (q *Queries) ListNotesByDeck(ctx context.Context, arg ListNotesByDeckParams
 const setNoteFlag = `-- name: SetNoteFlag :one
 UPDATE notes SET flagged = $2
 WHERE notes.public_id = $1 AND NOT notes.trashed AND notes.deck_id IN (
-    SELECT id FROM decks WHERE decks.user_id = $3
+    SELECT id FROM decks WHERE NOT decks.in_trash AND decks.user_id = $3
 )
 RETURNING public_id
 `

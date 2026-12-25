@@ -10,7 +10,7 @@ SELECT j.id, j.title, j.status, j.step, j.completed, j.total, j.model, j.target,
     COALESCE((j.review->>'Count')::int,0)::int AS decided,
     (d.id IS NULL AND COALESCE(NULLIF(j.review->>'Deck',''),j.work->>'Destination','') <> '')::boolean AS missing_deck
 FROM agent_jobs j
-LEFT JOIN decks d ON d.user_id=j.user_id AND d.public_id=COALESCE(j.deck_id,j.work->>'Destination')
+LEFT JOIN decks d ON NOT d.in_trash AND d.user_id=j.user_id AND d.public_id=COALESCE(j.deck_id,j.work->>'Destination')
 WHERE j.user_id=sqlc.arg(user_id)
   AND (sqlc.arg(search)::text='' OR strpos(lower(concat_ws(' ', j.title, d.name)),lower(sqlc.arg(search)))>0
        OR EXISTS (SELECT 1 FROM jsonb_array_elements(NULLIF(j.work->'Turns','null'::jsonb)) turn
@@ -94,6 +94,6 @@ AND n.public_id=$3 AND ((t.name='basic' AND n.fields->>'front'=sqlc.arg(original
  OR (t.name='cloze' AND n.fields->>'text'=sqlc.arg(original_front)::text AND jsonb_exists(sqlc.arg(changes)::jsonb,'text'))) AND n.fields->>'back'=sqlc.arg(original_back)::text;
 
 -- name: AgentFrontExists :one
-SELECT EXISTS(SELECT 1 FROM notes n JOIN decks d ON d.id=n.deck_id
+SELECT EXISTS(SELECT 1 FROM notes n JOIN decks d ON d.id=n.deck_id AND NOT d.in_trash
 WHERE d.user_id=$1 AND d.public_id=$2 AND NOT n.trashed AND n.public_id<>$3
 AND lower(trim(regexp_replace(regexp_replace(coalesce(n.fields->>'text',n.fields->>'front'), '</?(b|i|ul|ol|li|table|thead|tbody|tr|th|td)>|<img src="data:image/[^"]+">|<span style="color: ?#[a-f0-9]{6};?">|</span>', '', 'gi'), '[[:space:]]+', ' ', 'g')))=lower(trim(regexp_replace(regexp_replace(sqlc.arg(front)::text, '</?(b|i|ul|ol|li|table|thead|tbody|tr|th|td)>|<img src="data:image/[^"]+">|<span style="color: ?#[a-f0-9]{6};?">|</span>', '', 'gi'), '[[:space:]]+', ' ', 'g'))));

@@ -17,7 +17,8 @@
   import { saveFile } from '#lib/download.ts';
   import { inbox, pendingCount } from '#lib/agent.svelte.ts';
 
-  let { deck, onedit, ondelete,compact,organize,saving }: {
+  let { deck, colors={}, onedit, ondelete,compact,organize,saving }: {
+    colors?:Record<string,string>;
     compact:boolean;
     saving:boolean;
     organize:(deck:Deck,action:'pin'|'archive'|'copy')=>void;
@@ -87,7 +88,7 @@
           <Download size={16} /> Export Orin backup
         </button>
         <button class="btn btn-ghost btn-sm w-full justify-start text-error" type="button" onclick={() => { closeMenu(); ondelete(deck); }}>
-          <Trash2 size={16} /> Delete
+          <Trash2 size={16} /> Move to trash
         </button>
       </div>
     </div>
@@ -101,7 +102,7 @@
     {#if deck.topics || deck.newLimit>=0}
       <div class="mt-2 flex flex-wrap items-center gap-2 text-xs">
         {#each topics(deck.topics) as t}
-          <span class="rounded-md px-2 py-0.5" style:background={'color-mix(in oklab,'+topicColor(t)+' 15%,transparent)'}>{t}</span>
+          <span class="rounded-md px-2 py-0.5" style:background={'color-mix(in oklab,'+topicColor(t,colors)+' 15%,transparent)'}>{t}</span>
         {/each}
         {#if deck.newLimit>=0}<span class="text-base-content/65">{deck.newLimit} new/day</span>{/if}
       </div>

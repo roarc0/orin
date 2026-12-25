@@ -17,7 +17,7 @@ func (s *Service) SyncProgress(ctx context.Context, uid int64, slot string, payl
 	job := ""
 	limit := 256 << 10
 	switch {
-	case slot == "study", slot == "composer":
+	case slot == "study", slot == "composer", slot == "library":
 	case strings.HasPrefix(slot, "draft/") && len(slot) > 6 && len(slot) <= 100:
 		job = slot[6:]
 		limit = 1 << 20

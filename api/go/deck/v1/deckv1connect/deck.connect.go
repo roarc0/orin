@@ -33,6 +33,10 @@ const (
 // reflection-formatted method names, remove the leading slash and convert the remaining slash to a
 // period.
 const (
+	// DeckServiceRestoreDeckProcedure is the fully-qualified name of the DeckService's RestoreDeck RPC.
+	DeckServiceRestoreDeckProcedure = "/deck.v1.DeckService/RestoreDeck"
+	// DeckServiceSetTopicsProcedure is the fully-qualified name of the DeckService's SetTopics RPC.
+	DeckServiceSetTopicsProcedure = "/deck.v1.DeckService/SetTopics"
 	// DeckServiceListDecksProcedure is the fully-qualified name of the DeckService's ListDecks RPC.
 	DeckServiceListDecksProcedure = "/deck.v1.DeckService/ListDecks"
 	// DeckServiceCreateDeckProcedure is the fully-qualified name of the DeckService's CreateDeck RPC.
@@ -47,6 +51,8 @@ const (
 
 // DeckServiceClient is a client for the deck.v1.DeckService service.
 type DeckServiceClient interface {
+	RestoreDeck(context.Context, *connect.Request[v1.RestoreDeckRequest]) (*connect.Response[v1.RestoreDeckResponse], error)
+	SetTopics(context.Context, *connect.Request[v1.SetTopicsRequest]) (*connect.Response[v1.SetTopicsResponse], error)
 	ListDecks(context.Context, *connect.Request[v1.ListDecksRequest]) (*connect.Response[v1.ListDecksResponse], error)
 	CreateDeck(context.Context, *connect.Request[v1.CreateDeckRequest]) (*connect.Response[v1.CreateDeckResponse], error)
 	GetDeck(context.Context, *connect.Request[v1.GetDeckRequest]) (*connect.Response[v1.GetDeckResponse], error)
@@ -65,6 +71,18 @@ func NewDeckServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 	baseURL = strings.TrimRight(baseURL, "/")
 	deckServiceMethods := v1.File_deck_v1_deck_proto.Services().ByName("DeckService").Methods()
 	return &deckServiceClient{
+		restoreDeck: connect.NewClient[v1.RestoreDeckRequest, v1.RestoreDeckResponse](
+			httpClient,
+			baseURL+DeckServiceRestoreDeckProcedure,
+			connect.WithSchema(deckServiceMethods.ByName("RestoreDeck")),
+			connect.WithClientOptions(opts...),
+		),
+		setTopics: connect.NewClient[v1.SetTopicsRequest, v1.SetTopicsResponse](
+			httpClient,
+			baseURL+DeckServiceSetTopicsProcedure,
+			connect.WithSchema(deckServiceMethods.ByName("SetTopics")),
+			connect.WithClientOptions(opts...),
+		),
 		listDecks: connect.NewClient[v1.ListDecksRequest, v1.ListDecksResponse](
 			httpClient,
 			baseURL+DeckServiceListDecksProcedure,
@@ -100,11 +118,23 @@ func NewDeckServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 
 // deckServiceClient implements DeckServiceClient.
 type deckServiceClient struct {
-	listDecks  *connect.Client[v1.ListDecksRequest, v1.ListDecksResponse]
-	createDeck *connect.Client[v1.CreateDeckRequest, v1.CreateDeckResponse]
-	getDeck    *connect.Client[v1.GetDeckRequest, v1.GetDeckResponse]
-	updateDeck *connect.Client[v1.UpdateDeckRequest, v1.UpdateDeckResponse]
-	deleteDeck *connect.Client[v1.DeleteDeckRequest, v1.DeleteDeckResponse]
+	restoreDeck *connect.Client[v1.RestoreDeckRequest, v1.RestoreDeckResponse]
+	setTopics   *connect.Client[v1.SetTopicsRequest, v1.SetTopicsResponse]
+	listDecks   *connect.Client[v1.ListDecksRequest, v1.ListDecksResponse]
+	createDeck  *connect.Client[v1.CreateDeckRequest, v1.CreateDeckResponse]
+	getDeck     *connect.Client[v1.GetDeckRequest, v1.GetDeckResponse]
+	updateDeck  *connect.Client[v1.UpdateDeckRequest, v1.UpdateDeckResponse]
+	deleteDeck  *connect.Client[v1.DeleteDeckRequest, v1.DeleteDeckResponse]
+}
+
+// RestoreDeck calls deck.v1.DeckService.RestoreDeck.
+func (c *deckServiceClient) RestoreDeck(ctx context.Context, req *connect.Request[v1.RestoreDeckRequest]) (*connect.Response[v1.RestoreDeckResponse], error) {
+	return c.restoreDeck.CallUnary(ctx, req)
+}
+
+// SetTopics calls deck.v1.DeckService.SetTopics.
+func (c *deckServiceClient) SetTopics(ctx context.Context, req *connect.Request[v1.SetTopicsRequest]) (*connect.Response[v1.SetTopicsResponse], error) {
+	return c.setTopics.CallUnary(ctx, req)
 }
 
 // ListDecks calls deck.v1.DeckService.ListDecks.
@@ -134,6 +164,8 @@ func (c *deckServiceClient) DeleteDeck(ctx context.Context, req *connect.Request
 
 // DeckServiceHandler is an implementation of the deck.v1.DeckService service.
 type DeckServiceHandler interface {
+	RestoreDeck(context.Context, *connect.Request[v1.RestoreDeckRequest]) (*connect.Response[v1.RestoreDeckResponse], error)
+	SetTopics(context.Context, *connect.Request[v1.SetTopicsRequest]) (*connect.Response[v1.SetTopicsResponse], error)
 	ListDecks(context.Context, *connect.Request[v1.ListDecksRequest]) (*connect.Response[v1.ListDecksResponse], error)
 	CreateDeck(context.Context, *connect.Request[v1.CreateDeckRequest]) (*connect.Response[v1.CreateDeckResponse], error)
 	GetDeck(context.Context, *connect.Request[v1.GetDeckRequest]) (*connect.Response[v1.GetDeckResponse], error)
@@ -148,6 +180,18 @@ type DeckServiceHandler interface {
 // and JSON codecs. They also support gzip compression.
 func NewDeckServiceHandler(svc DeckServiceHandler, opts ...connect.HandlerOption) (string, http.Handler) {
 	deckServiceMethods := v1.File_deck_v1_deck_proto.Services().ByName("DeckService").Methods()
+	deckServiceRestoreDeckHandler := connect.NewUnaryHandler(
+		DeckServiceRestoreDeckProcedure,
+		svc.RestoreDeck,
+		connect.WithSchema(deckServiceMethods.ByName("RestoreDeck")),
+		connect.WithHandlerOptions(opts...),
+	)
+	deckServiceSetTopicsHandler := connect.NewUnaryHandler(
+		DeckServiceSetTopicsProcedure,
+		svc.SetTopics,
+		connect.WithSchema(deckServiceMethods.ByName("SetTopics")),
+		connect.WithHandlerOptions(opts...),
+	)
 	deckServiceListDecksHandler := connect.NewUnaryHandler(
 		DeckServiceListDecksProcedure,
 		svc.ListDecks,
@@ -180,6 +224,10 @@ func NewDeckServiceHandler(svc DeckServiceHandler, opts ...connect.HandlerOption
 	)
 	return "/deck.v1.DeckService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
+		case DeckServiceRestoreDeckProcedure:
+			deckServiceRestoreDeckHandler.ServeHTTP(w, r)
+		case DeckServiceSetTopicsProcedure:
+			deckServiceSetTopicsHandler.ServeHTTP(w, r)
 		case DeckServiceListDecksProcedure:
 			deckServiceListDecksHandler.ServeHTTP(w, r)
 		case DeckServiceCreateDeckProcedure:
@@ -198,6 +246,14 @@ func NewDeckServiceHandler(svc DeckServiceHandler, opts ...connect.HandlerOption
 
 // UnimplementedDeckServiceHandler returns CodeUnimplemented from all methods.
 type UnimplementedDeckServiceHandler struct{}
+
+func (UnimplementedDeckServiceHandler) RestoreDeck(context.Context, *connect.Request[v1.RestoreDeckRequest]) (*connect.Response[v1.RestoreDeckResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("deck.v1.DeckService.RestoreDeck is not implemented"))
+}
+
+func (UnimplementedDeckServiceHandler) SetTopics(context.Context, *connect.Request[v1.SetTopicsRequest]) (*connect.Response[v1.SetTopicsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("deck.v1.DeckService.SetTopics is not implemented"))
+}
 
 func (UnimplementedDeckServiceHandler) ListDecks(context.Context, *connect.Request[v1.ListDecksRequest]) (*connect.Response[v1.ListDecksResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("deck.v1.DeckService.ListDecks is not implemented"))

@@ -27,7 +27,7 @@ func (s *Service) Tutor(ctx context.Context, uid int64, req *pb.TutorRequest) (*
 	var deck, name, note, kind, template string
 	var raw []byte
 	err := s.conn.QueryRowContext(ctx, `SELECT d.public_id,d.name,n.public_id,t.name,c.template,n.fields
- FROM cards c JOIN notes n ON n.id=c.note_id JOIN decks d ON d.id=n.deck_id JOIN card_types t ON t.id=n.card_type_id
+ FROM cards c JOIN notes n ON n.id=c.note_id JOIN decks d ON d.id=n.deck_id AND NOT d.in_trash JOIN card_types t ON t.id=n.card_type_id
  WHERE d.user_id=$1 AND c.public_id=$2 AND NOT c.retired AND NOT n.trashed`, uid, req.CardId).Scan(&deck, &name, &note, &kind, &template, &raw)
 	if err != nil {
 		return nil, err

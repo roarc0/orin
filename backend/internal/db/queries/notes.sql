@@ -2,7 +2,7 @@
 SELECT n.*, ct.name AS card_type_name, d.public_id AS deck_public_id, n.xmin::text AS revision
 FROM notes n
 JOIN card_types ct ON ct.id = n.card_type_id
-JOIN decks d ON d.id = n.deck_id
+JOIN decks d ON d.id = n.deck_id AND NOT d.in_trash
 WHERE NOT n.trashed AND d.user_id = sqlc.arg(user_id)
   AND (d.public_id = sqlc.arg(public_id)
        OR (sqlc.arg(public_id)::text = '' AND sqlc.arg(flagged_only)::boolean))
@@ -13,7 +13,7 @@ ORDER BY n.created_at DESC;
 INSERT INTO notes (public_id, deck_id, card_type_id, fields)
 VALUES (
     $1,
-    (SELECT id FROM decks WHERE decks.public_id = $2 AND decks.user_id = $3),
+    (SELECT id FROM decks WHERE NOT decks.in_trash AND decks.public_id = $2 AND decks.user_id = $3),
     (SELECT id FROM card_types WHERE card_types.public_id = $4),
     $5
 ) RETURNING *;
@@ -22,7 +22,7 @@ VALUES (
 SELECT n.*, ct.name AS card_type_name, d.public_id AS deck_public_id, n.xmin::text AS revision
 FROM notes n
 JOIN card_types ct ON ct.id = n.card_type_id
-JOIN decks d ON d.id = n.deck_id
+JOIN decks d ON d.id = n.deck_id AND NOT d.in_trash
 WHERE n.public_id = $1 AND d.user_id = $2 AND NOT n.trashed
 LIMIT 1 FOR UPDATE OF n;
 
@@ -34,12 +34,12 @@ RETURNING *;
 -- name: SetNoteFlag :one
 UPDATE notes SET flagged = $2
 WHERE notes.public_id = $1 AND NOT notes.trashed AND notes.deck_id IN (
-    SELECT id FROM decks WHERE decks.user_id = $3
+    SELECT id FROM decks WHERE NOT decks.in_trash AND decks.user_id = $3
 )
 RETURNING public_id;
 
 -- name: DeleteNote :exec
 DELETE FROM notes
 WHERE notes.public_id = $1 AND NOT notes.trashed AND notes.deck_id IN (
-    SELECT id FROM decks WHERE decks.user_id = $2
+    SELECT id FROM decks WHERE NOT decks.in_trash AND decks.user_id = $2
 );

@@ -304,7 +304,7 @@ func (s *Service) Publish(ctx context.Context, uid int64, req *pb.PublishJobRequ
 		}
 		deckID = deck.PublicID
 	} else {
-		if err := tx.QueryRowContext(ctx, "SELECT name FROM decks WHERE public_id=$1 AND user_id=$2 FOR UPDATE", deckID, uid).Scan(&title); err != nil {
+		if err := tx.QueryRowContext(ctx, "SELECT name FROM decks WHERE NOT in_trash AND public_id=$1 AND user_id=$2 FOR UPDATE", deckID, uid).Scan(&title); err != nil {
 			return nil, err
 		}
 	}
