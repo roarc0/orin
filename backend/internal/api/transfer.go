@@ -121,7 +121,7 @@ func (h *TransferHandler) CreateImport(
 		return nil, connect.NewError(connect.CodeInternal, err)
 	}
 	result, err := h.transfers.ImportInto(ctx, u.ID, req.Msg.Format.String(), req.Msg.Scope.String(), req.Msg.Data, req.Msg.Destination, req.Msg.SkipDuplicates)
-	if errors.Is(err, exporters.ErrInvalidBackup) || errors.Is(err, exporters.ErrBackupVersion) {
+	if errors.Is(err, exporters.ErrBackupSize) || errors.Is(err, exporters.ErrInvalidBackup) || errors.Is(err, exporters.ErrBackupVersion) {
 		return nil, connect.NewError(connect.CodeInvalidArgument, err)
 	}
 	if err != nil {

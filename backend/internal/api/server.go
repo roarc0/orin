@@ -47,11 +47,12 @@ func NewMux(
 	})
 	mux.Handle("/metrics", promhttp.Handler())
 
-	mux.Handle(userv1connect.NewUserServiceHandler(&UserHandler{users: userSvc}, interceptors))
-	mux.Handle(deckv1connect.NewDeckServiceHandler(&DeckHandler{decks: deckSvc, users: userSvc}, interceptors))
-	mux.Handle(notev1connect.NewNoteServiceHandler(&NoteHandler{notes: noteSvc, users: userSvc}, interceptors))
-	mux.Handle(reviewv1connect.NewReviewServiceHandler(&ReviewHandler{reviews: reviewSvc, users: userSvc}, interceptors))
-	mux.Handle(transferv1connect.NewTransferServiceHandler(&TransferHandler{transfers: transferSvc, users: userSvc}, interceptors))
+	mux.Handle(userv1connect.NewUserServiceHandler(&UserHandler{users: userSvc}, interceptors, connect.WithReadMaxBytes(2<<20)))
+	mux.Handle(deckv1connect.NewDeckServiceHandler(&DeckHandler{decks: deckSvc, users: userSvc}, interceptors, connect.WithReadMaxBytes(2<<20)))
+	mux.Handle(notev1connect.NewNoteServiceHandler(&NoteHandler{notes: noteSvc, users: userSvc}, interceptors, connect.WithReadMaxBytes(64<<20)))
+	mux.Handle(reviewv1connect.NewReviewServiceHandler(&ReviewHandler{reviews: reviewSvc, users: userSvc}, interceptors, connect.WithReadMaxBytes(2<<20)))
+	// Leave room for base64 expansion of a 128 MiB native backup over Connect JSON.
+	mux.Handle(transferv1connect.NewTransferServiceHandler(&TransferHandler{transfers: transferSvc, users: userSvc}, interceptors, connect.WithReadMaxBytes(172<<20)))
 
 	mux.Handle(agentv1connect.NewAgentServiceHandler(&AgentHandler{service: agentSvc, users: userSvc}, interceptors, connect.WithReadMaxBytes(2<<20)))
 

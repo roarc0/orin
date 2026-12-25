@@ -77,6 +77,7 @@ type ImportResult struct {
 	Totals     Totals       `json:"totals"`
 }
 
+var ErrBackupSize = errors.New("Orin backups are limited to 128 MiB. Export decks separately or use a server backup.")
 var ErrInvalidBackup = errors.New("This file is incomplete or invalid. Choose an Orin JSON backup.")
 var ErrBackupVersion = errors.New("Unsupported backup version. Choose an Orin v1 or v2 JSON file.")
 
@@ -124,6 +125,9 @@ func ExportNativeJSON(input ExportInput) ([]byte, error) {
 }
 
 func ImportNativeJSON(data []byte) (*ImportResult, error) {
+	if len(data) > 128<<20 {
+		return nil, ErrBackupSize
+	}
 	var in ImportResult
 	if !utf8.Valid(data) || json.Unmarshal(data, &in) != nil || in.Version == "" || in.Decks == nil {
 		return nil, ErrInvalidBackup

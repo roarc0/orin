@@ -568,6 +568,16 @@ func unzipCollection(data []byte, outPath string) error {
 		return err
 	}
 
+	if len(reader.File) > 50000 {
+		return fmt.Errorf("too many Anki archive entries")
+	}
+	seen := map[string]bool{}
+	for _, f := range reader.File {
+		if !filepath.IsLocal(f.Name) || strings.ContainsAny(f.Name, "\\:\x00") || seen[f.Name] || f.Mode()&os.ModeSymlink != 0 {
+			return fmt.Errorf("invalid Anki archive entry")
+		}
+		seen[f.Name] = true
+	}
 	var bestFile *zip.File
 	var bestName string
 

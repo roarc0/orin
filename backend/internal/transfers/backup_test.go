@@ -104,6 +104,9 @@ func TestLibraryRecovery(t *testing.T) {
 	if e != nil || merged.Notes != 1 || merged.Skipped != 1 || merged.Decks != 0 {
 		t.Fatal(merged, e)
 	}
+	if _, e = svc.GetImport(ctx, other, merged.Job.PublicID); !errors.Is(e, sql.ErrNoRows) {
+		t.Fatal("private import visible", e)
+	}
 	preview, e = svc.PreviewAnki(ctx, owner, pkg, target)
 	if e != nil || preview.Duplicates != 2 {
 		t.Fatal(preview, e)

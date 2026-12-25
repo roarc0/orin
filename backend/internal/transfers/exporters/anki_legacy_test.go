@@ -1,6 +1,8 @@
 package exporters
 
 import (
+	"archive/zip"
+	"bytes"
 	"database/sql"
 	"os"
 	"path/filepath"
@@ -68,5 +70,23 @@ func TestRichFieldsRoundTrip(t *testing.T) {
 	fields := res.Decks[0].Notes[0].Fields
 	if fields["front"] != front || fields["back"] != back {
 		t.Fatal(fields)
+	}
+}
+
+func TestUnsafeArchiveEntries(t *testing.T) {
+	for _, name := range []string{"../outside", "/absolute", "..\\outside", "collection.anki2"} {
+		var buf bytes.Buffer
+		z := zip.NewWriter(&buf)
+		for _, n := range []string{"collection.anki2", name} {
+			if _, err := z.Create(n); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if err := z.Close(); err != nil {
+			t.Fatal(err)
+		}
+		if err := unzipCollection(buf.Bytes(), filepath.Join(t.TempDir(), "out")); err == nil {
+			t.Fatal("accepted", name)
+		}
 	}
 }

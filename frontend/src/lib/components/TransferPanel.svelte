@@ -44,8 +44,8 @@
       const result = await transferClient.createExport({ format, scope });
       saveFile(result.data, result.fileName, native ? 'application/json' : 'application/zip');
       message = native ? 'Backup verified. Download started.' : 'Anki download started.';
-    } catch {
-      error = 'Export failed. Try again.';
+    } catch (e) {
+      error = e instanceof ConnectError && e.rawMessage.includes('128 MiB') ? e.rawMessage : 'Export failed. Try again.';
     } finally { busy = ''; }
   }
 
@@ -58,6 +58,7 @@
     destination='';
     skip=true;
     try {
+      if (native && file.size > 128*1024*1024) throw Error('Choose an Orin backup up to 128 MiB.');
       if (anki && file.size > 64*1024*1024) throw Error('Choose an Anki package under 64 MiB.');
       archive=new Uint8Array(await file.arrayBuffer());
       if (anki) destinations=(await deckClient.listDecks({})).decks.filter(d=>!d.archived);

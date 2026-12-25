@@ -40,6 +40,11 @@ type AgentJob struct {
 	Review    json.RawMessage `json:"review"`
 }
 
+type BackupStatus struct {
+	Singleton  bool      `json:"singleton"`
+	VerifiedAt time.Time `json:"verified_at"`
+}
+
 type Card struct {
 	ID             int64        `json:"id"`
 	PublicID       string       `json:"public_id"`

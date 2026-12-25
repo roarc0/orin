@@ -81,6 +81,10 @@ migrate-up:
 migrate-down:
     cd backend && go run ./cmd/migrate down
 
+# Check both applications with disposable PostgreSQL
+verify:
+    sh scripts/verify.sh
+
 # Run all backend tests
 test:
     cd backend && go test ./...
