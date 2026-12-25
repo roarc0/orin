@@ -37,7 +37,12 @@
 
 {#if loaded}
   <section class="mt-4 text-sm">
-    {#if plan && deck && load}
+    {#if sync.warning}
+      <p class="rounded-xl bg-base-200 p-3" role="alert">
+        Exam plan · {sync.warning}
+        <button class="link ml-1" onclick={()=>location.reload()}>Reload saved plan</button>
+      </p>
+    {:else if plan && deck && load}
       <div class="surface space-y-3 rounded-2xl p-4 shadow-none sm:px-7">
         <div class="flex items-center justify-between gap-2">
           <h2 class="truncate text-base font-semibold">Exam plan · {deck.name}</h2>
@@ -63,9 +68,8 @@
         {/if}
       </div>
     {:else}
-      <button class="btn btn-ghost btn-sm" disabled={!!sync.warning} onclick={edit}><Calendar size={16}/> {plan?'Plan deck unavailable · Change deck':'Plan for an exam'}</button>
+      <button class="btn btn-ghost btn-sm" onclick={edit}><Calendar size={16}/> {plan?'Plan deck unavailable · Change deck':'Plan for an exam'}</button>
     {/if}
-    {#if sync.warning}<p role="alert">{sync.warning}</p>{/if}
   </section>
 {/if}
 <dialog class="modal" bind:this={dialog} aria-label="Exam plan">
