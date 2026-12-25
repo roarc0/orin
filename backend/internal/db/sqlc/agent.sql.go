@@ -58,7 +58,7 @@ func (q *Queries) AgentDeckNotes(ctx context.Context, arg AgentDeckNotesParams) 
 const agentFrontExists = `-- name: AgentFrontExists :one
 SELECT EXISTS(SELECT 1 FROM notes n JOIN decks d ON d.id=n.deck_id
 WHERE d.user_id=$1 AND d.public_id=$2 AND NOT n.trashed AND n.public_id<>$3
-AND lower(trim(regexp_replace(regexp_replace(n.fields->>'front', '</?(b|i|ul|ol|li|table|thead|tbody|tr|th|td)>|<img src="data:image/[^"]+">|<span style="color: ?#[a-f0-9]{6};?">|</span>', '', 'gi'), '[[:space:]]+', ' ', 'g')))=lower(trim(regexp_replace(regexp_replace($4::text, '</?(b|i|ul|ol|li|table|thead|tbody|tr|th|td)>|<img src="data:image/[^"]+">|<span style="color: ?#[a-f0-9]{6};?">|</span>', '', 'gi'), '[[:space:]]+', ' ', 'g'))))
+AND lower(trim(regexp_replace(regexp_replace(coalesce(n.fields->>'text',n.fields->>'front'), '</?(b|i|ul|ol|li|table|thead|tbody|tr|th|td)>|<img src="data:image/[^"]+">|<span style="color: ?#[a-f0-9]{6};?">|</span>', '', 'gi'), '[[:space:]]+', ' ', 'g')))=lower(trim(regexp_replace(regexp_replace($4::text, '</?(b|i|ul|ol|li|table|thead|tbody|tr|th|td)>|<img src="data:image/[^"]+">|<span style="color: ?#[a-f0-9]{6};?">|</span>', '', 'gi'), '[[:space:]]+', ' ', 'g'))))
 `
 
 type AgentFrontExistsParams struct {
@@ -83,8 +83,9 @@ func (q *Queries) AgentFrontExists(ctx context.Context, arg AgentFrontExistsPara
 const applyAgentEdit = `-- name: ApplyAgentEdit :execrows
 UPDATE notes n SET fields = n.fields || $4::jsonb, updated_at=NOW()
 FROM decks d, card_types t
-WHERE d.id=n.deck_id AND d.user_id=$1 AND d.public_id=$2 AND t.id=n.card_type_id AND t.name='basic' AND NOT n.trashed
-AND n.public_id=$3 AND n.fields->>'front'=$5::text AND n.fields->>'back'=$6::text
+WHERE d.id=n.deck_id AND d.user_id=$1 AND d.public_id=$2 AND t.id=n.card_type_id AND NOT n.trashed
+AND n.public_id=$3 AND ((t.name='basic' AND n.fields->>'front'=$5::text AND jsonb_exists($4::jsonb,'front'))
+ OR (t.name='cloze' AND n.fields->>'text'=$5::text AND jsonb_exists($4::jsonb,'text'))) AND n.fields->>'back'=$6::text
 `
 
 type ApplyAgentEditParams struct {

@@ -53,14 +53,17 @@ func (s *Service) Create(ctx context.Context, uid int64, req *pb.CreateJobReques
 		return nil, ErrChanged
 	}
 	prompt := strings.TrimSpace(req.Prompt)
+	if req.Difficulty != "" && req.Difficulty != "beginner" && req.Difficulty != "intermediate" && req.Difficulty != "advanced" || req.PlanFirst && (prompt == "" || req.ParentId != "") {
+		return nil, ErrInvalid
+	}
 	if req.Audit {
-		if req.Destination == "" || req.ParentId != "" || req.SearchProvider != "" || len(req.Documents) > 0 {
+		if req.PlanFirst || req.Cloze || req.AdditionsOnly || req.Destination == "" || req.ParentId != "" || req.SearchProvider != "" || len(req.Documents) > 0 {
 			return nil, ErrInvalid
 		}
 		prompt = "Audit the deck for answer leaks, ambiguity, duplicates, outdated claims and missing concepts."
 	}
 	title := strings.TrimSpace(req.Title)
-	w := work{Instructions: strings.TrimSpace(req.Instructions), Search: req.SearchProvider, Destination: req.Destination}
+	w := work{PlanFirst: req.PlanFirst, Cloze: req.Cloze, Difficulty: req.Difficulty, AdditionsOnly: req.AdditionsOnly || req.Cloze, Instructions: strings.TrimSpace(req.Instructions), Search: req.SearchProvider, Destination: req.Destination}
 	target := req.Target
 	if prompt != "" {
 		title = clip(prompt, 100)
@@ -68,7 +71,7 @@ func (s *Service) Create(ctx context.Context, uid int64, req *pb.CreateJobReques
 		w.Planning = true
 		w.Instructions = prompt
 	}
-	if !validTitle(title) || target < 0 || target > 100 || !w.Planning && target == 0 || utf8.RuneCountInString(w.Instructions) > 4000 || strings.ContainsRune(w.Instructions, 0) || len(req.Documents) > 8 || len(req.Documents) > 0 && w.Search != "" {
+	if !validTitle(title) || target < 0 || target > 100 || !w.Planning && target == 0 || utf8.RuneCountInString(w.Instructions) > 4000 || strings.ContainsRune(w.Instructions, 0) || len(req.Documents) > 8 || len(req.Documents) > 0 && w.Search != "" && !w.PlanFirst {
 		return nil, ErrInvalid
 	}
 	tx, err := s.conn.BeginTx(ctx, nil)
@@ -104,6 +107,7 @@ func (s *Service) Create(ctx context.Context, uid int64, req *pb.CreateJobReques
 			return nil, ErrStale
 		}
 		w.Turns = prior.Turns
+		w.Cloze, w.Difficulty, w.AdditionsOnly = prior.Cloze, prior.Difficulty, prior.AdditionsOnly
 		w.FocusNote = prior.FocusNote
 		w.LanguagePractice = prior.LanguagePractice
 		w.Notice = prior.Notice
@@ -210,7 +214,7 @@ func detail(row db.AgentJob, err error) (*pb.Job, error) {
 	if err = json.Unmarshal(row.Work, &w); err != nil {
 		return nil, err
 	}
-	j := &pb.Job{Id: row.ID, Title: row.Title, Status: row.Status, Step: row.Step,
+	j := &pb.Job{Outline: w.Outline, SearchProvider: w.Search, Cloze: w.Cloze, Difficulty: w.Difficulty, AdditionsOnly: w.AdditionsOnly, Id: row.ID, Title: row.Title, Status: row.Status, Step: row.Step,
 		Completed: row.Completed, Total: row.Total, Target: row.Target, Model: row.Model, Error: row.Error,
 		DeckId: row.DeckID.String, CreatedAt: row.CreatedAt.Format(time.RFC3339), Audit: w.Audit, Findings: w.Findings, Sources: w.Sources, Cards: w.Cards, Turns: w.Turns, Notice: w.Notice, Destination: w.Destination, DestinationName: w.DestinationName, Query: w.Query, Description: w.Description, SuggestedDescription: w.SuggestedDescription}
 	var r review
@@ -317,13 +321,9 @@ func (s *Service) Publish(ctx context.Context, uid int64, req *pb.PublishJobRequ
 			return nil, ErrDraft
 		}
 		seen[normalize(front)] = true
-		fields := map[string]string{"front": front, "back": back}
-		if card.Source > 0 {
-			src := w.Sources[card.Source-1]
-			fields["source"] = src.Name
-			if src.Url != "" {
-				fields["source_url"] = src.Url
-			}
+		kind, fields, e := cardFields(front, back, card.Source, &w)
+		if e != nil {
+			return nil, e
 		}
 		if w.Destination != "" {
 			if err := checkFront(ctx, q, uid, deckID, card.NoteId, front); err != nil {
@@ -332,7 +332,7 @@ func (s *Service) Publish(ctx context.Context, uid int64, req *pb.PublishJobRequ
 		}
 		if card.NoteId != "" {
 			original := edits[card.NoteId]
-			if original == nil || w.Destination == "" {
+			if w.AdditionsOnly || original == nil || w.Destination == "" {
 				return nil, ErrDraft
 			}
 			delete(edits, card.NoteId)
@@ -346,7 +346,7 @@ func (s *Service) Publish(ctx context.Context, uid int64, req *pb.PublishJobRequ
 			}
 			continue
 		}
-		if _, err = notes.CreateNoteTx(ctx, q, uid, deckID, "basic0000000000000000001", fields); err != nil {
+		if _, err = notes.CreateNoteTx(ctx, q, uid, deckID, kind, fields); err != nil {
 			return nil, err
 		}
 	}

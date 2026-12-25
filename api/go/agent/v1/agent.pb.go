@@ -194,6 +194,7 @@ type Source struct {
 	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
 	Summary       string                 `protobuf:"bytes,2,opt,name=summary,proto3" json:"summary,omitempty"`
 	Url           string                 `protobuf:"bytes,3,opt,name=url,proto3" json:"url,omitempty"`
+	Passage       string                 `protobuf:"bytes,4,opt,name=passage,proto3" json:"passage,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -245,6 +246,13 @@ func (x *Source) GetSummary() string {
 func (x *Source) GetUrl() string {
 	if x != nil {
 		return x.Url
+	}
+	return ""
+}
+
+func (x *Source) GetPassage() string {
+	if x != nil {
+		return x.Passage
 	}
 	return ""
 }
@@ -445,6 +453,11 @@ type Job struct {
 	Pending              int32                  `protobuf:"varint,23,opt,name=pending,proto3" json:"pending,omitempty"`
 	Audit                bool                   `protobuf:"varint,24,opt,name=audit,proto3" json:"audit,omitempty"`
 	Findings             []string               `protobuf:"bytes,25,rep,name=findings,proto3" json:"findings,omitempty"`
+	Outline              []string               `protobuf:"bytes,26,rep,name=outline,proto3" json:"outline,omitempty"`
+	SearchProvider       string                 `protobuf:"bytes,27,opt,name=search_provider,json=searchProvider,proto3" json:"search_provider,omitempty"`
+	Cloze                bool                   `protobuf:"varint,28,opt,name=cloze,proto3" json:"cloze,omitempty"`
+	Difficulty           string                 `protobuf:"bytes,29,opt,name=difficulty,proto3" json:"difficulty,omitempty"`
+	AdditionsOnly        bool                   `protobuf:"varint,30,opt,name=additions_only,json=additionsOnly,proto3" json:"additions_only,omitempty"`
 	unknownFields        protoimpl.UnknownFields
 	sizeCache            protoimpl.SizeCache
 }
@@ -654,6 +667,41 @@ func (x *Job) GetFindings() []string {
 	return nil
 }
 
+func (x *Job) GetOutline() []string {
+	if x != nil {
+		return x.Outline
+	}
+	return nil
+}
+
+func (x *Job) GetSearchProvider() string {
+	if x != nil {
+		return x.SearchProvider
+	}
+	return ""
+}
+
+func (x *Job) GetCloze() bool {
+	if x != nil {
+		return x.Cloze
+	}
+	return false
+}
+
+func (x *Job) GetDifficulty() string {
+	if x != nil {
+		return x.Difficulty
+	}
+	return ""
+}
+
+func (x *Job) GetAdditionsOnly() bool {
+	if x != nil {
+		return x.AdditionsOnly
+	}
+	return false
+}
+
 type GetModelRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -741,6 +789,10 @@ type CreateJobRequest struct {
 	Previous       []*DraftCard           `protobuf:"bytes,11,rep,name=previous,proto3" json:"previous,omitempty"`
 	ReviewVersion  int32                  `protobuf:"varint,12,opt,name=review_version,json=reviewVersion,proto3" json:"review_version,omitempty"`
 	Audit          bool                   `protobuf:"varint,13,opt,name=audit,proto3" json:"audit,omitempty"`
+	PlanFirst      bool                   `protobuf:"varint,14,opt,name=plan_first,json=planFirst,proto3" json:"plan_first,omitempty"`
+	Cloze          bool                   `protobuf:"varint,15,opt,name=cloze,proto3" json:"cloze,omitempty"`
+	Difficulty     string                 `protobuf:"bytes,16,opt,name=difficulty,proto3" json:"difficulty,omitempty"`
+	AdditionsOnly  bool                   `protobuf:"varint,17,opt,name=additions_only,json=additionsOnly,proto3" json:"additions_only,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -862,6 +914,34 @@ func (x *CreateJobRequest) GetReviewVersion() int32 {
 func (x *CreateJobRequest) GetAudit() bool {
 	if x != nil {
 		return x.Audit
+	}
+	return false
+}
+
+func (x *CreateJobRequest) GetPlanFirst() bool {
+	if x != nil {
+		return x.PlanFirst
+	}
+	return false
+}
+
+func (x *CreateJobRequest) GetCloze() bool {
+	if x != nil {
+		return x.Cloze
+	}
+	return false
+}
+
+func (x *CreateJobRequest) GetDifficulty() string {
+	if x != nil {
+		return x.Difficulty
+	}
+	return ""
+}
+
+func (x *CreateJobRequest) GetAdditionsOnly() bool {
+	if x != nil {
+		return x.AdditionsOnly
 	}
 	return false
 }
@@ -1755,6 +1835,74 @@ func (x *TutorResponse) GetProposal() *Job {
 	return nil
 }
 
+type ApprovePlanRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Outline       []string               `protobuf:"bytes,2,rep,name=outline,proto3" json:"outline,omitempty"`
+	Query         string                 `protobuf:"bytes,3,opt,name=query,proto3" json:"query,omitempty"`
+	AdditionsOnly bool                   `protobuf:"varint,4,opt,name=additions_only,json=additionsOnly,proto3" json:"additions_only,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ApprovePlanRequest) Reset() {
+	*x = ApprovePlanRequest{}
+	mi := &file_agent_v1_agent_proto_msgTypes[27]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ApprovePlanRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ApprovePlanRequest) ProtoMessage() {}
+
+func (x *ApprovePlanRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_agent_v1_agent_proto_msgTypes[27]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ApprovePlanRequest.ProtoReflect.Descriptor instead.
+func (*ApprovePlanRequest) Descriptor() ([]byte, []int) {
+	return file_agent_v1_agent_proto_rawDescGZIP(), []int{27}
+}
+
+func (x *ApprovePlanRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *ApprovePlanRequest) GetOutline() []string {
+	if x != nil {
+		return x.Outline
+	}
+	return nil
+}
+
+func (x *ApprovePlanRequest) GetQuery() string {
+	if x != nil {
+		return x.Query
+	}
+	return ""
+}
+
+func (x *ApprovePlanRequest) GetAdditionsOnly() bool {
+	if x != nil {
+		return x.AdditionsOnly
+	}
+	return false
+}
+
 var File_agent_v1_agent_proto protoreflect.FileDescriptor
 
 const file_agent_v1_agent_proto_rawDesc = "" +
@@ -1775,11 +1923,12 @@ const file_agent_v1_agent_proto_rawDesc = "" +
 	"characters\x18\x04 \x01(\x05R\n" +
 	"characters\x12\x1a\n" +
 	"\banalyzed\x18\x05 \x01(\bR\banalyzed\x12.\n" +
-	"\tsummaries\x18\x06 \x03(\v2\x10.agent.v1.SourceR\tsummaries\"H\n" +
+	"\tsummaries\x18\x06 \x03(\v2\x10.agent.v1.SourceR\tsummaries\"b\n" +
 	"\x06Source\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x18\n" +
 	"\asummary\x18\x02 \x01(\tR\asummary\x12\x10\n" +
-	"\x03url\x18\x03 \x01(\tR\x03url\"\x8e\x02\n" +
+	"\x03url\x18\x03 \x01(\tR\x03url\x12\x18\n" +
+	"\apassage\x18\x04 \x01(\tR\apassage\"\x8e\x02\n" +
 	"\tDraftCard\x12\x14\n" +
 	"\x05front\x18\x01 \x01(\tR\x05front\x12\x12\n" +
 	"\x04back\x18\x02 \x01(\tR\x04back\x12\x16\n" +
@@ -1793,7 +1942,7 @@ const file_agent_v1_agent_proto_rawDesc = "" +
 	"\x04Turn\x12\x18\n" +
 	"\arequest\x18\x01 \x01(\tR\arequest\x12\x14\n" +
 	"\x05reply\x18\x02 \x01(\tR\x05reply\x12\x15\n" +
-	"\x06job_id\x18\x03 \x01(\tR\x05jobId\"\xe5\x05\n" +
+	"\x06job_id\x18\x03 \x01(\tR\x05jobId\"\x85\a\n" +
 	"\x03Job\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12\x16\n" +
@@ -1821,9 +1970,16 @@ const file_agent_v1_agent_proto_rawDesc = "" +
 	"\breviewed\x18\x16 \x01(\bR\breviewed\x12\x18\n" +
 	"\apending\x18\x17 \x01(\x05R\apending\x12\x14\n" +
 	"\x05audit\x18\x18 \x01(\bR\x05audit\x12\x1a\n" +
-	"\bfindings\x18\x19 \x03(\tR\bfindings\"\x11\n" +
+	"\bfindings\x18\x19 \x03(\tR\bfindings\x12\x18\n" +
+	"\aoutline\x18\x1a \x03(\tR\aoutline\x12'\n" +
+	"\x0fsearch_provider\x18\x1b \x01(\tR\x0esearchProvider\x12\x14\n" +
+	"\x05cloze\x18\x1c \x01(\bR\x05cloze\x12\x1e\n" +
+	"\n" +
+	"difficulty\x18\x1d \x01(\tR\n" +
+	"difficulty\x12%\n" +
+	"\x0eadditions_only\x18\x1e \x01(\bR\radditionsOnly\"\x11\n" +
 	"\x0fGetModelRequest\"\x13\n" +
-	"\x11StartModelRequest\"\xb6\x03\n" +
+	"\x11StartModelRequest\"\xb2\x04\n" +
 	"\x10CreateJobRequest\x12\x14\n" +
 	"\x05title\x18\x01 \x01(\tR\x05title\x12\"\n" +
 	"\finstructions\x18\x02 \x01(\tR\finstructions\x120\n" +
@@ -1838,7 +1994,14 @@ const file_agent_v1_agent_proto_rawDesc = "" +
 	" \x01(\tR\bparentId\x12/\n" +
 	"\bprevious\x18\v \x03(\v2\x13.agent.v1.DraftCardR\bprevious\x12%\n" +
 	"\x0ereview_version\x18\f \x01(\x05R\rreviewVersion\x12\x14\n" +
-	"\x05audit\x18\r \x01(\bR\x05audit\"'\n" +
+	"\x05audit\x18\r \x01(\bR\x05audit\x12\x1d\n" +
+	"\n" +
+	"plan_first\x18\x0e \x01(\bR\tplanFirst\x12\x14\n" +
+	"\x05cloze\x18\x0f \x01(\bR\x05cloze\x12\x1e\n" +
+	"\n" +
+	"difficulty\x18\x10 \x01(\tR\n" +
+	"difficulty\x12%\n" +
+	"\x0eadditions_only\x18\x11 \x01(\bR\radditionsOnly\"'\n" +
 	"\x0fListJobsRequest\x12\x14\n" +
 	"\x05query\x18\x01 \x01(\tR\x05query\"5\n" +
 	"\x10ListJobsResponse\x12!\n" +
@@ -1887,8 +2050,14 @@ const file_agent_v1_agent_proto_rawDesc = "" +
 	"\fconversation\x18\x06 \x03(\v2\x0e.agent.v1.TurnR\fconversation\"R\n" +
 	"\rTutorResponse\x12\x16\n" +
 	"\x06answer\x18\x01 \x01(\tR\x06answer\x12)\n" +
-	"\bproposal\x18\x02 \x01(\v2\r.agent.v1.JobR\bproposal2\x86\a\n" +
-	"\fAgentService\x128\n" +
+	"\bproposal\x18\x02 \x01(\v2\r.agent.v1.JobR\bproposal\"{\n" +
+	"\x12ApprovePlanRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x18\n" +
+	"\aoutline\x18\x02 \x03(\tR\aoutline\x12\x14\n" +
+	"\x05query\x18\x03 \x01(\tR\x05query\x12%\n" +
+	"\x0eadditions_only\x18\x04 \x01(\bR\radditionsOnly2\xc2\a\n" +
+	"\fAgentService\x12:\n" +
+	"\vApprovePlan\x12\x1c.agent.v1.ApprovePlanRequest\x1a\r.agent.v1.Job\x128\n" +
 	"\x05Tutor\x12\x16.agent.v1.TutorRequest\x1a\x17.agent.v1.TutorResponse\x12P\n" +
 	"\rListDocuments\x12\x1e.agent.v1.ListDocumentsRequest\x1a\x1f.agent.v1.ListDocumentsResponse\x12?\n" +
 	"\vGetDocument\x12\x1c.agent.v1.GetDocumentRequest\x1a\x12.agent.v1.Document\x12S\n" +
@@ -1920,7 +2089,7 @@ func file_agent_v1_agent_proto_rawDescGZIP() []byte {
 	return file_agent_v1_agent_proto_rawDescData
 }
 
-var file_agent_v1_agent_proto_msgTypes = make([]protoimpl.MessageInfo, 27)
+var file_agent_v1_agent_proto_msgTypes = make([]protoimpl.MessageInfo, 28)
 var file_agent_v1_agent_proto_goTypes = []any{
 	(*Model)(nil),                  // 0: agent.v1.Model
 	(*Document)(nil),               // 1: agent.v1.Document
@@ -1949,6 +2118,7 @@ var file_agent_v1_agent_proto_goTypes = []any{
 	(*DeleteDocumentResponse)(nil), // 24: agent.v1.DeleteDocumentResponse
 	(*TutorRequest)(nil),           // 25: agent.v1.TutorRequest
 	(*TutorResponse)(nil),          // 26: agent.v1.TutorResponse
+	(*ApprovePlanRequest)(nil),     // 27: agent.v1.ApprovePlanRequest
 }
 var file_agent_v1_agent_proto_depIdxs = []int32{
 	2,  // 0: agent.v1.Document.summaries:type_name -> agent.v1.Source
@@ -1963,36 +2133,38 @@ var file_agent_v1_agent_proto_depIdxs = []int32{
 	1,  // 9: agent.v1.ListDocumentsResponse.documents:type_name -> agent.v1.Document
 	4,  // 10: agent.v1.TutorRequest.conversation:type_name -> agent.v1.Turn
 	5,  // 11: agent.v1.TutorResponse.proposal:type_name -> agent.v1.Job
-	25, // 12: agent.v1.AgentService.Tutor:input_type -> agent.v1.TutorRequest
-	20, // 13: agent.v1.AgentService.ListDocuments:input_type -> agent.v1.ListDocumentsRequest
-	22, // 14: agent.v1.AgentService.GetDocument:input_type -> agent.v1.GetDocumentRequest
-	23, // 15: agent.v1.AgentService.DeleteDocument:input_type -> agent.v1.DeleteDocumentRequest
-	6,  // 16: agent.v1.AgentService.GetModel:input_type -> agent.v1.GetModelRequest
-	7,  // 17: agent.v1.AgentService.StartModel:input_type -> agent.v1.StartModelRequest
-	8,  // 18: agent.v1.AgentService.CreateJob:input_type -> agent.v1.CreateJobRequest
-	9,  // 19: agent.v1.AgentService.ListJobs:input_type -> agent.v1.ListJobsRequest
-	11, // 20: agent.v1.AgentService.GetJob:input_type -> agent.v1.GetJobRequest
-	12, // 21: agent.v1.AgentService.CancelJob:input_type -> agent.v1.CancelJobRequest
-	13, // 22: agent.v1.AgentService.RetryJob:input_type -> agent.v1.RetryJobRequest
-	14, // 23: agent.v1.AgentService.DeleteJob:input_type -> agent.v1.DeleteJobRequest
-	19, // 24: agent.v1.AgentService.ReviewJob:input_type -> agent.v1.ReviewJobRequest
-	16, // 25: agent.v1.AgentService.PublishJob:input_type -> agent.v1.PublishJobRequest
-	26, // 26: agent.v1.AgentService.Tutor:output_type -> agent.v1.TutorResponse
-	21, // 27: agent.v1.AgentService.ListDocuments:output_type -> agent.v1.ListDocumentsResponse
-	1,  // 28: agent.v1.AgentService.GetDocument:output_type -> agent.v1.Document
-	24, // 29: agent.v1.AgentService.DeleteDocument:output_type -> agent.v1.DeleteDocumentResponse
-	0,  // 30: agent.v1.AgentService.GetModel:output_type -> agent.v1.Model
-	0,  // 31: agent.v1.AgentService.StartModel:output_type -> agent.v1.Model
-	5,  // 32: agent.v1.AgentService.CreateJob:output_type -> agent.v1.Job
-	10, // 33: agent.v1.AgentService.ListJobs:output_type -> agent.v1.ListJobsResponse
-	5,  // 34: agent.v1.AgentService.GetJob:output_type -> agent.v1.Job
-	5,  // 35: agent.v1.AgentService.CancelJob:output_type -> agent.v1.Job
-	5,  // 36: agent.v1.AgentService.RetryJob:output_type -> agent.v1.Job
-	15, // 37: agent.v1.AgentService.DeleteJob:output_type -> agent.v1.DeleteJobResponse
-	5,  // 38: agent.v1.AgentService.ReviewJob:output_type -> agent.v1.Job
-	17, // 39: agent.v1.AgentService.PublishJob:output_type -> agent.v1.PublishJobResponse
-	26, // [26:40] is the sub-list for method output_type
-	12, // [12:26] is the sub-list for method input_type
+	27, // 12: agent.v1.AgentService.ApprovePlan:input_type -> agent.v1.ApprovePlanRequest
+	25, // 13: agent.v1.AgentService.Tutor:input_type -> agent.v1.TutorRequest
+	20, // 14: agent.v1.AgentService.ListDocuments:input_type -> agent.v1.ListDocumentsRequest
+	22, // 15: agent.v1.AgentService.GetDocument:input_type -> agent.v1.GetDocumentRequest
+	23, // 16: agent.v1.AgentService.DeleteDocument:input_type -> agent.v1.DeleteDocumentRequest
+	6,  // 17: agent.v1.AgentService.GetModel:input_type -> agent.v1.GetModelRequest
+	7,  // 18: agent.v1.AgentService.StartModel:input_type -> agent.v1.StartModelRequest
+	8,  // 19: agent.v1.AgentService.CreateJob:input_type -> agent.v1.CreateJobRequest
+	9,  // 20: agent.v1.AgentService.ListJobs:input_type -> agent.v1.ListJobsRequest
+	11, // 21: agent.v1.AgentService.GetJob:input_type -> agent.v1.GetJobRequest
+	12, // 22: agent.v1.AgentService.CancelJob:input_type -> agent.v1.CancelJobRequest
+	13, // 23: agent.v1.AgentService.RetryJob:input_type -> agent.v1.RetryJobRequest
+	14, // 24: agent.v1.AgentService.DeleteJob:input_type -> agent.v1.DeleteJobRequest
+	19, // 25: agent.v1.AgentService.ReviewJob:input_type -> agent.v1.ReviewJobRequest
+	16, // 26: agent.v1.AgentService.PublishJob:input_type -> agent.v1.PublishJobRequest
+	5,  // 27: agent.v1.AgentService.ApprovePlan:output_type -> agent.v1.Job
+	26, // 28: agent.v1.AgentService.Tutor:output_type -> agent.v1.TutorResponse
+	21, // 29: agent.v1.AgentService.ListDocuments:output_type -> agent.v1.ListDocumentsResponse
+	1,  // 30: agent.v1.AgentService.GetDocument:output_type -> agent.v1.Document
+	24, // 31: agent.v1.AgentService.DeleteDocument:output_type -> agent.v1.DeleteDocumentResponse
+	0,  // 32: agent.v1.AgentService.GetModel:output_type -> agent.v1.Model
+	0,  // 33: agent.v1.AgentService.StartModel:output_type -> agent.v1.Model
+	5,  // 34: agent.v1.AgentService.CreateJob:output_type -> agent.v1.Job
+	10, // 35: agent.v1.AgentService.ListJobs:output_type -> agent.v1.ListJobsResponse
+	5,  // 36: agent.v1.AgentService.GetJob:output_type -> agent.v1.Job
+	5,  // 37: agent.v1.AgentService.CancelJob:output_type -> agent.v1.Job
+	5,  // 38: agent.v1.AgentService.RetryJob:output_type -> agent.v1.Job
+	15, // 39: agent.v1.AgentService.DeleteJob:output_type -> agent.v1.DeleteJobResponse
+	5,  // 40: agent.v1.AgentService.ReviewJob:output_type -> agent.v1.Job
+	17, // 41: agent.v1.AgentService.PublishJob:output_type -> agent.v1.PublishJobResponse
+	27, // [27:42] is the sub-list for method output_type
+	12, // [12:27] is the sub-list for method input_type
 	12, // [12:12] is the sub-list for extension type_name
 	12, // [12:12] is the sub-list for extension extendee
 	0,  // [0:12] is the sub-list for field type_name
@@ -2010,7 +2182,7 @@ func file_agent_v1_agent_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_agent_v1_agent_proto_rawDesc), len(file_agent_v1_agent_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   27,
+			NumMessages:   28,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

@@ -90,3 +90,8 @@ func validateFields(kind string, fields map[string]string) error {
 	}
 	return nil
 }
+
+// Generated cloze proposals map one approval to one scheduled card.
+func SingleCloze(text string) bool {
+	return validateFields("cloze", map[string]string{"text": text}) == nil && strings.Count(text, "{{c1::") == 1 && strings.Count(text, "{{c") == 1 && Plain(completeCloze.ReplaceAllString(text, "")) != ""
+}

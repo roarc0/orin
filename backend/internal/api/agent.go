@@ -163,3 +163,11 @@ func (h *AgentHandler) Tutor(ctx context.Context, req *connect.Request[pb.TutorR
 	}
 	return agentResponse(msg, err)
 }
+
+func (h *AgentHandler) ApprovePlan(ctx context.Context, req *connect.Request[pb.ApprovePlanRequest]) (*connect.Response[pb.Job], error) {
+	uid, err := h.owner(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return agentResponse(h.service.ApprovePlan(ctx, uid, req.Msg))
+}

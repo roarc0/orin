@@ -8,6 +8,7 @@
   import ArrowRight from '@lucide/svelte/icons/arrow-right';
   import ChevronDown from '@lucide/svelte/icons/chevron-down';
   import Trash from '@lucide/svelte/icons/trash';
+  import PlanReview from './PlanReview.svelte';
   import Composer from './Composer.svelte';
   import Draft from './Draft.svelte';
 
@@ -115,7 +116,14 @@
     {/if}
     {#if job.query}<p class="text-xs text-base-content/65 [overflow-wrap:anywhere]">Web query · {job.query}</p>{/if}
     {#if job.notice}<p class="rounded-xl bg-base-200 p-3 text-sm" role="status">{job.notice}</p>{/if}
-    {#if isActive(job)}
+    {#if job.outline.length && job.status!=='planned'}
+      <details class="text-sm"><summary class="cursor-pointer font-semibold">Approved plan · {job.outline.length} topics</summary>
+        <ol class="mt-2 list-decimal space-y-1 pl-6">{#each job.outline as topic}<li>{topic}</li>{/each}</ol>
+      </details>
+    {/if}
+    {#if job.status==='planned'}
+      <PlanReview {job} done={()=>{void refreshJobs();void update()}}/>
+    {:else if isActive(job)}
       <div class="rounded-xl bg-base-200 p-3 lg:p-4" role="status">
         <div class="flex items-center justify-between gap-3 text-sm font-medium">
           <span class="min-w-0 [overflow-wrap:anywhere]">{job.step}</span>

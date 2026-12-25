@@ -25,6 +25,7 @@ message Source {
   string name = 1;
   string summary = 2;
   string url = 3;
+  string passage = 4;
 }
 
 message DraftCard {
@@ -72,6 +73,11 @@ message Job {
   int32 pending = 23;
   bool audit = 24;
   repeated string findings = 25;
+  repeated string outline = 26;
+  string search_provider = 27;
+  bool cloze = 28;
+  string difficulty = 29;
+  bool additions_only = 30;
 }
 message GetModelRequest {}
 message StartModelRequest {}
@@ -89,6 +95,10 @@ message CreateJobRequest {
   repeated DraftCard previous = 11;
   int32 review_version = 12;
   bool audit = 13;
+  bool plan_first = 14;
+  bool cloze = 15;
+  string difficulty = 16;
+  bool additions_only = 17;
 }
 message ListJobsRequest { string query = 1; }
 message ListJobsResponse { repeated Job jobs = 1; }
@@ -138,7 +148,15 @@ message TutorResponse {
   Job proposal = 2;
 }
 
+message ApprovePlanRequest {
+  string id = 1;
+  repeated string outline = 2;
+  string query = 3;
+  bool additions_only = 4;
+}
+
 service AgentService {
+  rpc ApprovePlan(ApprovePlanRequest) returns (Job);
   rpc Tutor(TutorRequest) returns (TutorResponse);
   rpc ListDocuments(ListDocumentsRequest) returns (ListDocumentsResponse);
   rpc GetDocument(GetDocumentRequest) returns (Document);

@@ -23,6 +23,9 @@
   let decks = $state.raw<Deck[]>([]);
   let files = $state.raw<(Material & {id?: string; characters?: number})[]>([]);
   let search = $state(false);
+  let planFirst=$state(false);
+  let cloze=$state(false);
+  let difficulty=$state('');
   let busy = $state('');
   let error = $state('');
   let override = $state<string | null>(null);
@@ -59,7 +62,7 @@
   function use(doc: Saved) {
     if (files.some(f => f.id === doc.id)) return;
     if (files.length >= 8) { error = 'Choose up to eight documents.'; return; }
-    search = false;
+    if(!planFirst) search = false;
     files = [...files, { id:doc.id, text:'', name:doc.name, characters:doc.characters }];
   }
 
@@ -72,7 +75,7 @@
         busy = 'Reading ' + file.name;
         const material = await readFile(file, progress => busy = progress);
         if (files.some(f => f.name === material.name && f.text === material.text)) continue;
-        search = false;
+        if(!planFirst) search = false;
         files = [...files, material];
       }
     } catch (e) {
@@ -87,7 +90,7 @@
     error = '';
     try {
       const job = await agentClient.createJob({
-        audit, prompt:audit?"":prompt.trim(), destination, documents:files.map(({id,name,text}) => ({id,name,text})),
+        audit, planFirst, cloze, difficulty, prompt:audit?"":prompt.trim(), destination, documents:files.map(({id,name,text}) => ({id,name,text})),
         searchProvider: search ? model.searchProvider : '', endpoint:model.endpoint, model:model.name,
       });
       if(loaded){prompt='';sync.save('',0)}
@@ -118,6 +121,16 @@
       onkeydown={e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) e.currentTarget.form?.requestSubmit(); }}></textarea>
     {#if sync.warning}<p role="status" class="text-sm">{sync.warning}</p>
     {:else if sync.status}<p class="mb-2 text-xs text-base-content/65">Request text · {sync.status}</p>{/if}
+    <div class="mb-3 flex flex-wrap items-center gap-2 text-sm">
+      <label class="flex items-center gap-2 rounded-full bg-base-200 px-3 py-1.5"><input type="checkbox" class="checkbox checkbox-xs checkbox-primary" bind:checked={planFirst} onchange={e=>{if(!e.currentTarget.checked && files.length) search=false}}/>Plan first</label>
+      <select class="select select-sm w-auto rounded-full border-none bg-base-200" aria-label="Card format" bind:value={cloze}>
+        <option value={false}>Basic</option><option value={true}>Cloze</option>
+      </select>
+      <select class="select select-sm w-auto rounded-full border-none bg-base-200" aria-label="Difficulty" bind:value={difficulty}>
+        <option value="">Auto level</option><option value="beginner">Beginner</option><option value="intermediate">Intermediate</option><option value="advanced">Advanced</option>
+      </select>
+    </div>
+    {#if planFirst}<p class="mb-2 text-xs text-base-content/70">Edit and approve the outline before research or drafting. You can combine documents and web search.</p>{/if}
     {#each files as file}
       <div class="mb-2 flex min-w-0 items-center gap-2 rounded-lg bg-base-200 px-2 text-sm">
         <FileText size={16} /><span class="min-w-0 flex-1 truncate">{file.name}</span>
@@ -127,7 +140,7 @@
     <div class="flex flex-wrap items-center gap-1 border-t border-base-300 pt-3">
       <input hidden type="file" aria-label="Choose files" bind:this={input} multiple accept=".pdf,.md,.csv,.txt" onchange={() => addFiles(Array.from(input?.files ?? []))} />
       <button type="button" class="btn btn-ghost btn-sm rounded-full" title="PDF, TXT, Markdown or CSV · 20 MB each" onclick={() => input?.click()}><Paperclip size={15}/>Attach</button>
-      <button type="button" class="btn btn-sm rounded-full {search ? 'btn-primary btn-soft' : 'btn-ghost'}" disabled={!!files.length}
+      <button type="button" class="btn btn-sm rounded-full {search ? 'btn-primary btn-soft' : 'btn-ghost'}" disabled={!!files.length && !planFirst}
         aria-pressed={search} title="Include web search" onclick={() => search = !search}><Globe size={15}/> Web</button>
       <label class="relative flex min-w-0 items-center">
         <Layers class="pointer-events-none absolute left-2 z-10 text-base-content/70" size={15}/>
@@ -149,7 +162,7 @@
     <p class="mt-3 text-sm text-base-content/75 [overflow-wrap:anywhere]">Proposing changes to <strong>{selected.name}</strong>. {selected.cardCount ? 'Uses up to 40 recent basic cards.' : ''}</p>
   {:else if !selected && destination && !loading}<p class="mt-2 text-sm text-error">Choose an available deck.</p>{/if}
   {#if files.length}
-    <p class="mt-2 text-xs {length > limit ? 'text-error' : 'text-base-content/70'}">{length.toLocaleString()} / 240,000 characters · Extracted text and summaries stay in Documents until deleted. Web is off.</p>
+    <p class="mt-2 text-xs {length > limit ? 'text-error' : 'text-base-content/70'}">{length.toLocaleString()} / 240,000 characters · Extracted text and summaries stay in Documents until deleted. {search?'Approve the public query before search.':'Web is off.'}</p>
   {:else if search}
     <p class="mt-2 text-xs text-base-content/70">A short query based on your request goes to {model?.searchProvider}. Leave out private information.</p>
   {/if}

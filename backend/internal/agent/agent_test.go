@@ -434,3 +434,97 @@ func TestLanguageSides(t *testing.T) {
 		}
 	}
 }
+
+func TestApprovedPlan(t *testing.T) {
+	url := os.Getenv("DATABASE_URL")
+	if url == "" {
+		t.Skip("DATABASE_URL not set")
+	}
+	ctx := t.Context()
+	conn, err := sql.Open("pgx", url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	var uid int64
+	if err = conn.QueryRow("INSERT INTO users(public_id,external_subject,email,display_name) VALUES($1,$1,'plan@example.test','Plan') RETURNING id", xid.New().String()).Scan(&uid); err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Exec("DELETE FROM users WHERE id=$1", uid)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/models" {
+			fmt.Fprint(w, `{"data":[{"id":"test"}]}`)
+			return
+		}
+		raw, _ := io.ReadAll(r.Body)
+		msg := `{"title":"Europe","count":1,"outline":["Europe"]}`
+		if strings.Contains(string(raw), "Extract the key facts") {
+			msg = `{"summary":"Rome is in Italy"}`
+		}
+		if strings.Contains(string(raw), "Write exactly") {
+			if !strings.Contains(string(raw), "Italian cities") || !strings.Contains(string(raw), "advanced") {
+				t.Error("missing approved topic or level")
+			}
+			msg = `{"cards":[{"front":"Unmasked","back":"invalid"},{"front":"Rome is in {{c1::Italy}}.","back":"A capital city","source":1}]}`
+		}
+		fmt.Fprintf(w, `{"choices":[{"message":{"content":%q}}]}`, msg)
+	}))
+	defer server.Close()
+	s := New(conn, &Provider{endpoint: server.URL, model: "test", client: server.Client()})
+	j, err := s.Create(ctx, uid, &pb.CreateJobRequest{Endpoint: server.URL, Model: "test", PlanFirst: true, Cloze: true, Difficulty: "advanced", Prompt: "Cities", Documents: []*pb.Document{{Name: "Europe.pdf", Text: "Europe\fRome is in Italy."}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	step := func() {
+		if _, e := conn.Exec("UPDATE agent_jobs SET status='running',claim=$2 WHERE id=$1 AND status='queued'", j.Id, xid.New().String()); e != nil {
+			t.Fatal(e)
+		}
+		row, e := s.q.GetAgentJob(ctx, db.GetAgentJobParams{ID: j.Id, UserID: uid})
+		if e != nil || row.Status != "running" {
+			t.Fatal(e, row.Status)
+		}
+		s.runStep(ctx, row)
+		j, err = s.Get(ctx, uid, j.Id)
+		if err != nil || j.Status == "failed" {
+			t.Fatal(err, j)
+		}
+	}
+	step()
+	if j.Status != "planned" || len(j.Cards) != 0 || len(j.Sources) > 0 {
+		t.Fatal(j)
+	}
+	req := &pb.ApprovePlanRequest{Id: j.Id, Outline: []string{"Italian cities"}}
+	if _, err = s.ApprovePlan(ctx, -1, req); !errors.Is(err, sql.ErrNoRows) {
+		t.Fatal(err)
+	}
+	if _, err = s.ApprovePlan(ctx, uid, req); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = s.ApprovePlan(ctx, uid, req); !errors.Is(err, ErrVersion) {
+		t.Fatal(err)
+	}
+	step()
+	step()
+	if j.Status != "ready" || len(j.Cards) != 1 || !strings.Contains(j.Sources[0].Name, "p. 1–2") {
+		t.Fatal(j)
+	}
+	change := &pb.CardDecision{Number: 1, Approve: true, Front: j.Cards[0].Front, Back: j.Cards[0].Back}
+	for _, action := range []string{"save", "edit", "undo"} {
+		if action == "edit" {
+			change.Back = "More context"
+		}
+		if action == "undo" {
+			change.Approve = false
+		}
+		j, err = s.Review(ctx, uid, &pb.ReviewJobRequest{Id: j.Id, ReviewVersion: j.ReviewVersion, Changes: []*pb.CardDecision{change}})
+		if err != nil {
+			t.Fatal(action, err)
+		}
+		if action != "undo" {
+			var source, tmpl string
+			if err = conn.QueryRow("SELECT n.fields->>'source_excerpt', c.template FROM notes n JOIN cards c ON n.id=c.note_id WHERE n.public_id=$1", j.Cards[0].AppliedNoteId).Scan(&source, &tmpl); err != nil || source != "Europe\nRome is in Italy." || tmpl != "cloze_1" {
+				t.Fatal(source, tmpl, err)
+			}
+		}
+	}
+}

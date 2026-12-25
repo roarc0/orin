@@ -18,7 +18,7 @@
   let failed=$state(false);
   const running=$derived(activity.jobs.filter(isActive));
   const pending=$derived(pendingCount(inbox()));
-  const jobs=$derived(activity.jobs.filter(j=>isActive(j)||j.pending));
+  const jobs=$derived(activity.jobs.filter(j=>isActive(j)||j.pending||j.status==='planned'));
   const term=$derived(query.trim().toLowerCase());
   const actions=$derived([
     ['Study 10 due cards','/review?session=quick'],
@@ -93,7 +93,7 @@
     {#each jobs as job (job.id)}
       <a class="block rounded-lg px-2 py-3 hover:bg-base-200" href="/agent?job={job.id}">
         <p class="truncate font-medium">{job.title}</p>
-        <p class="truncate text-xs opacity-70">{isActive(job)?job.step+' · '+job.completed+'/'+job.total:'Ready to review'} · {job.pending} pending</p>
+        <p class="truncate text-xs opacity-70">{job.status==='planned'?'Review plan':isActive(job)?job.step+' · '+job.completed+'/'+job.total:job.pending+' pending'}</p>
         {#if isActive(job)}<progress class="progress progress-primary h-1" aria-label="Job progress" max={job.total} value={job.completed}></progress>{/if}
       </a>
     {:else}<p class="py-2 text-base-content/70">No active jobs or pending cards.</p>{/each}

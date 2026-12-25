@@ -171,16 +171,12 @@ func (s *Service) Review(ctx context.Context, uid int64, req *pb.ReviewJobReques
 			if err = checkFront(ctx, q, uid, r.Deck, note, front); err != nil {
 				return nil, err
 			}
-			fields := map[string]string{"front": front, "back": back}
-			if card.Source > 0 && int(card.Source) <= len(w.Sources) {
-				source := w.Sources[card.Source-1]
-				fields["source"] = source.Name
-				if source.Url != "" {
-					fields["source_url"] = source.Url
-				}
+			kind, fields, e := cardFields(front, back, card.Source, &w)
+			if e != nil {
+				return nil, e
 			}
 			if note == "" {
-				n, err := notes.CreateNoteTx(ctx, q, uid, r.Deck, "basic0000000000000000001", fields)
+				n, err := notes.CreateNoteTx(ctx, q, uid, r.Deck, kind, fields)
 				if err != nil {
 					return nil, err
 				}
@@ -250,7 +246,7 @@ func undoDecision(ctx context.Context, tx *sql.Tx, q *db.Queries, uid int64, dec
 	var id int64
 	var flagged bool
 	err := tx.QueryRowContext(ctx, `SELECT n.id,n.flagged FROM notes n JOIN decks d ON d.id=n.deck_id
- WHERE NOT n.trashed AND n.public_id=$1 AND d.public_id=$2 AND d.user_id=$3 AND n.fields->>'front'=$4 AND n.fields->>'back'=$5 FOR UPDATE OF n`,
+ WHERE NOT n.trashed AND n.public_id=$1 AND d.public_id=$2 AND d.user_id=$3 AND coalesce(n.fields->>'text',n.fields->>'front')=$4 AND n.fields->>'back'=$5 FOR UPDATE OF n`,
 		d.Applied, deck, uid, d.Front, d.Back).Scan(&id, &flagged)
 	if errors.Is(err, sql.ErrNoRows) {
 		return ErrStale

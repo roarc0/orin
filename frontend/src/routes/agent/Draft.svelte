@@ -1,4 +1,6 @@
 <script lang="ts">
+  import ClozePrompt from '#lib/components/ClozePrompt.svelte';
+  import { clozeIds } from '#lib/cloze.ts';
   import CardText from '#lib/components/CardText.svelte';
   import { Progress } from '#lib/progress.svelte.ts';
   import { tick, untrack, onMount } from 'svelte';
@@ -173,6 +175,9 @@
     if (approve && !job.destination && !draft.title.trim()) {error = 'Choose a name for your deck.'; return;}
     const missing = changes.find(c => approve && (!c.front || !c.back));
     if (missing) {expanded = missing.number - 1; error = 'Fill both sides of card ' + missing.number + '.'; return;}
+    if(approve && job.cloze && changes.some(c=>clozeIds(c.front).join()!=='1'||c.front.split('{{c1::').length!==2)){
+      error='Each cloze needs one complete {{c1::answer}} in its sentence.';return;
+    }
     saving = true;
     try {
       const result = await agentClient.reviewJob({
@@ -271,7 +276,7 @@
               <span class="block font-medium [overflow-wrap:anywhere] max-sm:line-clamp-2 sm:truncate" dir="auto">
                 {#if match}<span class="mr-1 rounded bg-warning/25 px-1 text-xs text-base-content">{match.exact ? 'Same front' : 'Similar'}</span>{/if}
                 {#if job.cards[i].noteId}<span class="mr-1 rounded bg-primary/10 px-1 text-xs text-primary">Edit</span>{/if}
-                <CardText text={card.front || 'Missing front'}/>
+                {#if job.cloze}<ClozePrompt text={card.front} active={1} revealed/>{:else}<CardText text={card.front || 'Missing front'}/>{/if}
               </span>
               <span class="block truncate text-left text-base-content/70" dir="auto"><CardText text={card.back || 'Missing back'}/></span>
             </span>
@@ -299,7 +304,7 @@
               </div>
             {/if}
             <div class="grid gap-2 sm:grid-cols-2">
-              <label class="grid gap-1 font-medium">Front
+              <label class="grid gap-1 font-medium">{job.cloze?'Cloze text':'Front'}
                 <textarea dir="auto" class="textarea min-h-20 w-full [field-sizing:content]" maxlength="600" bind:value={card.front} disabled={busy}></textarea>
               </label>
               <label class="grid gap-1 font-medium">Back
@@ -312,10 +317,14 @@
                 <button class="btn btn-ghost btn-sm" disabled={busy} onclick={() => draft.cards[i] = editable(job.cards[i])}>Reset</button>
               </div>
             {/if}
+            {#if job.cloze}
+              <div class="rounded-lg bg-base-200 p-3 text-sm"><ClozePrompt text={card.front} active={1}/></div>
+            {/if}
             {#if source}
               <div class="space-y-1 rounded-lg bg-base-200 p-2 leading-relaxed [overflow-wrap:anywhere]">
                 <p class="font-semibold">Source {job.cards[i].source} · {#if source.url}<a href={source.url} target="_blank" rel="noopener noreferrer" class="link">{source.name || source.url}</a>{:else}{source.name}{/if}</p>
                 <p class="max-h-28 overflow-auto whitespace-pre-wrap text-base-content/80" dir="auto">{source.summary}</p>
+                {#if source.passage}<details><summary class="cursor-pointer">Original passage</summary><p dir="auto" class="max-h-60 overflow-auto whitespace-pre-wrap [overflow-wrap:anywhere]">{source.passage}</p></details>{/if}
               </div>
             {/if}
           </div>

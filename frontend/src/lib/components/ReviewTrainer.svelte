@@ -460,6 +460,15 @@
           <StudyPrompt {front} {back} {active} {mode} bind:typed bind:revealed deckId={card.deckId} bind:rate/>
         {/key}
         {#if revealed}
+          {#if card.fields.source}
+            {#key card.id}
+              <details class="mx-auto mt-4 max-w-xl rounded-xl bg-base-200 p-3 text-left text-sm">
+                <summary class="cursor-pointer font-medium">Source · {card.fields.source}</summary>
+                {#if card.fields.source_excerpt}<p dir="auto" class="mt-2 max-h-64 overflow-auto whitespace-pre-wrap leading-relaxed">{card.fields.source_excerpt}</p>{/if}
+                {#if /^https?:\/\//i.test(card.fields.source_url??'')}<a class="link mt-2 inline-block" href={card.fields.source_url} target="_blank" rel="noopener noreferrer">Open website ↗</a>{/if}
+              </details>
+            {/key}
+          {/if}
           <div class="mt-5">{#key card.id}<CardTutor {card} onedit={tutorEdit}/>{/key}</div>
         {/if}
       </div>

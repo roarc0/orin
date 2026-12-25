@@ -37,7 +37,7 @@ func (s *Service) Document(ctx context.Context, uid int64, id string) (*pb.Docum
 	}
 	for i, part := range split(doc) {
 		if text := summaries[i]; text != "" {
-			doc.Summaries = append(doc.Summaries, &pb.Source{Name: part.Name, Summary: text})
+			doc.Summaries = append(doc.Summaries, &pb.Source{Name: part.Name, Passage: part.Text, Summary: text})
 		}
 	}
 	return doc, nil
@@ -88,7 +88,7 @@ func (w *work) attach(ctx context.Context, q *db.Queries, uid int64, docs []*pb.
 		}
 		for i, part := range split(doc) {
 			if text := cache[i]; text != "" {
-				w.Sources = append(w.Sources, &pb.Source{Name: part.Name, Summary: text})
+				w.Sources = append(w.Sources, &pb.Source{Name: part.Name, Passage: part.Text, Summary: text})
 			} else {
 				part.Document = id
 				part.Index = strconv.Itoa(i)

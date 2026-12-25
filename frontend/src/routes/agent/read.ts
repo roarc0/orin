@@ -15,6 +15,7 @@ export async function readFile(file: File, progress: (text: string) => void): Pr
         progress(name + ' · page ' + i + ' of ' + doc.numPages);
         const page = await doc.getPage(i);
         const content = await page.getTextContent();
+        if (i>1) text+='\f';
         text += content.items.map(item => 'str' in item ? item.str + (item.hasEOL ? '\n' : ' ') : '').join('') + '\n';
         page.cleanup();
         if (text.length > limit) break;
@@ -29,8 +30,8 @@ export async function readFile(file: File, progress: (text: string) => void): Pr
   } else {
     throw Error('Choose a PDF, TXT, Markdown or CSV file.');
   }
-  text = text.trim();
-  if (!text || text.includes('\x00')) throw Error('No readable text in ' + name + '. Scans need OCR first.');
+  if (!/\.pdf$/i.test(name)) text = text.trim();
+  if (!text.trim() || text.includes('\x00')) throw Error('No readable text in ' + name + '. Scans need OCR first.');
   if (text.length > limit) throw Error('Choose a shorter excerpt of ' + name + '.');
   return { name, text };
 }
