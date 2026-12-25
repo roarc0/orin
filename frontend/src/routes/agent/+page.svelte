@@ -18,6 +18,13 @@
   const queue = $derived(inbox(scope || 'all'));
   const next = $derived(queue.find(j => j.id !== id));
   const count = $derived(pendingCount(inbox()));
+  let query = $state('');
+  let filter = $state('All');
+  let expanded = $state(false);
+  const matches = $derived(activity.jobs.filter(job =>
+    (filter === 'All' || (filter === 'Running' ? isActive(job) : job.pending > 0)) &&
+    (job.title + ' ' + job.destinationName).toLowerCase().includes(query.trim().toLowerCase())
+  ));
   let model = $state.raw<Model | null>(null);
   let checking = $state(false);
   let disconnected = $state(false);
@@ -96,10 +103,50 @@
     {/if}
   </section>
 {:else}
-<div class="workspace grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-6">
-  <aside class="surface min-w-0 rounded-2xl px-4 py-2 shadow-none lg:col-start-2 lg:row-start-1 lg:p-5">
+<div class="grid items-start gap-4 lg:grid-cols-[16rem_minmax(0,1fr)] xl:gap-6">
+  <aside class="surface min-w-0 rounded-2xl p-4 shadow-none lg:sticky lg:top-20">
+    <h2 class="hidden items-center gap-2 font-semibold lg:flex"><History size={17}/> Conversations</h2>
+    <button class="flex w-full items-center gap-2 text-sm font-semibold lg:hidden" aria-expanded={expanded}
+      onclick={() => expanded = !expanded}><History size={16}/> Conversations ({activity.jobs.length})
+      <span class="ml-auto text-primary">{expanded ? 'Hide' : 'Browse'}</span>
+    </button>
+    <div class={['mt-3 space-y-3', { 'max-lg:hidden': !expanded }]}>
+      <input type="search" class="input input-sm w-full" aria-label="Search conversations" placeholder="Search requests or decks" bind:value={query}/>
+      <div class="flex gap-1">
+        {#each ['All','Running','Pending'] as tab}
+          <button class={['btn btn-xs rounded-full',filter === tab ? 'btn-primary btn-soft' : 'btn-ghost']}
+            aria-pressed={filter === tab} onclick={() => filter = tab}>{tab}</button>
+        {/each}
+      </div>
+    {#if activity.failed}
+      <p class="text-sm" role="alert">History unavailable. <button class="link" onclick={refreshJobs}>Retry</button></p>
+    {:else if activity.loading}
+      <span class="loading loading-spinner loading-sm"></span>
+    {:else if !activity.jobs.length}
+      <p class="text-sm leading-relaxed text-base-content/65">Your drafts will appear here. You can leave while they run and come back later.</p>
+    {/if}
+    <div class="max-h-[42dvh] space-y-1 overflow-y-auto">
+      {#each matches as job (job.id)}
+        <a onclick={() => expanded = false} href="/agent?job={job.id}" class="block rounded-xl p-3 hover:bg-base-200 aria-[current=page]:bg-primary/10"
+          aria-current={job.id === id ? 'page' : undefined}>
+          <p class="truncate text-sm font-semibold">{job.title}</p>
+          {#if job.destinationName}<p class="truncate text-xs text-base-content/65">{job.destinationName}</p>{/if}
+          <div class="mt-1 flex justify-between gap-2 text-xs text-base-content/75">
+            <span>{job.pending ? job.pending + ' pending' : isActive(job) ? job.completed + ' of ' + job.total + ' steps' : job.reviewed ? 'Reviewed' : job.status}</span>
+            <time datetime={job.createdAt}>{new Date(job.createdAt).toLocaleDateString(undefined,{month:'short',day:'numeric'})}</time>
+          </div>
+          {#if isActive(job)}
+            <progress class="progress progress-primary mt-2 h-1" value={job.completed} max={job.total} aria-label="Progress for {job.title}"></progress>
+          {/if}
+        </a>
+      {:else}
+        {#if activity.jobs.length}<p class="px-2 py-4 text-sm text-base-content/65">No matching conversations.</p>{/if}
+      {/each}
+    </div>
+    </div>
+    <div class="mt-3 border-t border-base-300 pt-2">
     <div class="flex items-center justify-between gap-2">
-      <h2 class="flex items-center gap-2 font-semibold"><Cpu size={18} /> Model</h2>
+      <h2 class="flex items-center gap-1 text-sm font-semibold"><Cpu size={18} /> Model</h2>
       <span class="ml-auto flex items-center gap-1.5 text-sm" role="status">
         <span class="size-2 rounded-full {model?.status === 'ready' ? 'bg-success' : model?.status === 'starting' ? 'bg-warning motion-safe:animate-pulse' : 'bg-base-content/40'}"></span>
         {model ? labels[model.status] : disconnected ? 'Unavailable' : 'Checking…'}
@@ -121,55 +168,14 @@
     {:else if disconnected}
       <p class="mt-2 text-sm">Check the connection to Orin and refresh.</p>
     {/if}
+    </div>
   </aside>
-
-  <div class="min-w-0 lg:col-start-1 lg:row-span-3 lg:row-start-1">
+  <div class="min-w-0">
     {#if id}
       {#key id}<JobDetail {id} {model} />{/key}
     {:else}
       <Composer {model} />
     {/if}
   </div>
-
-  <aside class="surface min-w-0 rounded-2xl p-4 shadow-none sm:p-5 lg:col-start-2 lg:row-start-2">
-    <h2 class="mb-3 flex items-center gap-2 font-semibold"><History size={18} /> History</h2>
-    {#if activity.failed}
-      <p class="text-sm" role="alert">History unavailable. <button class="link" onclick={refreshJobs}>Retry</button></p>
-    {:else if activity.loading}
-      <span class="loading loading-spinner loading-sm"></span>
-    {:else if !activity.jobs.length}
-      <p class="text-sm leading-relaxed text-base-content/65">Your drafts will appear here. You can leave while they run and come back later.</p>
-    {/if}
-    <div class="max-h-[55vh] space-y-1 overflow-y-auto">
-      {#each activity.jobs as job (job.id)}
-        <a href="/agent?job={job.id}" class="block rounded-xl p-3 hover:bg-base-200 aria-[current=page]:bg-primary/10"
-          aria-current={job.id === id ? 'page' : undefined}>
-          <p class="truncate text-sm font-semibold">{job.title}</p>
-          <div class="mt-1 flex justify-between gap-2 text-xs text-base-content/75">
-            <span>{job.pending ? job.pending + ' pending' : isActive(job) ? job.completed + ' of ' + job.total + ' steps' : job.reviewed ? 'Reviewed' : job.status}</span>
-            <time datetime={job.createdAt}>{new Date(job.createdAt).toLocaleDateString(undefined,{month:'short',day:'numeric'})}</time>
-          </div>
-          {#if isActive(job)}
-            <progress class="progress progress-primary mt-2 h-1" value={job.completed} max={job.total} aria-label="Progress for {job.title}"></progress>
-          {/if}
-        </a>
-      {/each}
-    </div>
-  </aside>
 </div>
 {/if}
-
-<style>
-  @media (max-width: 1023px) {
-    .workspace:has(:global(.proposal)) > div { grid-row: 1; }
-  }
-  @media (min-width: 1024px) {
-    .workspace:has(:global(.proposal)) {
-      grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-    }
-    .workspace:has(:global(.proposal)) > div {
-      grid-area: 1 / 1 / 2 / -1;
-    }
-    .workspace:has(:global(.proposal)) > aside:first-child { grid-area: 2 / 1; }
-  }
-</style>

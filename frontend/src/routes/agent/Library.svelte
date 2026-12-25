@@ -8,6 +8,7 @@
   import type { Document as Saved } from '$api/agent/v1/agent_pb.js';
 
   let { use, remove, attached, disabled }: { use: (doc: Saved) => void; remove: (id:string) => void; attached: string[]; disabled: boolean } = $props();
+  let search = $state('');
   let docs = $state.raw<Saved[]>([]);
   let preview = $state.raw<Saved | null>(null);
   let dialog: HTMLDialogElement;
@@ -51,8 +52,9 @@
   <h2 class="mb-3 text-lg font-semibold">Documents</h2>
   {#if error}<p class="mb-2 text-sm text-error">{error} <button class="link" onclick={load}>Refresh</button></p>{/if}
   {#if docs.length}
+    <input class="input input-sm mb-3 w-full" type="search" placeholder="Find a document" aria-label="Find a document" bind:value={search}/>
     <div class="surface divide-y divide-base-300 rounded-2xl px-4 shadow-none">
-      {#each docs as doc (doc.id)}
+      {#each docs.filter(d => d.name.toLowerCase().includes(search.trim().toLowerCase())) as doc (doc.id)}
         <div class="flex items-center gap-3 py-3">
           <FileText size={18} class="shrink-0 text-primary"/>
           <button class="min-w-0 flex-1 text-left" disabled={busy} onclick={() => open(doc.id)}>
@@ -63,6 +65,8 @@
             {#if attached.includes(doc.id)}<X size={15}/> Remove{:else}<Plus size={15}/> Use{/if}
           </button>
         </div>
+      {:else}
+        <p class="py-4 text-sm">No matching documents.</p>
       {/each}
     </div>
   {:else}
