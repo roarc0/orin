@@ -6,7 +6,7 @@ const name = 'orin-shell-' + version;
 const paths = new Set([...immutable,...assets].map(file => new URL(file.path, self.location.href).pathname));
 
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(name).then(cache => cache.addAll(['/offline', ...paths])));
+  event.waitUntil(caches.open(name).then(cache => cache.addAll(['/offline', ...[...paths].filter(path=>!path.includes('/ocr/') && !/tesseract-core|worker\.min\./.test(path))])));
 });
 self.addEventListener('activate', event => {
   event.waitUntil(caches.keys().then(keys => Promise.all(keys

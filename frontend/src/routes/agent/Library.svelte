@@ -72,7 +72,7 @@
       {/each}
     </div>
   {:else}
-    <p class="text-sm leading-relaxed text-base-content/65">Attach a PDF, text, Markdown or CSV file to your request. You can reuse its text and summaries here.</p>
+    <p class="text-sm leading-relaxed text-base-content/65">Attach PDF, Word (.docx), PowerPoint (.pptx), images or plain text to your request. You can reuse its text and summaries here.</p>
   {/if}
 </section>
 

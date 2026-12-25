@@ -29,3 +29,4 @@ backend/migrate
 
 # LLM
 *.png
+/frontend/static/ocr/

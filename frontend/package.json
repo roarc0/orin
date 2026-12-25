@@ -3,6 +3,9 @@
   "version": "0.0.1",
   "private": true,
   "scripts": {
+    "predev": "npm run prepare-ocr",
+    "prebuild": "npm run prepare-ocr",
+    "prepare-ocr": "node scripts/ocr.mjs",
     "dev": "vite dev",
     "build": "vite build",
     "preview": "vite preview",
@@ -25,8 +28,11 @@
     "@connectrpc/connect": "^2.4.2",
     "@connectrpc/connect-web": "^2.4.2",
     "@lucide/svelte": "^1.96.0",
+    "@tesseract.js-data/eng": "^1.0.0",
+    "fflate": "^0.8.4",
     "katex": "^0.19.1",
-    "pdfjs-dist": "^6.5.438"
+    "pdfjs-dist": "^6.5.438",
+    "tesseract.js": "^7.0.0"
   },
   "type": "module",
   "imports": {

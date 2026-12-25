@@ -38,12 +38,12 @@
       loaded=true;
     });
   });
-  function highlight(clear=false){
+  function highlight(clear=false,sentence=false){
     selectionError='';
     if(clear) delete marks[key];
     else{
       const selection=window.getSelection();
-      if(!selection?.rangeCount || !selection.toString().trim() || !body.contains(selection.getRangeAt(0).commonAncestorContainer)){
+      if(!selection?.rangeCount || (!sentence && !selection.toString().trim()) || !body.contains(selection.getRangeAt(0).commonAncestorContainer)){
         selectionError='Select words in the extracted text first.';return;
       }
       const range=selection.getRangeAt(0);
@@ -51,7 +51,11 @@
       before.selectNodeContents(body);
       before.setEnd(range.startContainer,range.startOffset);
       const start=before.toString().length;
-      marks[key]=[start,start+range.toString().length];
+      if(sentence){
+        const span=Array.from(new Intl.Segmenter(undefined,{granularity:'sentence'}).segment(current)).find(s=>s.index+s.segment.length>start);
+        if(!span)return;
+        marks[key]=[span.index,span.index+span.segment.length];
+      }else marks[key]=[start,start+range.toString().length];
       selection.removeAllRanges();
     }
     answer=error='';
@@ -130,6 +134,7 @@
     </div>
     <div class="flex flex-wrap items-center gap-2">
       <button class="btn btn-sm btn-soft" disabled={asking||!loaded} onmousedown={e=>e.preventDefault()} onclick={()=>highlight()}>Highlight selection</button>
+      {#if typeof Intl.Segmenter==='function'}<button class="btn btn-sm btn-soft" disabled={asking||!loaded} onmousedown={e=>e.preventDefault()} onclick={()=>highlight(false,true)}>Highlight sentence</button>{/if}
       {#if mark}<button class="btn btn-sm btn-ghost" disabled={asking} onclick={()=>highlight(true)}>Clear highlight</button>{/if}
       <span class="text-xs text-base-content/65" role="status">{sync.warning||sync.status}</span>
     </div>
