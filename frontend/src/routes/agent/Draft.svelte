@@ -1,4 +1,6 @@
 <script lang="ts">
+  import CardCheck from './CardCheck.svelte';
+  import { concern } from '#lib/quality.ts';
   import ClozePrompt from '#lib/components/ClozePrompt.svelte';
   import { clozeIds } from '#lib/cloze.ts';
   import CardText from '#lib/components/CardText.svelte';
@@ -87,7 +89,9 @@
     const other = closest(c, deck, pending);
     return [c.number - 1, other && {...other, exact:other.key === c.key}];
   })));
-  const clear = $derived(pending.filter(c => !matches.get(c.number - 1)).length);
+  const issues = $derived(draft.cards.map(c => concern(c.front,c.back,job.cloze)));
+  const held = (i:number) => issues[i] || matches.get(i);
+  const clear = $derived(pending.filter(c => !held(c.number - 1)).length);
   const visible = $derived(draft.cards.flatMap((_,i) => pendingOnly && job.cards[i]?.decision ? [] : [i]));
 
   async function shortcut(e: KeyboardEvent, i: number) {
@@ -165,7 +169,7 @@
     const approve = action === 'approve';
     if (approve && index === undefined && (checking || unavailable)) return;
     const changes = action === 'description' ? [] : draft.cards.flatMap((c,i) => {
-      if (index === undefined && (job.cards[i].decision || (approve && matches.get(i)))) return [];
+      if (index === undefined && (job.cards[i].decision || (approve && held(i)))) return [];
       if (index !== undefined && i !== index) return [];
       if (approve ? job.cards[i].decision === 'approved' && !edited(i) : job.cards[i].decision === 'rejected') return [];
       return [{number:i+1,approve,front:c.front.trim(),back:c.back.trim()}];
@@ -257,7 +261,10 @@
     {:else if unavailable}
       <p class="text-xs" role="alert">Couldn’t compare with the deck. <button class="link" onclick={() => refresh++}>Try again</button></p>
     {:else if pending.length > clear}
-      <p class="text-xs text-base-content/75" role="status">{pending.length - clear} possible {pending.length - clear === 1 ? 'duplicate' : 'duplicates'} held for review.</p>
+      <p class="text-xs text-base-content/75" role="status">{pending.length - clear} held for individual review. <button class="link" onclick={async ()=>{
+        const i=pending.find(c=>held(c.number-1))!.number-1;
+        expanded=i; await tick(); list?.querySelector<HTMLButtonElement>(`[data-card="${i}"]`)?.focus();
+      }}>Check first</button></p>
     {/if}
   {/if}
   <div bind:this={list} class="max-h-[clamp(16rem,52dvh,38rem)] divide-y divide-base-300 overflow-y-auto rounded-xl border border-base-300">
@@ -274,6 +281,7 @@
             <span class="min-w-0 flex-1 text-sm leading-5">
               {#if job.cards[i].reason}<span class="mb-1 block text-xs font-medium text-primary [overflow-wrap:anywhere]">{job.cards[i].reason}</span>{/if}
               <span class="block font-medium [overflow-wrap:anywhere] max-sm:line-clamp-2 sm:truncate" dir="auto">
+                {#if !job.cards[i].decision && issues[i]}<span class="mr-1 rounded bg-warning/25 px-1 text-xs">{issues[i]}</span>{/if}
                 {#if match}<span class="mr-1 rounded bg-warning/25 px-1 text-xs text-base-content">{match.exact ? 'Same front' : 'Similar'}</span>{/if}
                 {#if job.cards[i].noteId}<span class="mr-1 rounded bg-primary/10 px-1 text-xs text-primary">Edit</span>{/if}
                 {#if job.cloze}<ClozePrompt text={card.front} active={1} revealed/>{:else}<CardText text={card.front || 'Missing front'}/>{/if}
@@ -291,6 +299,12 @@
         </div>
         {#if expanded === i}
           <div class="space-y-2 pb-3 text-xs">
+            {#if !job.cards[i].decision}
+              {#key JSON.stringify([card.front,card.back])}
+                <CardCheck id={job.id} number={i+1} {model} {card} disabled={busy} reason={issues[i]}
+                  apply={(front,back)=>draft.cards[i]={front,back}}/>
+              {/key}
+            {/if}
             {#if match}
               <div class="rounded-lg bg-warning/15 p-2 text-sm [overflow-wrap:anywhere]">
                 <p class="mb-1 text-xs font-semibold">{match.number ? 'Compare with proposal ' + match.number : 'Similar card in this deck'}</p>

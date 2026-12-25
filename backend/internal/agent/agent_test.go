@@ -458,6 +458,15 @@ func TestApprovedPlan(t *testing.T) {
 		}
 		raw, _ := io.ReadAll(r.Body)
 		msg := `{"title":"Europe","count":1,"outline":["Europe"]}`
+		if strings.Contains(string(raw), "Answer from this passage") {
+			if strings.Contains(string(raw), "Europe") {
+				t.Error("unselected text sent")
+			}
+			msg = `{"answer":"Italy"}`
+		}
+		if strings.Contains(string(raw), "Inspect one study card") {
+			msg = `{"reason":"Clarify","front":"Rome is the capital of {{c1::Italy}}.","back":"A city"}`
+		}
 		if strings.Contains(string(raw), "Extract the key facts") {
 			msg = `{"summary":"Rome is in Italy"}`
 		}
@@ -508,6 +517,28 @@ func TestApprovedPlan(t *testing.T) {
 	if j.Status != "ready" || len(j.Cards) != 1 || !strings.Contains(j.Sources[0].Name, "p. 1–2") {
 		t.Fatal(j)
 	}
+	docs, e := s.Documents(ctx, uid)
+	if e != nil || len(docs.Documents) != 1 {
+		t.Fatal(e)
+	}
+	ask := &pb.AskDocumentRequest{Id: docs.Documents[0].Id, Passage: "Rome is in Italy.", Question: "Where?", Model: "test", Endpoint: server.URL}
+	if _, e = s.AskDocument(ctx, -1, ask); !errors.Is(e, sql.ErrNoRows) {
+		t.Fatal(e)
+	}
+	if ans, e := s.AskDocument(ctx, uid, ask); e != nil || ans.Answer != "Italy" {
+		t.Fatal(e)
+	}
+	ask.Passage = "Other text"
+	if _, e = s.AskDocument(ctx, uid, ask); !errors.Is(e, ErrInvalid) {
+		t.Fatal(e)
+	}
+	inspect := &pb.InspectCardRequest{JobId: j.Id, Number: 1, Front: j.Cards[0].Front, Back: j.Cards[0].Back, Endpoint: server.URL, Model: "test"}
+	if _, e = s.InspectCard(ctx, -1, inspect); !errors.Is(e, sql.ErrNoRows) {
+		t.Fatal(e)
+	}
+	if check, e := s.InspectCard(ctx, uid, inspect); e != nil || check.Back != "A city" {
+		t.Fatal(e)
+	}
 	change := &pb.CardDecision{Number: 1, Approve: true, Front: j.Cards[0].Front, Back: j.Cards[0].Back}
 	for _, action := range []string{"save", "edit", "undo"} {
 		if action == "edit" {
@@ -526,5 +557,22 @@ func TestApprovedPlan(t *testing.T) {
 				t.Fatal(source, tmpl, err)
 			}
 		}
+	}
+
+	var queued *pb.Job
+	for range 3 {
+		queued, err = s.Create(ctx, uid, &pb.CreateJobRequest{Endpoint: server.URL, Model: "test", Prompt: "Cities"})
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err = s.Create(ctx, uid, &pb.CreateJobRequest{Endpoint: server.URL, Model: "test", Prompt: "Extra"}); !errors.Is(err, ErrQueue) {
+		t.Fatal(err)
+	}
+	if _, err = s.Cancel(ctx, uid, queued.Id); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = s.Retry(ctx, uid, queued.Id); err != nil {
+		t.Fatal(err)
 	}
 }

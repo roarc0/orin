@@ -59,6 +59,16 @@
     deckClient.listDecks({}).then(r => decks = r.decks).catch(() => error = 'Could not load decks. Refresh to try again.').finally(() => loading = false);
   });
 
+  let requestBox=$state<HTMLTextAreaElement>()!;
+  function excerpt(name:string,text:string) {
+    if(files.length>=8 || length+text.length>limit) return false;
+    search=false;
+    files=[...files,{name,text}];
+    if(!prompt.trim()) prompt='Create focused flashcards from the attached passage.';
+    requestAnimationFrame(()=>requestBox.focus());
+    return true;
+  }
+
   function use(doc: Saved) {
     if (files.some(f => f.id === doc.id)) return;
     if (files.length >= 8) { error = 'Choose up to eight documents.'; return; }
@@ -116,7 +126,7 @@
       </div>
     {:else}
     <textarea class="block min-h-32 w-full resize-y bg-transparent p-1 text-base outline-none placeholder:text-base-content/50"
-      aria-label="Request" maxlength="4000" required bind:value={prompt}
+      bind:this={requestBox} aria-label="Request" maxlength="4000" required bind:value={prompt}
       placeholder="What should we study? Try “Teach me everyday Hebrew with pronunciation and short examples.”"
       onkeydown={e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) e.currentTarget.form?.requestSubmit(); }}></textarea>
     {#if sync.warning}<p role="status" class="text-sm">{sync.warning}</p>
@@ -172,6 +182,6 @@
 
 {#if !initial && !audit}
   <p class="mt-3 px-1 text-sm text-base-content/65">Review and refine every proposal before saving it.</p>
-  <Library {use} attached={files.flatMap(f => f.id ? [f.id] : [])} disabled={!!busy}
+  <Library {model} {excerpt} {use} attached={files.flatMap(f => f.id ? [f.id] : [])} disabled={!!busy}
     remove={id => files = files.filter(f => f.id !== id)} />
 {/if}

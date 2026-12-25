@@ -1,4 +1,6 @@
 <script lang="ts">
+  import Reader from './Reader.svelte';
+  import type { Model } from '$api/agent/v1/agent_pb.js';
   import { onMount } from 'svelte';
   import FileText from '@lucide/svelte/icons/file-text';
   import Trash from '@lucide/svelte/icons/trash';
@@ -7,7 +9,7 @@
   import { agentClient } from '#lib/api/client.ts';
   import type { Document as Saved } from '$api/agent/v1/agent_pb.js';
 
-  let { use, remove, attached, disabled }: { use: (doc: Saved) => void; remove: (id:string) => void; attached: string[]; disabled: boolean } = $props();
+  let { use, remove, attached, disabled, model, excerpt }: { model:Model|null; excerpt:(name:string,text:string)=>boolean; use: (doc: Saved) => void; remove: (id:string) => void; attached: string[]; disabled: boolean } = $props();
   let search = $state('');
   let docs = $state.raw<Saved[]>([]);
   let preview = $state.raw<Saved | null>(null);
@@ -75,19 +77,16 @@
 </section>
 
 <dialog class="modal" bind:this={dialog} aria-label="Saved document" onclose={() => preview = null}>
-  <div class="modal-box max-w-2xl space-y-4 rounded-2xl">
+  <div class="modal-box max-w-5xl space-y-4 rounded-2xl">
     {#if preview}
       <div class="flex items-start justify-between gap-3">
         <h2 class="min-w-0 text-lg font-semibold [overflow-wrap:anywhere]">{preview.name}</h2>
         <button class="btn btn-ghost btn-square btn-sm" aria-label="Close preview" onclick={() => dialog.close()}><X size={16}/></button>
       </div>
-      {#each preview.summaries as part}
-        <div class="text-sm leading-relaxed [overflow-wrap:anywhere]"><strong>{part.name}</strong><p class="mt-1 whitespace-pre-wrap">{part.summary}</p></div>
-      {/each}
-      <details open={!preview.summaries.length} class="text-sm">
-        <summary class="cursor-pointer font-medium">Extracted text</summary>
-        <p dir="auto" class="mt-3 max-h-72 overflow-auto whitespace-pre-wrap [overflow-wrap:anywhere]">{preview.text}</p>
-      </details>
+      <Reader doc={preview} {model} {disabled} attach={(name,text)=>{
+        if(excerpt(name,text)) dialog.close();
+        else error='Remove another attachment first. Requests can include eight documents and 240,000 characters.';
+      }}/>
       {#if error}<p role="alert" class="text-sm text-error">{error}</p>{/if}
       {#if confirm}
         <p class="text-sm">Delete the text and summaries from Documents? Existing jobs and decks keep their copies.</p>

@@ -37,6 +37,9 @@ func (s *Service) ApprovePlan(ctx context.Context, uid int64, req *pb.ApprovePla
 		return nil, err
 	}
 	defer tx.Rollback()
+	if err = checkQueue(ctx, tx, uid); err != nil {
+		return nil, err
+	}
 	q := s.q.WithTx(tx)
 	row, err := q.LockAgentJob(ctx, db.LockAgentJobParams{ID: req.Id, UserID: uid})
 	if err != nil {

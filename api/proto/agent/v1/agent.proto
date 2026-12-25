@@ -155,7 +155,31 @@ message ApprovePlanRequest {
   bool additions_only = 4;
 }
 
+message InspectCardRequest {
+  string job_id = 1;
+  int32 number = 2;
+  string front = 3;
+  string back = 4;
+  string endpoint = 5;
+  string model = 6;
+}
+message InspectCardResponse {
+  string reason = 1;
+  string front = 2;
+  string back = 3;
+}
+message AskDocumentRequest {
+  string id = 1;
+  string passage = 2;
+  string question = 3;
+  string endpoint = 4;
+  string model = 5;
+}
+message AskDocumentResponse { string answer = 1; }
+
 service AgentService {
+  rpc InspectCard(InspectCardRequest) returns (InspectCardResponse);
+  rpc AskDocument(AskDocumentRequest) returns (AskDocumentResponse);
   rpc ApprovePlan(ApprovePlanRequest) returns (Job);
   rpc Tutor(TutorRequest) returns (TutorResponse);
   rpc ListDocuments(ListDocumentsRequest) returns (ListDocumentsResponse);

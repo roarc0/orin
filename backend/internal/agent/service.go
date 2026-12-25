@@ -16,6 +16,23 @@ import (
 	"github.com/rs/xid"
 )
 
+var ErrQueue = errors.New("Three jobs are already running or queued. Wait for one to finish or cancel a job before starting another.")
+
+// Serialize admission for this account, including approvals and retries.
+func checkQueue(ctx context.Context, tx *sql.Tx, uid int64) error {
+	var count int
+	if err := tx.QueryRowContext(ctx, "SELECT 1 FROM users WHERE id=$1 FOR UPDATE", uid).Scan(&count); err != nil {
+		return err
+	}
+	if err := tx.QueryRowContext(ctx, "SELECT count(*) FROM agent_jobs WHERE user_id=$1 AND status IN ('queued','running')", uid).Scan(&count); err != nil {
+		return err
+	}
+	if count >= 3 {
+		return ErrQueue
+	}
+	return nil
+}
+
 var ErrDuplicate = errors.New("This question already exists in the deck. Change the front or skip this proposal.")
 var ErrStale = errors.New("This card changed or was removed. Check the deck before requesting a new edit.")
 var ErrInvalid = errors.New("Check the request and source limits.")
@@ -79,6 +96,9 @@ func (s *Service) Create(ctx context.Context, uid int64, req *pb.CreateJobReques
 		return nil, err
 	}
 	defer tx.Rollback()
+	if err = checkQueue(ctx, tx, uid); err != nil {
+		return nil, err
+	}
 	q := s.q.WithTx(tx)
 	if req.ParentId != "" {
 		prev, err := q.LockAgentJob(ctx, db.LockAgentJobParams{ID: req.ParentId, UserID: uid})
@@ -253,10 +273,22 @@ func (s *Service) Cancel(ctx context.Context, uid int64, id string) (*pb.Job, er
 	return detail(s.q.CancelAgentJob(ctx, db.CancelAgentJobParams{ID: id, UserID: uid}))
 }
 func (s *Service) Retry(ctx context.Context, uid int64, id string) (*pb.Job, error) {
-	row, err := s.q.RetryAgentJob(ctx, db.RetryAgentJobParams{ID: id, UserID: uid})
-	if err == nil {
-		s.wakeWorker()
+	tx, err := s.conn.BeginTx(ctx, nil)
+	if err != nil {
+		return nil, err
 	}
+	defer tx.Rollback()
+	if err = checkQueue(ctx, tx, uid); err != nil {
+		return nil, err
+	}
+	row, err := s.q.WithTx(tx).RetryAgentJob(ctx, db.RetryAgentJobParams{ID: id, UserID: uid})
+	if err != nil {
+		return nil, err
+	}
+	if err = tx.Commit(); err != nil {
+		return nil, err
+	}
+	s.wakeWorker()
 	return detail(row, err)
 }
 func (s *Service) Delete(ctx context.Context, uid int64, id string) error {

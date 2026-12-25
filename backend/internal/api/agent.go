@@ -35,6 +35,10 @@ func agentResponse[T any](msg *T, err error) (*connect.Response[T], error) {
 		return connect.NewResponse(msg), nil
 	case errors.Is(err, sql.ErrNoRows):
 		return nil, connect.NewError(connect.CodeNotFound, errors.New("Job unavailable or already changed."))
+	case errors.Is(err, agent.ErrQueue):
+		return nil, connect.NewError(connect.CodeResourceExhausted, err)
+	case errors.Is(err, agent.ErrTutor):
+		return nil, connect.NewError(connect.CodeUnavailable, err)
 	case errors.Is(err, agent.ErrVersion):
 		return nil, connect.NewError(connect.CodeAborted, err)
 	case errors.Is(err, agent.ErrStudied), errors.Is(err, agent.ErrDescription):
@@ -157,11 +161,7 @@ func (h *AgentHandler) Tutor(ctx context.Context, req *connect.Request[pb.TutorR
 	if err != nil {
 		return nil, err
 	}
-	msg, err := h.service.Tutor(ctx, uid, req.Msg)
-	if errors.Is(err, agent.ErrTutor) {
-		return nil, connect.NewError(connect.CodeUnavailable, err)
-	}
-	return agentResponse(msg, err)
+	return agentResponse(h.service.Tutor(ctx, uid, req.Msg))
 }
 
 func (h *AgentHandler) ApprovePlan(ctx context.Context, req *connect.Request[pb.ApprovePlanRequest]) (*connect.Response[pb.Job], error) {
@@ -170,4 +170,20 @@ func (h *AgentHandler) ApprovePlan(ctx context.Context, req *connect.Request[pb.
 		return nil, err
 	}
 	return agentResponse(h.service.ApprovePlan(ctx, uid, req.Msg))
+}
+
+func (h *AgentHandler) InspectCard(ctx context.Context, req *connect.Request[pb.InspectCardRequest]) (*connect.Response[pb.InspectCardResponse], error) {
+	uid, err := h.owner(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return agentResponse(h.service.InspectCard(ctx, uid, req.Msg))
+}
+
+func (h *AgentHandler) AskDocument(ctx context.Context, req *connect.Request[pb.AskDocumentRequest]) (*connect.Response[pb.AskDocumentResponse], error) {
+	uid, err := h.owner(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return agentResponse(h.service.AskDocument(ctx, uid, req.Msg))
 }
