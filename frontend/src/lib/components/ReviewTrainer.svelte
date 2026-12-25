@@ -56,7 +56,7 @@
   let flagError = $state('');
   let saving = $state(false);
   let error = $state('');
-  const readOnly = $derived(practice || retrying);
+  const practiceRound = $derived(practice || retrying);
   const card = $derived(cards[0]);
   const total = $derived(quick || retrying
     ? completed + cards.length
@@ -135,6 +135,8 @@
     clearUndo();
     retrying = true;
     cards = missed;
+    missed = [];
+    ratings = [];
     completed = 0;
     window.scrollTo(0, 0);
   }
@@ -181,7 +183,7 @@
   }
 
   async function undo() {
-    if (!last || readOnly || loading || flagging || saving) return;
+    if (!last || practiceRound || loading || flagging || saving) return;
     const previous = last;
     undoing = saving = true;
     undoError = '';
@@ -208,10 +210,16 @@
     }
   }
 
-  async function advance(rating?: Rating) {
+  function recordRating(rating: Rating) {
+    ratings[rating] = (ratings[rating] ?? 0) + 1;
+    if (rating === Rating.AGAIN) missed = [...missed, card];
+  }
+
+  async function advance(rating: Rating) {
     if (!card || !revealed || saving || flagging || loading) return;
-    if (!readOnly) {
-      if (!rating) return;
+    if (practiceRound) {
+      recordRating(rating);
+    } else {
       saving = true;
       error = '';
       try {
@@ -222,8 +230,7 @@
             ? timestampDate(result.nextDueAt).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
             : '';
           last = { card, rating, id: result.reviewId, next };
-          ratings[rating] = (ratings[rating] ?? 0) + 1;
-          if (rating === Rating.AGAIN) missed = [...missed, card];
+          recordRating(rating);
         } else {
           undoError = 'This card was already rated. Your schedule is unchanged.';
         }
@@ -258,8 +265,7 @@
     } else if (e.code === 'Space' && !(e.target instanceof HTMLButtonElement)) {
       e.preventDefault();
       if (!revealed) revealed = true;
-      else if (readOnly) void advance();
-    } else if (revealed && !readOnly && /^[1-4]$/.test(e.key)) {
+    } else if (revealed && /^[1-4]$/.test(e.key)) {
       e.preventDefault();
       void advance(grades[Number(e.key) - 1].value);
     }
@@ -323,7 +329,7 @@
     <div class="surface flex min-h-[min(48dvh,26rem)] flex-col rounded-3xl p-6 text-center sm:p-10">
       <div class="flex items-center justify-between gap-2">
         <p class="truncate text-left text-xs font-semibold tracking-widest text-primary uppercase">
-          {deck ? (readOnly ? 'Practice' : 'Scheduled review') : names.get(card.deckId) ?? 'Daily review'}
+          {deck ? (practiceRound ? 'Practice' : 'Scheduled review') : names.get(card.deckId) ?? 'Daily review'}
         </p>
         <button class={['btn btn-sm shrink-0', card.flagged ? 'btn-primary btn-soft' : 'btn-ghost']}
           aria-pressed={card.flagged} aria-keyshortcuts="F" title="Flag this note to edit after review (F)"
@@ -333,8 +339,8 @@
           <kbd aria-hidden="true" class="hidden rounded border border-current/30 px-1.5 sm:block">F</kbd>
         </button>
       </div>
-      {#if readOnly}
-        <p class="mt-1 text-sm text-base-content/65">Practice leaves your schedule unchanged.</p>
+      {#if practiceRound}
+        <p class="mt-1 text-sm text-base-content/65">Practice ratings count for this round only.</p>
       {/if}
       <div class="my-auto py-6 [overflow-wrap:anywhere]" aria-live="polite" aria-atomic="true">
         {#key card.id+mode}
@@ -349,9 +355,9 @@
     <div class="sticky bottom-0 bg-base-200 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
       {#if flagError}<p class="mb-3 text-center text-error" role="alert">{flagError}</p>{/if}
       {#if error}<p class="mb-3 text-center text-error" role="alert">{error}</p>{/if}
-      {#if !revealed || readOnly}
-        <button class="btn btn-primary btn-lg w-full" disabled={saving || (revealed && flagging)} onclick={() => revealed ? advance() : revealed = true}>
-          {#if !revealed}<Eye size={19} /> Show answer{:else}Next card{/if}
+      {#if !revealed}
+        <button class="btn btn-primary btn-lg w-full" disabled={saving} onclick={() => revealed = true}>
+          <Eye size={19} /> Show answer
           <kbd aria-hidden="true" class="ml-2 hidden rounded border border-current/40 px-2 py-0.5 text-xs sm:block">Space</kbd>
         </button>
       {:else}
@@ -362,7 +368,7 @@
             <button class="btn btn-soft relative h-16 flex-col gap-0.5 text-base-content {grade.style}"
               disabled={saving || flagging} onclick={() => advance(grade.value)}>
               <span class="text-base font-semibold">{grade.label}</span>
-              {#if days}
+              {#if !practiceRound && days}
                 <span class="text-sm font-medium tabular-nums text-base-content/80">
                   {Math.round(days * 10) / 10} {days === 1 ? 'day' : 'days'}
                 </span>
@@ -379,14 +385,14 @@
       <CheckCircle2 class="mx-auto mb-5 text-success" size={46} />
       <h2 class="text-3xl font-semibold tracking-tight">
         {#if deck && !deck.cardCount}Add your first card
-        {:else if readOnly}Practice complete
+        {:else if practiceRound}Practice complete
         {:else if remaining}Session complete
         {:else}All caught up{/if}
       </h2>
       <p class="mt-3 text-base-content/70" role="status">
         {#if completed}
-          {completed} {completed === 1 ? 'card' : 'cards'} {readOnly ? 'practiced' : 'reviewed'}.
-          {#if readOnly}Your schedule is unchanged.{/if}
+          {completed} {completed === 1 ? 'card' : 'cards'} {practiceRound ? 'practiced' : 'reviewed'}.
+          {#if practiceRound}Your schedule is unchanged.{/if}
         {:else if !remaining && (!deck || deck.cardCount)}
           No cards due right now.
         {/if}
@@ -394,7 +400,7 @@
           <strong class="text-base-content">{remaining} {remaining === 1 ? 'card' : 'cards'} still due.</strong>
         {/if}
       </p>
-      {#if !readOnly && completed}
+      {#if completed}
         <dl class="mx-auto mt-6 grid max-w-sm grid-cols-4 divide-x divide-base-300 rounded-2xl bg-base-200 py-3">
           {#each grades as grade}
             <div class="flex flex-col-reverse">
@@ -409,7 +415,7 @@
         {#if remaining}
           <button class="btn btn-primary" disabled={saving} onclick={studyMore}>Study {quick ? Math.min(10, remaining) : remaining} more</button>
         {/if}
-        {#if !readOnly && missed.length}
+        {#if missed.length}
           <button class={['btn btn-primary', { 'btn-soft': remaining > 0 }]} disabled={saving} onclick={retryMissed}>Retry missed cards</button>
         {/if}
         {#if next}

@@ -39,7 +39,7 @@ Open **Decks** or **Review** to study due cards across your decks. With more tha
 
 Press Space to reveal an answer and 1–4 to rate it from Again to Easy. Each rating shows the interval calculated for that card. After rating, select **Undo** or press **Z** to change the last rating, including on the summary screen. This restores the original schedule and brings the answer back. A newer rating in another tab replaces the previous undo.
 
-The summary shows how many cards remain. Retrying missed cards and practicing a deck leave the schedule unchanged.
+Every revealed card asks for a rating, including in practice and when retrying missed cards. In those rounds your ratings only affect the session summary and which cards you can retry. Your schedule and review history stay unchanged.
 
 Press **F** or choose **Flag for edit** to keep studying and fix the note later. Flagged notes appear in the session summary and on **Review**. Saving an edit clears the flag. All blanks on a note share the same flag.
 
