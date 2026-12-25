@@ -1,6 +1,7 @@
 package api
 
 import (
+	"github.com/roarc/orin/backend/internal/auth"
 	"testing"
 	"time"
 
@@ -8,6 +9,16 @@ import (
 	"github.com/roarc/orin/backend/internal/reviews"
 	"google.golang.org/protobuf/encoding/protojson"
 )
+
+func TestModelOperator(t *testing.T) {
+	t.Setenv("ORIN_AI_OPERATOR_ID", "")
+	h := AgentHandler{}
+	dev := auth.WithPrincipal(t.Context(), auth.Principal{Mode: "dev"})
+	google := auth.WithPrincipal(t.Context(), auth.Principal{Mode: "google"})
+	if h.canStart(google, "127.0.0.1:8080") || h.canStart(dev, "192.0.2.1:8080") || !h.canStart(dev, "[::1]:8080") {
+		t.Fatal("unexpected startup permission")
+	}
+}
 
 func TestLegacyAnkiPractice(t *testing.T) {
 	row := dbsqlc.GetReviewCardsRow{

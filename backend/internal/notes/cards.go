@@ -40,6 +40,9 @@ func CardTemplate(kind, template string) string {
 func GenerateCardTemplates(cardTypeName string, fields map[string]string) []string {
 	switch cardTypeName {
 	case "basic":
+		if l, err := ParseLayout(fields["orin_layout"]); err == nil {
+			return l.Cards()
+		}
 		return []string{"front"}
 	case "cloze":
 		return clozeTemplates(fields["text"])
@@ -73,6 +76,11 @@ func clozeTemplates(text string) []string {
 var completeCloze = regexp.MustCompile(`\{\{c[1-9][0-9]{0,8}::([^{}]+)\}\}`)
 
 func validateFields(kind string, fields map[string]string) error {
+	if raw := fields["orin_layout"]; raw != "" {
+		if _, err := ParseLayout(raw); err != nil || kind != "basic" || clozeRe.MatchString(fields["front"]) {
+			return ErrLayout
+		}
+	}
 	if kind == "cloze" {
 		text := fields["text"]
 		matches := completeCloze.FindAllStringSubmatch(text, -1)

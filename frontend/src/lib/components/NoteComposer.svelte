@@ -6,45 +6,58 @@
   import { clozeIds } from '#lib/cloze.ts';
   import ClozePrompt from './ClozePrompt.svelte';
   import RichField from './RichField.svelte';
+  import FieldSuggestion from './FieldSuggestion.svelte';
+  import {notify} from '#lib/notice.svelte.ts';
+  import TemplatePicker from './TemplatePicker.svelte';
+  import {layoutOf,directions} from '#lib/templates.ts';
   import Plus from '@lucide/svelte/icons/plus';
 
   let {
-    onsubmit,
+    onsubmit, options=[],
     adding = false,
     edit,
     dirty=$bindable(false),
     active,
     oncancel,
   }: {
-    onsubmit: (type: 'basic' | 'cloze', front: string, back: string) => Promise<void>;
+    onsubmit: (type: 'basic' | 'cloze', front: string, back: string, extra: Record<string,string>) => Promise<void>;
+    options?:string[];
     adding?: boolean;
     dirty?:boolean;
     active?:number;
-    edit?: { front: string; back: string; cloze: boolean };
+    edit?: { front: string; back: string; cloze: boolean; fields?:Record<string,string> };
     oncancel?: () => void;
   } = $props();
 
   let front = $state(untrack(() => edit?.front ?? ''));
   let back = $state(untrack(() => edit?.back ?? ''));
+  let raw=$state(untrack(()=>edit?.fields?.orin_layout||''));
+  const layout=$derived(layoutOf(raw));
+  const initial=untrack(()=>Object.fromEntries(Object.entries(edit?.fields||{}).filter(([k])=>/^x[0-9]+$/.test(k))));
+  let extra=$state({...initial});
+  let uploads=$state<Record<string,boolean>>({});
+  const loadingExtra=$derived(Object.values(uploads).some(Boolean));
   let frontEl:RichField;
   let frontUploading=$state(false);
   let backUploading=$state(false);
 
   let error = $state('');
   let saved = $state('');
-  const isCloze = $derived(edit?.cloze ?? front.includes('{{c'));
+  const isCloze = $derived(edit?.cloze ?? (!layout && front.includes('{{c')));
   const ids = $derived(isCloze ? clozeIds(front) : []);
-  $effect(()=>{dirty=!!edit && (front!==(edit.front??'') || back!==(edit.back??'') || frontUploading || backUploading)});
+  $effect(()=>{dirty=!!edit && (front!==(edit.front??'') || back!==(edit.back??'') || raw!==(edit.fields?.orin_layout||"") || JSON.stringify(initial)!==JSON.stringify(extra) || loadingExtra || frontUploading || backUploading)});
   const removedActive=$derived(active!==undefined && !ids.includes(active));
-  const canSubmit = $derived(!removedActive && !frontUploading && !backUploading && plain(front) && (isCloze ? ids.length : plain(back)));
+  const canSubmit = $derived(!loadingExtra && !removedActive && !frontUploading && !backUploading && plain(front) && (isCloze ? ids.length : plain(back)));
 
   async function submit() {
     if (!canSubmit || adding) return;
     error = saved = '';
     try {
-      await onsubmit(isCloze ? 'cloze' : 'basic', front.trim(), back.trim());
-      if (edit) return;
-      saved = ids.length > 1 ? ids.length + ' cards added' : 'Card added';
+      await onsubmit(isCloze ? 'cloze' : 'basic', front.trim(), back.trim(), layout ? {orin_layout:raw,...Object.fromEntries(layout.fields.filter(f=>f.key.startsWith('x')).map(f=>[f.key,extra[f.key]||'']))} : {});
+      if (edit) {notify('Note saved');return}
+      const count=layout?directions(layout).length:ids.length;
+      extra={};
+      saved = count > 1 ? count + ' cards added' : 'Card added';
       front = back = '';
       await tick();
       frontEl?.focus();
@@ -55,12 +68,22 @@
 </script>
 
 <form class={!edit ? 'surface p-4 md:p-5' : ''} oninput={() => saved = error = ''} onsubmit={(event) => { event.preventDefault(); void submit(); }}>
+  {#if !isCloze && (!edit || edit.fields)}
+    <div class="mb-4"><TemplatePicker bind:raw {options} values={{front,back,...extra}} disabled={adding || loadingExtra} editing={!!layout && (!!edit || Object.values(extra).some(Boolean))}/></div>
+  {/if}
   <fieldset disabled={adding} class="grid gap-4 sm:grid-cols-2">
     <RichField bind:this={frontEl} bind:value={front} bind:uploading={frontUploading} disabled={adding} side="front"
-      label={isCloze?'Text':'Front'} cloze={!edit || isCloze} placeholder="Question, prompt, or term"/>
+      label={layout?.fields.find(f=>f.key==='front')?.label || (isCloze?'Text':'Front')} cloze={!layout && (!edit || isCloze)} placeholder="Question, prompt, or term"/>
     <RichField bind:value={back} bind:uploading={backUploading} disabled={adding} side="back"
-      label={isCloze?'Extra (optional)':'Back'} placeholder={isCloze?'Add context to show after reveal':'Answer, explanation, or detail'}/>
+      label={layout?.fields.find(f=>f.key==='back')?.label || (isCloze?'Extra (optional)':'Back')} placeholder={isCloze?'Add context to show after reveal':'Answer, explanation, or detail'}/>
+    {#each layout?.fields.filter(f=>f.key.startsWith('x'))??[] as field (field.key)}
+      <RichField side={field.key} label={field.label} placeholder={field.cue?'Visible with the question':'Visible after reveal'}
+        bind:value={()=>extra[field.key]||'',v=>extra[field.key]=v} bind:uploading={()=>uploads[field.key]??false,v=>uploads[field.key]=v} disabled={adding}/>
+    {/each}
   </fieldset>
+  {#if layout && !adding}
+    <FieldSuggestion {layout} values={{front,back,...extra}} apply={(k,v)=>{if(k==='front')front=v;else if(k==='back')back=v;else extra[k]=v}}/>
+  {/if}
   {#if front.trim() || back.trim()}
     <div class="mt-4 grid gap-3 rounded-xl bg-base-200 p-4 text-sm sm:grid-cols-2">
       <div class="min-w-0">
@@ -92,6 +115,7 @@
         Keep blank c{active} while reviewing this card. Remove it from the deck editor instead.
       {:else if saved}
         <span class="font-semibold text-primary">{saved}</span>
+      {:else if layout}<span class="opacity-70">{layout.name} · {directions(layout).join(' · ')}</span>
       {:else if !edit || isCloze}
         <span class="text-base-content/65">{isCloze ? 'Use the same number to hide parts together.' : 'Select text to hide part of a sentence.'}</span>
       {/if}

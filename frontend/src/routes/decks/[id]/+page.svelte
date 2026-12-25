@@ -39,13 +39,13 @@
     await invalidateAll().catch(()=>{refreshFailed=true});
   }
 
-  async function addNote(type: 'basic' | 'cloze', front: string, back: string) {
+  async function addNote(type: 'basic' | 'cloze', front: string, back: string, extra:Record<string,string>) {
     adding = true;
     try {
       await noteClient.createNote({
         deckId: data.deck?.id ?? '',
         cardTypeId: type === 'cloze' ? CLOZE_TYPE_ID : BASIC_TYPE_ID,
-        fields: type === 'cloze' ? { text: front, back } : { front, back },
+        fields: type === 'cloze' ? { text: front, back } : { front, back, ...extra },
       });
       await refreshNotes();
     } finally {
@@ -142,7 +142,7 @@
     {#if refreshFailed}
       <p role="alert">Saved. <button class="link" onclick={() => location.reload()}>Reload the list</button></p>
     {/if}
-    {#key data.deck?.id}<NoteComposer onsubmit={addNote} {adding} />{/key}
+    {#key data.deck?.id}<NoteComposer options={[...new Set(data.notes.map(n=>n.fields.orin_layout).filter(Boolean))]} onsubmit={addNote} {adding} />{/key}
   </section>
 
   <section class="space-y-3">

@@ -154,8 +154,8 @@ func (s *Service) UpdateNote(ctx context.Context, userID int64, publicID, revisi
 		span.SetStatus(codes.Error, err.Error())
 		return nil, fmt.Errorf("update note: %w", err)
 	}
-	if kind == "cloze" {
-		templates := GenerateCardTemplates("cloze", fields)
+	if kind == "cloze" || fields["orin_layout"] != "" || original["orin_layout"] != "" {
+		templates := GenerateCardTemplates(kind, fields)
 		cards, err := q.ListNoteCardStates(ctx, n.ID)
 		if err != nil {
 			return nil, err

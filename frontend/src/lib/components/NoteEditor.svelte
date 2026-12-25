@@ -21,9 +21,9 @@
   const frontKey = $derived(cloze && f.text ? 'text' : f.front ? 'front' : f.field_1 ? 'field_1' : cloze ? 'text' : 'front');
   const backKey = $derived(!f.back && f.field_2 ? 'field_2' : 'back');
 
-  async function save(type: 'basic' | 'cloze', front: string, back: string) {
+  async function save(type: 'basic' | 'cloze', front: string, back: string, extra:Record<string,string>) {
     // Keep imported fields in sync with the canonical fields used during review.
-    const fields: Record<string, string> = { ...f, [type === 'cloze' ? 'text' : 'front']: front, back };
+    const fields: Record<string, string> = { ...f, ...extra, [type === 'cloze' ? 'text' : 'front']: front, back };
     if (f.field_1 === f[frontKey] && 'field_1' in f) fields.field_1 = front;
     if (f.field_2 === f[backKey] && 'field_2' in f) fields.field_2 = back;
     if (frontKey === 'front') fields.front = front;
@@ -41,7 +41,7 @@
   onmove={i=>{if(notes?.[i]) onselect?.(notes[i])}}>
   {#if note.flagged}<p class="text-sm text-base-content/70">Saving this note clears its flag.</p>{/if}
   {#key note.id}
-    <NoteComposer edit={{ cloze, front: f[frontKey], back: f[backKey] }}
+    <NoteComposer edit={{ cloze, fields:f, front: f[frontKey], back: f[backKey] }}
       bind:dirty {active} adding={saving} onsubmit={save} {oncancel} />
   {/key}
 </NoteDrawer>

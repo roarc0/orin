@@ -152,6 +152,11 @@ func ImportNativeJSON(data []byte) (*ImportResult, error) {
 			if (n.CardType != "basic" && n.CardType != "cloze") || len(n.Fields) == 0 {
 				return nil, ErrInvalidBackup
 			}
+			if raw := n.Fields["orin_layout"]; raw != "" {
+				if _, err := notes.ParseLayout(raw); err != nil || n.CardType != "basic" {
+					return nil, ErrInvalidBackup
+				}
+			}
 			for k, v := range n.Fields {
 				if strings.ContainsRune(k, 0) || strings.ContainsRune(v, 0) {
 					return nil, ErrInvalidBackup

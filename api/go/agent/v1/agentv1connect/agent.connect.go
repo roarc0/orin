@@ -33,6 +33,9 @@ const (
 // reflection-formatted method names, remove the leading slash and convert the remaining slash to a
 // period.
 const (
+	// AgentServiceSuggestFieldProcedure is the fully-qualified name of the AgentService's SuggestField
+	// RPC.
+	AgentServiceSuggestFieldProcedure = "/agent.v1.AgentService/SuggestField"
 	// AgentServiceInspectCardProcedure is the fully-qualified name of the AgentService's InspectCard
 	// RPC.
 	AgentServiceInspectCardProcedure = "/agent.v1.AgentService/InspectCard"
@@ -77,6 +80,7 @@ const (
 
 // AgentServiceClient is a client for the agent.v1.AgentService service.
 type AgentServiceClient interface {
+	SuggestField(context.Context, *connect.Request[v1.SuggestFieldRequest]) (*connect.Response[v1.SuggestFieldResponse], error)
 	InspectCard(context.Context, *connect.Request[v1.InspectCardRequest]) (*connect.Response[v1.InspectCardResponse], error)
 	AskDocument(context.Context, *connect.Request[v1.AskDocumentRequest]) (*connect.Response[v1.AskDocumentResponse], error)
 	ApprovePlan(context.Context, *connect.Request[v1.ApprovePlanRequest]) (*connect.Response[v1.Job], error)
@@ -107,6 +111,12 @@ func NewAgentServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 	baseURL = strings.TrimRight(baseURL, "/")
 	agentServiceMethods := v1.File_agent_v1_agent_proto.Services().ByName("AgentService").Methods()
 	return &agentServiceClient{
+		suggestField: connect.NewClient[v1.SuggestFieldRequest, v1.SuggestFieldResponse](
+			httpClient,
+			baseURL+AgentServiceSuggestFieldProcedure,
+			connect.WithSchema(agentServiceMethods.ByName("SuggestField")),
+			connect.WithClientOptions(opts...),
+		),
 		inspectCard: connect.NewClient[v1.InspectCardRequest, v1.InspectCardResponse](
 			httpClient,
 			baseURL+AgentServiceInspectCardProcedure,
@@ -214,6 +224,7 @@ func NewAgentServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 
 // agentServiceClient implements AgentServiceClient.
 type agentServiceClient struct {
+	suggestField   *connect.Client[v1.SuggestFieldRequest, v1.SuggestFieldResponse]
 	inspectCard    *connect.Client[v1.InspectCardRequest, v1.InspectCardResponse]
 	askDocument    *connect.Client[v1.AskDocumentRequest, v1.AskDocumentResponse]
 	approvePlan    *connect.Client[v1.ApprovePlanRequest, v1.Job]
@@ -231,6 +242,11 @@ type agentServiceClient struct {
 	deleteJob      *connect.Client[v1.DeleteJobRequest, v1.DeleteJobResponse]
 	reviewJob      *connect.Client[v1.ReviewJobRequest, v1.Job]
 	publishJob     *connect.Client[v1.PublishJobRequest, v1.PublishJobResponse]
+}
+
+// SuggestField calls agent.v1.AgentService.SuggestField.
+func (c *agentServiceClient) SuggestField(ctx context.Context, req *connect.Request[v1.SuggestFieldRequest]) (*connect.Response[v1.SuggestFieldResponse], error) {
+	return c.suggestField.CallUnary(ctx, req)
 }
 
 // InspectCard calls agent.v1.AgentService.InspectCard.
@@ -320,6 +336,7 @@ func (c *agentServiceClient) PublishJob(ctx context.Context, req *connect.Reques
 
 // AgentServiceHandler is an implementation of the agent.v1.AgentService service.
 type AgentServiceHandler interface {
+	SuggestField(context.Context, *connect.Request[v1.SuggestFieldRequest]) (*connect.Response[v1.SuggestFieldResponse], error)
 	InspectCard(context.Context, *connect.Request[v1.InspectCardRequest]) (*connect.Response[v1.InspectCardResponse], error)
 	AskDocument(context.Context, *connect.Request[v1.AskDocumentRequest]) (*connect.Response[v1.AskDocumentResponse], error)
 	ApprovePlan(context.Context, *connect.Request[v1.ApprovePlanRequest]) (*connect.Response[v1.Job], error)
@@ -346,6 +363,12 @@ type AgentServiceHandler interface {
 // and JSON codecs. They also support gzip compression.
 func NewAgentServiceHandler(svc AgentServiceHandler, opts ...connect.HandlerOption) (string, http.Handler) {
 	agentServiceMethods := v1.File_agent_v1_agent_proto.Services().ByName("AgentService").Methods()
+	agentServiceSuggestFieldHandler := connect.NewUnaryHandler(
+		AgentServiceSuggestFieldProcedure,
+		svc.SuggestField,
+		connect.WithSchema(agentServiceMethods.ByName("SuggestField")),
+		connect.WithHandlerOptions(opts...),
+	)
 	agentServiceInspectCardHandler := connect.NewUnaryHandler(
 		AgentServiceInspectCardProcedure,
 		svc.InspectCard,
@@ -450,6 +473,8 @@ func NewAgentServiceHandler(svc AgentServiceHandler, opts ...connect.HandlerOpti
 	)
 	return "/agent.v1.AgentService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
+		case AgentServiceSuggestFieldProcedure:
+			agentServiceSuggestFieldHandler.ServeHTTP(w, r)
 		case AgentServiceInspectCardProcedure:
 			agentServiceInspectCardHandler.ServeHTTP(w, r)
 		case AgentServiceAskDocumentProcedure:
@@ -492,6 +517,10 @@ func NewAgentServiceHandler(svc AgentServiceHandler, opts ...connect.HandlerOpti
 
 // UnimplementedAgentServiceHandler returns CodeUnimplemented from all methods.
 type UnimplementedAgentServiceHandler struct{}
+
+func (UnimplementedAgentServiceHandler) SuggestField(context.Context, *connect.Request[v1.SuggestFieldRequest]) (*connect.Response[v1.SuggestFieldResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("agent.v1.AgentService.SuggestField is not implemented"))
+}
 
 func (UnimplementedAgentServiceHandler) InspectCard(context.Context, *connect.Request[v1.InspectCardRequest]) (*connect.Response[v1.InspectCardResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("agent.v1.AgentService.InspectCard is not implemented"))

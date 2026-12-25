@@ -69,6 +69,14 @@ func (s *Service) Create(ctx context.Context, uid int64, req *pb.CreateJobReques
 	if req.Endpoint != s.provider.endpoint || req.Model != s.provider.model || req.SearchProvider != "" && req.SearchProvider != s.provider.searchName() {
 		return nil, ErrChanged
 	}
+	if req.Layout != "" {
+		if _, e := notes.ParseLayout(req.Layout); e != nil || req.Cloze || req.Audit {
+			return nil, ErrInvalid
+		}
+	}
+	if req.WeakOnly && !req.Audit {
+		return nil, ErrInvalid
+	}
 	prompt := strings.TrimSpace(req.Prompt)
 	if req.Difficulty != "" && req.Difficulty != "beginner" && req.Difficulty != "intermediate" && req.Difficulty != "advanced" || req.PlanFirst && (prompt == "" || req.ParentId != "") {
 		return nil, ErrInvalid
@@ -80,7 +88,7 @@ func (s *Service) Create(ctx context.Context, uid int64, req *pb.CreateJobReques
 		prompt = "Audit the deck for answer leaks, ambiguity, duplicates, outdated claims and missing concepts."
 	}
 	title := strings.TrimSpace(req.Title)
-	w := work{PlanFirst: req.PlanFirst, Cloze: req.Cloze, Difficulty: req.Difficulty, AdditionsOnly: req.AdditionsOnly || req.Cloze, Instructions: strings.TrimSpace(req.Instructions), Search: req.SearchProvider, Destination: req.Destination}
+	w := work{Layout: req.Layout, WeakOnly: req.WeakOnly, PlanFirst: req.PlanFirst, Cloze: req.Cloze, Difficulty: req.Difficulty, AdditionsOnly: req.AdditionsOnly || req.Cloze || req.Layout != "", Instructions: strings.TrimSpace(req.Instructions), Search: req.SearchProvider, Destination: req.Destination}
 	target := req.Target
 	if prompt != "" {
 		title = clip(prompt, 100)
@@ -128,6 +136,7 @@ func (s *Service) Create(ctx context.Context, uid int64, req *pb.CreateJobReques
 		}
 		w.Turns = prior.Turns
 		w.Cloze, w.Difficulty, w.AdditionsOnly = prior.Cloze, prior.Difficulty, prior.AdditionsOnly
+		w.Layout = prior.Layout
 		w.FocusNote = prior.FocusNote
 		w.LanguagePractice = prior.LanguagePractice
 		w.Notice = prior.Notice
@@ -146,6 +155,9 @@ func (s *Service) Create(ctx context.Context, uid int64, req *pb.CreateJobReques
 				continue
 			}
 			if len(req.Previous) == len(parent.Cards) {
+				if w.Layout != "" && len(req.Previous[i].GetFields()) > 0 {
+					c.Fields = extraFields(w.Layout, req.Previous[i].GetFields())
+				}
 				c.Front, c.Back = strings.TrimSpace(req.Previous[i].GetFront()), strings.TrimSpace(req.Previous[i].GetBack())
 				if !validCard(c.Front, c.Back) {
 					return nil, ErrDraft
@@ -234,7 +246,7 @@ func detail(row db.AgentJob, err error) (*pb.Job, error) {
 	if err = json.Unmarshal(row.Work, &w); err != nil {
 		return nil, err
 	}
-	j := &pb.Job{Outline: w.Outline, SearchProvider: w.Search, Cloze: w.Cloze, Difficulty: w.Difficulty, AdditionsOnly: w.AdditionsOnly, Id: row.ID, Title: row.Title, Status: row.Status, Step: row.Step,
+	j := &pb.Job{Layout: w.Layout, Outline: w.Outline, SearchProvider: w.Search, Cloze: w.Cloze, Difficulty: w.Difficulty, AdditionsOnly: w.AdditionsOnly, Id: row.ID, Title: row.Title, Status: row.Status, Step: row.Step,
 		Completed: row.Completed, Total: row.Total, Target: row.Target, Model: row.Model, Error: row.Error,
 		DeckId: row.DeckID.String, CreatedAt: row.CreatedAt.Format(time.RFC3339), Audit: w.Audit, Findings: w.Findings, Sources: w.Sources, Cards: w.Cards, Turns: w.Turns, Notice: w.Notice, Destination: w.Destination, DestinationName: w.DestinationName, Query: w.Query, Description: w.Description, SuggestedDescription: w.SuggestedDescription}
 	var r review
@@ -353,7 +365,7 @@ func (s *Service) Publish(ctx context.Context, uid int64, req *pb.PublishJobRequ
 			return nil, ErrDraft
 		}
 		seen[normalize(front)] = true
-		kind, fields, e := cardFields(front, back, card.Source, &w)
+		kind, fields, e := cardFields(front, back, card, &w)
 		if e != nil {
 			return nil, e
 		}

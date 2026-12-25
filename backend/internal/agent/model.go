@@ -256,6 +256,7 @@ func (d *deltaReader) Read(buf []byte) (int, error) {
 }
 
 type generatedCard struct {
+	Fields       map[string]string
 	Front, Back  string
 	Source, Edit int
 }

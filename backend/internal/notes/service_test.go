@@ -47,6 +47,38 @@ func TestClozeStudy(t *testing.T) {
 	defer library.DeleteDeck(ctx, u.ID, deck.PublicID)
 
 	editor := notes.NewService(conn)
+	t.Run("multiple directions preserve schedules", func(t *testing.T) {
+		fields := map[string]string{"front": "Hello", "back": "Ciao", "orin_layout": `{"name":"Greeting","fields":[{"key":"front","label":"Term","cue":true},{"key":"back","label":"Answer"}],"reverse":true,"listen":true}`}
+		n, err := editor.CreateNote(ctx, u.ID, deck.PublicID, "basic0000000000000000001", fields)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer editor.DeleteNote(ctx, u.ID, n.PublicID)
+		cards, _ := q.GetCardsByNoteID(ctx, n.ID)
+		if len(cards) != 3 {
+			t.Fatal(cards)
+		}
+		if _, err = conn.Exec("UPDATE cards SET lapses=4 WHERE note_id=$1 AND template='reverse'", n.ID); err != nil {
+			t.Fatal(err)
+		}
+		raw := fields["orin_layout"]
+		delete(fields, "orin_layout")
+		if _, err = editor.UpdateNote(ctx, u.ID, n.PublicID, "", fields); err != nil {
+			t.Fatal(err)
+		}
+		active, _ := q.GetCardsByNoteID(ctx, n.ID)
+		if len(active) != 1 || active[0].Template != "front" {
+			t.Fatal(active)
+		}
+		fields["orin_layout"] = raw
+		if _, err = editor.UpdateNote(ctx, u.ID, n.PublicID, "", fields); err != nil {
+			t.Fatal(err)
+		}
+		restored, _ := q.GetCardsByNoteID(ctx, n.ID)
+		if len(restored) != 3 || restored[2].ID != cards[2].ID || restored[2].Lapses != 4 {
+			t.Fatal(restored)
+		}
+	})
 	const clozeID = "cloze0000000000000000001"
 	for _, text := range []string{"No marker", "{{c1:: }}", "{{c1::Rome}} in {{c2::"} {
 		if _, err := editor.CreateNote(ctx, u.ID, deck.PublicID, clozeID, map[string]string{"text": text}); err == nil {

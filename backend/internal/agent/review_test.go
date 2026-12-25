@@ -179,4 +179,39 @@ func TestImmediateReview(t *testing.T) {
 	}
 	reviewJob(first, &pb.CardDecision{Number: 1, Approve: true, Front: "Hi", Back: "A"})
 	checkCount(ctx, t, conn, uid, 2, 3)
+
+	layout := `{"name":"Words","reverse":true,"fields":[{"key":"front","label":"Term","cue":true},{"key":"back","label":"Answer"},{"key":"x2","label":"Example"}]}`
+	custom, e := s.Create(ctx, uid, &pb.CreateJobRequest{Model: "test", Prompt: "Structured words", Layout: layout})
+	if e != nil {
+		t.Fatal(e)
+	}
+	seed(custom, work{Layout: layout, Cards: []*pb.DraftCard{{Front: "Hi", Back: "Hello", Fields: map[string]string{"x2": "Original"}}}}, "ready")
+	custom = reviewJob(custom, &pb.CardDecision{Number: 1, Approve: true, Front: "Hi", Back: "Hello", Fields: map[string]string{"x2": "Edited"}})
+	id = custom.Cards[0].AppliedNoteId
+	var count int
+	if err = conn.QueryRow("SELECT count(*) FROM cards c JOIN notes n ON n.id=c.note_id WHERE n.public_id=$1 AND n.fields->>'x2'='Edited'", id).Scan(&count); err != nil || count != 2 {
+		t.Fatal(err, count)
+	}
+	if _, err = conn.Exec(`UPDATE notes SET fields=fields||'{"x2":"Manual edit"}' WHERE public_id=$1`, id); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = s.Review(ctx, uid, &pb.ReviewJobRequest{Id: custom.Id, ReviewVersion: custom.ReviewVersion, Changes: []*pb.CardDecision{undo}}); !errors.Is(err, ErrStale) {
+		t.Fatal("removed manual edit", err)
+	}
+	if _, err = conn.Exec(`UPDATE agent_jobs SET updated_at=now()-interval '40 days' WHERE id=$1`, custom.Id); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = conn.Exec(`INSERT INTO user_progress (user_id,slot,payload) VALUES ($1,'retention','{"days":30}')`, uid); err != nil {
+		t.Fatal(err)
+	}
+	if err = s.expireJobs(ctx, uid); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = s.Get(ctx, uid, custom.Id); !errors.Is(err, sql.ErrNoRows) {
+		t.Fatal("old job not expired", err)
+	}
+	if _, err = s.Get(ctx, uid, first.Id); err != nil {
+		t.Fatal("recent job expired", err)
+	}
+	checkCount(ctx, t, conn, uid, 3, 5)
 }

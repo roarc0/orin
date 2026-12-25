@@ -7,8 +7,8 @@
   import Volume from '@lucide/svelte/icons/volume-2';
   import Stop from '@lucide/svelte/icons/square';
 
-  let {text,label,listen=false,deckId,side,rate=$bindable(1),example=''}:{
-    text:string; label:string; listen?:boolean;deckId:string;side:string;rate?:number;example?:string
+  let {text,label,listen=false,deckId,side,rate=$bindable(1),example='',lang=''}:{
+    text:string; label:string; listen?:boolean;deckId:string;side:string;rate?:number;example?:string;lang?:string
   }=$props();
   const preference=$derived(['orin:voice',page.data.user?.id ?? 'offline',deckId,side].join(':'));
   let full=$state(false);
@@ -28,7 +28,7 @@
   let url='';
   let utterance:SpeechSynthesisUtterance|undefined;
   const local=(lang:string)=>endpoint && neural[lang] && choices[lang]==='local-ai';
-  const chosen=(lang:string)=>choices[lang] ? voices.find(v=>v.voiceURI===choices[lang]) : autoVoice(voices,lang,navigator.language);
+  const chosen=(code:string)=>choices[code] ? voices.find(v=>v.voiceURI===choices[code]) : autoVoice(voices,code,lang || navigator.language);
   const ready=$derived(plan.length>0 && languages.every(lang=>local(lang)||chosen(lang)));
 
   function stop(){
@@ -54,12 +54,12 @@
     return ()=>{stop();synth?.removeEventListener('voiceschanged',refresh);window.removeEventListener('orin-playback',stop)};
   });
   $effect(()=>{
-    const value=speech,key=preference;
+    const value=speech,key=preference,preferred=lang.split('-')[0].toLowerCase();
     const controller=new AbortController();
     plan=[];
     error='';
     if(value && (expanded||listen)) {
-      void speechPlan(value,controller.signal).then(result=>{
+      void (preferred?Promise.resolve([{lang:preferred,text:value}]):speechPlan(value,controller.signal)).then(result=>{
         if(controller.signal.aborted)return;
         const saved:Record<string,string>={};
         for(const part of result){

@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"maps"
 	"strings"
 	"unicode/utf8"
 
@@ -28,8 +29,10 @@ type review struct {
 }
 
 type decision struct {
+	Fields               map[string]string
 	Front, Back, Applied string
 	Original             json.RawMessage
+	AppliedRevision      string
 }
 
 func (r *review) overlay(j *pb.Job) {
@@ -43,6 +46,9 @@ func (r *review) overlay(j *pb.Job) {
 		}
 		c := j.Cards[number-1]
 		c.Front, c.Back, c.AppliedNoteId = d.Front, d.Back, d.Applied
+		if d.Fields != nil {
+			c.Fields = d.Fields
+		}
 		c.Decision = "rejected"
 		if d.Applied != "" {
 			c.Decision = "approved"
@@ -156,12 +162,29 @@ func (s *Service) Review(ctx context.Context, uid int64, req *pb.ReviewJobReques
 		if !ok {
 			d = decision{Front: card.Front, Back: card.Back}
 		}
+		old := d.Fields
+		if old == nil {
+			old = card.Fields
+		}
+		values := old
+		if w.Layout != "" && len(change.Fields) > 0 {
+			values = extraFields(w.Layout, change.Fields)
+			for k, v := range change.Fields {
+				if strings.TrimSpace(v) == "" && strings.HasPrefix(k, "x") {
+					continue
+				}
+				if values[k] != strings.TrimSpace(v) {
+					return nil, ErrDraft
+				}
+			}
+		}
+		d.Fields = values
 		if change.Approve {
 			front, back := strings.TrimSpace(change.Front), strings.TrimSpace(change.Back)
 			if !validCard(front, back) {
 				return nil, ErrDraft
 			}
-			if d.Applied != "" && d.Front == front && d.Back == back {
+			if d.Applied != "" && d.Front == front && d.Back == back && maps.Equal(old, values) {
 				continue
 			}
 			note := d.Applied
@@ -171,7 +194,7 @@ func (s *Service) Review(ctx context.Context, uid int64, req *pb.ReviewJobReques
 			if err = checkFront(ctx, q, uid, r.Deck, note, front); err != nil {
 				return nil, err
 			}
-			kind, fields, e := cardFields(front, back, card.Source, &w)
+			kind, fields, e := cardFields(front, back, &pb.DraftCard{Source: card.Source, Fields: values}, &w)
 			if e != nil {
 				return nil, e
 			}
@@ -194,6 +217,12 @@ func (s *Service) Review(ctx context.Context, uid int64, req *pb.ReviewJobReques
 						return nil, err
 					}
 				}
+				if d.AppliedRevision != "" {
+					var same bool
+					if err = tx.QueryRowContext(ctx, "SELECT encode(sha256(convert_to(fields::text,'UTF8')),'hex')=$2 FROM notes WHERE public_id=$1 FOR UPDATE", note, d.AppliedRevision).Scan(&same); err != nil || !same {
+						return nil, ErrStale
+					}
+				}
 				raw, _ := json.Marshal(fields)
 				n, err := q.ApplyAgentEdit(ctx, db.ApplyAgentEditParams{UserID: uid, PublicID: r.Deck, PublicID_2: note, OriginalFront: currentFront, OriginalBack: currentBack, Changes: raw})
 				if err != nil {
@@ -204,12 +233,15 @@ func (s *Service) Review(ctx context.Context, uid int64, req *pb.ReviewJobReques
 				}
 				d.Applied = note
 			}
+			if err = tx.QueryRowContext(ctx, "SELECT encode(sha256(convert_to(fields::text,'UTF8')),'hex') FROM notes WHERE public_id=$1", d.Applied).Scan(&d.AppliedRevision); err != nil {
+				return nil, err
+			}
 			d.Front, d.Back = front, back
 		} else if d.Applied != "" {
 			if err = undoDecision(ctx, tx, q, uid, r.Deck, card, d); err != nil {
 				return nil, err
 			}
-			d.Applied, d.Original = "", nil
+			d.Applied, d.Original, d.AppliedRevision = "", nil, ""
 		}
 		if !change.Approve {
 			if front, back := strings.TrimSpace(change.Front), strings.TrimSpace(change.Back); validCard(front, back) {
@@ -246,8 +278,8 @@ func undoDecision(ctx context.Context, tx *sql.Tx, q *db.Queries, uid int64, dec
 	var id int64
 	var flagged bool
 	err := tx.QueryRowContext(ctx, `SELECT n.id,n.flagged FROM notes n JOIN decks d ON d.id=n.deck_id AND NOT d.in_trash
- WHERE NOT n.trashed AND n.public_id=$1 AND d.public_id=$2 AND d.user_id=$3 AND coalesce(n.fields->>'text',n.fields->>'front')=$4 AND n.fields->>'back'=$5 FOR UPDATE OF n`,
-		d.Applied, deck, uid, d.Front, d.Back).Scan(&id, &flagged)
+ WHERE NOT n.trashed AND n.public_id=$1 AND d.public_id=$2 AND d.user_id=$3 AND coalesce(n.fields->>'text',n.fields->>'front')=$4 AND n.fields->>'back'=$5 AND ($6='' OR encode(sha256(convert_to(n.fields::text,'UTF8')),'hex')=$6) FOR UPDATE OF n`,
+		d.Applied, deck, uid, d.Front, d.Back, d.AppliedRevision).Scan(&id, &flagged)
 	if errors.Is(err, sql.ErrNoRows) {
 		return ErrStale
 	}

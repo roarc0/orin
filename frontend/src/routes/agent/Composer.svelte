@@ -15,6 +15,8 @@
   import ArrowUp from '@lucide/svelte/icons/arrow-up';
   import Layers from '@lucide/svelte/icons/layers';
   import X from '@lucide/svelte/icons/x';
+  import TemplatePicker from '#lib/components/TemplatePicker.svelte';
+  import {layoutOf} from '#lib/templates.ts';
   import Library from './Library.svelte';
 
   let { model, initial = '' }: { model: Model | null; initial?: string } = $props();
@@ -25,6 +27,8 @@
   let search = $state(false);
   let planFirst=$state(false);
   let cloze=$state(false);
+  let layout=$state('');
+  const weakOnly=$derived(audit && page.url.searchParams.get('weak')==='1');
   let difficulty=$state('');
   let busy = $state('');
   let error = $state('');
@@ -46,12 +50,14 @@
   const sync=new Progress('composer');
   let loaded=$state(false);
   $effect(()=>{
-    if(loaded && !audit) sync.save(prompt?JSON.stringify({prompt}):'');
+    if(loaded && !audit) sync.save(prompt?JSON.stringify({prompt,layout,cloze}):'');
   });
   onMount(() => {
     if(!initial && !audit && !page.url.searchParams.has('deck')){
       void sync.load().then(payload=>{
-        const text=JSON.parse(payload || '{}').prompt;
+        const saved=JSON.parse(payload || '{}');
+        const text=saved.prompt;
+        if(!prompt){layout=layoutOf(saved.layout)?saved.layout:'';cloze=saved.cloze===true}
         if(!prompt && typeof text==='string') prompt=text;
         loaded=true;
       });
@@ -100,7 +106,7 @@
     error = '';
     try {
       const job = await agentClient.createJob({
-        audit, planFirst, cloze, difficulty, prompt:audit?"":prompt.trim(), destination, documents:files.map(({id,name,text}) => ({id,name,text})),
+        audit, weakOnly,layout:audit||cloze?"":layout, planFirst, cloze, difficulty, prompt:audit?"":prompt.trim(), destination, documents:files.map(({id,name,text}) => ({id,name,text})),
         searchProvider: search ? model.searchProvider : '', endpoint:model.endpoint, model:model.name,
       });
       if(loaded){prompt='';sync.save('',0)}
@@ -118,7 +124,7 @@
   <fieldset class="min-w-0" disabled={!!busy}>
     {#if audit}
       <h2 class="text-xl font-semibold">Audit {selected?.name ?? 'deck'}</h2>
-      <p class="my-3 text-sm leading-relaxed">Check every note for answers on the front, confusing questions, duplicates, possible outdated facts and gaps. Review each proposed fix before saving. Cloze and image cards get text-only checks.</p>
+      <p class="my-3 text-sm leading-relaxed">{weakOnly?'Rewrite active cards with repeated misses. Check selected notes for':'Check every note for'} answers on the front, confusing questions, duplicates, possible outdated facts and gaps. Review each proposed fix before saving. Cloze and image cards get text-only checks.</p>
       <p class="mb-5 text-sm text-base-content/70">This sends the deck description, note text and a marker for repeated misses in batches to {model?.name ?? 'the configured model'}. The audit can run in the background.</p>
       <div class="flex items-center gap-3">
         <button class="btn btn-primary" disabled={!!busy || !selected?.cardCount || model?.status!=='ready'}>Start audit</button>
@@ -133,13 +139,13 @@
     {:else if sync.status}<p class="mb-2 text-xs text-base-content/65">Request text · {sync.status}</p>{/if}
     <div class="mb-3 flex flex-wrap items-center gap-2 text-sm">
       <label class="flex items-center gap-2 rounded-full bg-base-200 px-3 py-1.5"><input type="checkbox" class="checkbox checkbox-xs checkbox-primary" bind:checked={planFirst} onchange={e=>{if(!e.currentTarget.checked && files.length) search=false}}/>Plan first</label>
-      <select class="select select-sm w-auto rounded-full border-none bg-base-200" aria-label="Card format" bind:value={cloze}>
-        <option value={false}>Basic</option><option value={true}>Cloze</option>
-      </select>
+      {#if !cloze}<TemplatePicker bind:raw={layout} designer={false}/>{/if}
+      {#if !layout}<label class="flex items-center gap-2 rounded-full bg-base-200 px-3 py-1.5"><input type="checkbox" class="checkbox checkbox-xs" bind:checked={cloze}/>Cloze</label>{/if}
       <select class="select select-sm w-auto rounded-full border-none bg-base-200" aria-label="Difficulty" bind:value={difficulty}>
         <option value="">Auto level</option><option value="beginner">Beginner</option><option value="intermediate">Intermediate</option><option value="advanced">Advanced</option>
       </select>
     </div>
+    {#if layout}<p class="mb-2 text-xs">Creates new notes with {layoutOf(layout)?.fields.map(f=>f.label).join(', ')}. Existing notes stay unchanged.</p>{/if}
     {#if planFirst}<p class="mb-2 text-xs text-base-content/70">Edit and approve the outline before research or drafting. You can combine documents and web search.</p>{/if}
     {#each files as file}
       <div class="mb-2 flex min-w-0 items-center gap-2 rounded-lg bg-base-200 px-2 text-sm">
@@ -148,8 +154,8 @@
       </div>
     {/each}
     <div class="flex flex-wrap items-center gap-1 border-t border-base-300 pt-3">
-      <input hidden type="file" aria-label="Choose files" bind:this={input} multiple accept=".pdf,.md,.csv,.txt" onchange={() => addFiles(Array.from(input?.files ?? []))} />
-      <button type="button" class="btn btn-ghost btn-sm rounded-full" title="PDF, TXT, Markdown or CSV · 20 MB each" onclick={() => input?.click()}><Paperclip size={15}/>Attach</button>
+      <input hidden type="file" aria-label="Choose files" bind:this={input} multiple accept=".pdf,.docx,.pptx,.png,.jpg,.jpeg,.md,.csv,.txt" onchange={() => addFiles(Array.from(input?.files ?? []))} />
+      <button type="button" class="btn btn-ghost btn-sm rounded-full" title="PDF, DOCX, PPTX, PNG, JPG, TXT, Markdown or CSV · English OCR · 20 MB each" onclick={() => input?.click()}><Paperclip size={15}/>Attach</button>
       <button type="button" class="btn btn-sm rounded-full {search ? 'btn-primary btn-soft' : 'btn-ghost'}" disabled={!!files.length && !planFirst}
         aria-pressed={search} title="Include web search" onclick={() => search = !search}><Globe size={15}/> Web</button>
       <label class="relative flex min-w-0 items-center">

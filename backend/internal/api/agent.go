@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"net"
+	"os"
 
 	"connectrpc.com/connect"
 	pb "github.com/roarc/orin/api/go/agent/v1"
@@ -50,20 +51,35 @@ func agentResponse[T any](msg *T, err error) (*connect.Response[T], error) {
 	}
 }
 
-func (h *AgentHandler) GetModel(ctx context.Context, _ *connect.Request[pb.GetModelRequest]) (*connect.Response[pb.Model], error) {
+func (h *AgentHandler) canStart(ctx context.Context, addr string) bool {
+	host, _, _ := net.SplitHostPort(addr)
+	p, err := requirePrincipal(ctx)
+	if err != nil || !net.ParseIP(host).IsLoopback() {
+		return false
+	}
+	if p.Mode == "dev" {
+		return true
+	}
+	operator := os.Getenv("ORIN_AI_OPERATOR_ID")
+	if operator == "" {
+		return false
+	}
+	u, err := h.users.ProvisionUser(ctx, p)
+	return err == nil && u.PublicID == operator
+}
+
+func (h *AgentHandler) GetModel(ctx context.Context, req *connect.Request[pb.GetModelRequest]) (*connect.Response[pb.Model], error) {
 	if _, err := requirePrincipal(ctx); err != nil {
 		return nil, err
 	}
-	return connect.NewResponse(h.service.Model(ctx, false)), nil
+	m := h.service.Model(ctx, false)
+	m.CanStart = m.CanStart && h.canStart(ctx, req.Peer().Addr)
+	return connect.NewResponse(m), nil
 }
 
 func (h *AgentHandler) StartModel(ctx context.Context, req *connect.Request[pb.StartModelRequest]) (*connect.Response[pb.Model], error) {
-	if _, err := requirePrincipal(ctx); err != nil {
-		return nil, err
-	}
-	host, _, _ := net.SplitHostPort(req.Peer().Addr)
-	if !net.ParseIP(host).IsLoopback() {
-		return nil, connect.NewError(connect.CodePermissionDenied, errors.New("Start the model from the local machine."))
+	if !h.canStart(ctx, req.Peer().Addr) {
+		return nil, connect.NewError(connect.CodePermissionDenied, errors.New("Only the local operator can start the model."))
 	}
 	return connect.NewResponse(h.service.Model(ctx, true)), nil
 }
@@ -186,4 +202,11 @@ func (h *AgentHandler) AskDocument(ctx context.Context, req *connect.Request[pb.
 		return nil, err
 	}
 	return agentResponse(h.service.AskDocument(ctx, uid, req.Msg))
+}
+
+func (h *AgentHandler) SuggestField(ctx context.Context, req *connect.Request[pb.SuggestFieldRequest]) (*connect.Response[pb.SuggestFieldResponse], error) {
+	if _, err := h.owner(ctx); err != nil {
+		return nil, err
+	}
+	return agentResponse(h.service.SuggestField(ctx, req.Msg))
 }

@@ -9,7 +9,7 @@
 
 {#if !revealed}
   <button class="btn btn-primary btn-lg w-full rounded-2xl" disabled={saving} onclick={() => revealed = true}>
-    <Eye size={19} /> Show answer
+    <Eye size={19} /> {saving?'Saving…':'Show answer'}
     <kbd aria-hidden="true" class="ml-2 hidden rounded border border-current/40 px-2 py-0.5 text-xs sm:block">Space</kbd>
   </button>
 {:else}

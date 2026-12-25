@@ -1,4 +1,5 @@
 <script lang="ts">
+  import {notify} from '#lib/notice.svelte.ts';
   import { onMount, untrack } from 'svelte';
   import { Code, ConnectError } from '@connectrpc/connect';
   import { timestampDate } from '@bufbuild/protobuf/wkt';
@@ -16,6 +17,7 @@
   import { Rating, ReviewCardFilter, type ReviewCard } from '$api/review/v1/review_pb.js';
   import { deckClient, noteClient, reviewClient } from '#lib/api/client.ts';
   import { clozeIds } from '#lib/cloze.ts';
+  import {layoutOf} from '#lib/templates.ts';
   import StudyPrompt from './StudyPrompt.svelte';
   import { page } from '$app/state';
   import { Progress } from '#lib/progress.svelte.ts';
@@ -157,7 +159,7 @@
   });
 
   function checkpoint() {
-    if(loading || error) return;
+    if(loading || saving || error) return;
     const base={deck:deck?.id??'',practice,quick,custom,mode,offset};
     const value:Bookmark|null=card?{
       ...base,completed,ratings,ids:cards.map(c=>c.id),revealed,typed,retrying,
@@ -204,13 +206,18 @@
     const flagged = !card.flagged;
     flagging = true;
     flagError = '';
-    try {
-      await noteClient.setNoteFlag({ id: noteId, flagged });
+    function mark(flagged:boolean){
       const update = (c: ReviewCard) => c.noteId === noteId ? { ...c, flagged } : c;
       cards = cards.map(update);
       missed = missed.map(update);
       if (last) last = { ...last, card: update(last.card) };
+    }
+    mark(flagged);
+    try {
+      await noteClient.setNoteFlag({ id: noteId, flagged });
+      notify(flagged?'Flagged for editing':'Flag removed');
     } catch {
+      mark(!flagged);
       flagError = 'Could not update the flag. Try again.';
     } finally {
       flagging = false;
@@ -242,6 +249,7 @@
     const ids = clozeIds(note.fields.text || note.fields.front || note.fields.field_1 || '');
     function updated(c: ReviewCard) {
       if (c.noteId !== note.id) return c;
+      if ((c.template==='reverse'||c.template==='listen') && !layoutOf(note.fields.orin_layout)?.[c.template])return null;
       if (c.cardType === 'cloze' && !ids.includes(Number(c.template.split('_')[1] ?? 1))) return null;
       return { ...c, fields: note.fields, flagged: false };
     }
@@ -283,31 +291,41 @@
     }
   }
 
-  function recordRating(rating: Rating) {
+  function recordRating(rating: Rating, current=card) {
     ratings[rating] = (ratings[rating] ?? 0) + 1;
-    if (rating === Rating.AGAIN) missed = [...missed, card];
+    if (rating === Rating.AGAIN) missed = [...missed, current];
   }
 
   async function advance(rating: Rating) {
     if (!card || !revealed || saving || flagging || loading) return;
+    const previous=cards;
+    const rated=card;
+    const previousText=typed;
+    const ahead=!practiceRound && cards.length>1 && !custom;
     if (practiceRound) {
       recordRating(rating);
     } else {
       saving = true;
       error = '';
       try {
-        const result = await reviewClient.submitReview({ cardId: card.id, rating, expectedDueAt:card.dueAt });
+        if(ahead){
+          revealed=false;typed='';completed++;cards=previous.slice(1);
+          window.scrollTo(0,0);
+        }
+        const result = await reviewClient.submitReview({ cardId: rated.id, rating, expectedDueAt:rated.dueAt });
         clearUndo();
         if (result.reviewId) {
           const next = result.nextDueAt
             ? timestampDate(result.nextDueAt).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
             : '';
-          last = { card, rating, id: result.reviewId, next };
-          recordRating(rating);
+          last = { card:rated, rating, id: result.reviewId, next };
+          recordRating(rating,rated);
         } else {
           undoError = 'This card was already rated. Your schedule is unchanged.';
         }
       } catch {
+        if(ahead){cards=previous;completed--;typed=previousText;revealed=true}
+        notify('Rating not confirmed',true);
         error = 'Could not confirm your rating. Choose it again to retry.';
         return;
       } finally {
@@ -315,6 +333,7 @@
       }
     }
     flagError = '';
+    if(ahead)return;
     typed='';
     completed++;
     revealed = false;
@@ -422,10 +441,10 @@
     {#if editing}
       <NoteEditor note={editing} active={editing.cardTypeId==='cloze'?index:undefined} oncancel={()=>editing=undefined} onsaved={updateReviewedNote}/>
     {/if}
-    <div {@attach swipe(revealed, advance, ()=>revealed=true)} class="surface flex min-h-[min(53dvh,29rem)] flex-col rounded-3xl p-4 text-center shadow-none sm:px-8 sm:py-6">
+    <div inert={saving && !editing} {@attach swipe(revealed, advance, ()=>revealed=true)} class="surface flex min-h-[min(53dvh,29rem)] flex-col rounded-3xl p-4 text-center shadow-none sm:px-8 sm:py-6">
       <div class="flex items-center justify-between gap-2">
         <select class="select select-sm max-w-[55%] w-auto border-transparent bg-base-200 font-medium" aria-label="Study mode" bind:value={mode} disabled={saving} onchange={()=>{revealed=false;typed=''}}>
-        <option value="standard">Standard review</option>
+        <option value="standard">{card.template==='reverse'?'Reverse card':card.template==='listen'?'Listening card':'Standard review'}</option>
         <option value="reverse">Reverse sides</option>
         <option value="listen">Listen first</option>
         <option value="write">Type answer</option>
@@ -447,7 +466,7 @@
       {#if practiceRound}<p class="mt-2 text-xs text-base-content/65">Practice · ratings count for this round only</p>{/if}
       <div class="my-auto min-w-0 py-6 [overflow-wrap:anywhere] sm:py-9">
         {#key card.id+mode}
-          <StudyPrompt {front} {back} {active} {mode} bind:typed bind:revealed deckId={card.deckId} bind:rate/>
+          <StudyPrompt fields={card.fields} template={card.template} {front} {back} {active} {mode} bind:typed bind:revealed deckId={card.deckId} bind:rate/>
         {/key}
         {#if revealed}
           {#if card.fields.source}

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import {layoutOf} from '#lib/templates.ts';
+  import TemplateFace from '#lib/components/TemplateFace.svelte';
   import CardCheck from './CardCheck.svelte';
   import { concern } from '#lib/quality.ts';
   import ClozePrompt from '#lib/components/ClozePrompt.svelte';
@@ -25,7 +27,7 @@
   const sync=new Progress(untrack(()=>'draft/'+job.id));
   let loaded=$state(false);
   const ready = $derived(!isActive(job));
-  const editable = (c: DraftCard) => ({ front:c.front, back:c.back });
+  const editable = (c: DraftCard) => ({ front:c.front, back:c.back, fields:{...c.fields} });
   const fresh = () => ({ version:job.reviewVersion, title:job.title, cards:job.cards.map(editable) });
 
   function initial() {
@@ -50,13 +52,15 @@
   let refineError = $state('');
   let error = $state('');
   let storageWarning = $state(false);
+  const layout=$derived(layoutOf(job.layout));
   const approved = $derived(job.cards.filter(c => c.decision === 'approved').length);
   const rejected = $derived(job.cards.filter(c => c.decision === 'rejected').length);
   const prompt = $derived(request.trim() + (rejected && feedback.trim() ? '\n\nFeedback on rejected cards: ' + feedback.trim() : ''));
   const busy = $derived(saving || refining);
   const canRefine = $derived(ready && !!request.trim() && prompt.length <= 4000 && !busy && model?.status === 'ready'
     && draft.cards.every((c,i) => job.cards[i]?.decision === 'rejected' || (c.front.trim() && c.back.trim())));
-  const edited = (i:number) => draft.cards[i].front !== job.cards[i].front || draft.cards[i].back !== job.cards[i].back;
+  const edited = (i:number) => draft.cards[i].front !== job.cards[i].front || draft.cards[i].back !== job.cards[i].back ||
+    Object.keys(draft.cards[i].fields??{}).some(k=>draft.cards[i].fields[k] !== job.cards[i].fields[k]);
   let pendingOnly = $state(untrack(() => page.url.searchParams.has('inbox')));
   const destination = $derived(job.destination);
   let deck = $state.raw<ReturnType<typeof question>[]>([]);
@@ -150,7 +154,7 @@
           feedback=saved.feedback;
           for(const edit of saved.edits){
             if(edit && Number.isInteger(edit.i) && draft.cards[edit.i] && typeof edit.front==='string' && typeof edit.back==='string')
-              draft.cards[edit.i]={front:edit.front,back:edit.back};
+              draft.cards[edit.i]={front:edit.front,back:edit.back,fields:edit.fields??{}};
           }
         }
       }
@@ -172,7 +176,7 @@
       if (index === undefined && (job.cards[i].decision || (approve && held(i)))) return [];
       if (index !== undefined && i !== index) return [];
       if (approve ? job.cards[i].decision === 'approved' && !edited(i) : job.cards[i].decision === 'rejected') return [];
-      return [{number:i+1,approve,front:c.front.trim(),back:c.back.trim()}];
+      return [{number:i+1,approve,front:c.front.trim(),back:c.back.trim(),fields:c.fields}];
     });
     if (!changes.length && action !== 'description') return;
     error = '';
@@ -219,7 +223,7 @@
     try {
       const result = await agentClient.createJob({
         prompt, parentId: job.id, model: model.name, endpoint: model.endpoint,
-        reviewVersion: job.reviewVersion, previous: draft.cards.map(({front,back}) => ({front,back})),
+        reviewVersion: job.reviewVersion, previous: draft.cards,
       });
       request=feedback='';
       void refreshJobs();
@@ -302,13 +306,21 @@
             {#if !job.cards[i].decision}
               {#key JSON.stringify([card.front,card.back])}
                 <CardCheck id={job.id} number={i+1} {model} {card} disabled={busy} reason={issues[i]}
-                  apply={(front,back)=>draft.cards[i]={front,back}}/>
+                  apply={(front,back)=>draft.cards[i]={...card,front,back}}/>
               {/key}
             {/if}
             {#if match}
               <div class="rounded-lg bg-warning/15 p-2 text-sm [overflow-wrap:anywhere]">
                 <p class="mb-1 text-xs font-semibold">{match.number ? 'Compare with proposal ' + match.number : 'Similar card in this deck'}</p>
                 <p dir="auto"><CardText text={match.front}/></p><p class="text-base-content/75" dir="auto"><CardText text={match.back}/></p>
+              </div>
+            {/if}
+            {#if layout}
+              <div class="rounded-xl bg-base-200 p-3 text-center">
+                <p class="text-xs opacity-70">{layout.name}</p>
+                <TemplateFace {layout} values={{...card.fields,front:card.front,back:card.back}} preview/>
+                <hr class="my-2 border-base-300"/>
+                <TemplateFace {layout} values={{...card.fields,front:card.front,back:card.back}} preview answer/>
               </div>
             {/if}
             {#if job.cards[i].noteId}
@@ -323,13 +335,19 @@
               </div>
             {/if}
             <div class="grid gap-2 sm:grid-cols-2">
-              <label class="grid gap-1 font-medium">{job.cloze?'Cloze text':'Front'}
+              <label class="grid gap-1 font-medium">{layout?.fields.find(f=>f.key==='front')?.label||(job.cloze?'Cloze text':'Front')}
                 <textarea dir="auto" class="textarea min-h-20 w-full [field-sizing:content]" maxlength="600" bind:value={card.front} disabled={busy}></textarea>
               </label>
-              <label class="grid gap-1 font-medium">Back
+              <label class="grid gap-1 font-medium">{layout?.fields.find(f=>f.key==='back')?.label||'Back'}
                 <textarea dir="auto" class="textarea min-h-20 w-full [field-sizing:content]" maxlength="2000" bind:value={card.back} disabled={busy}></textarea>
               </label>
             </div>
+            {#each layout?.fields.filter(f=>f.key.startsWith('x'))??[] as field}
+              <label class="block font-medium">{field.label}
+                <textarea class="textarea mt-1 min-h-14 w-full" dir="auto" maxlength="2000" disabled={busy}
+                  bind:value={()=>card.fields?.[field.key]||'',value=>card.fields={...card.fields,[field.key]:value}}></textarea>
+              </label>
+            {/each}
             {#if edited(i)}
               <div class="flex items-center gap-2">
                 <button class="btn btn-primary btn-sm" disabled={busy} onclick={() => decide('approve',i)}>{job.cards[i].decision === 'approved' ? 'Save changes' : 'Approve and save'}</button>

@@ -79,3 +79,19 @@ func TestFormattedCloze(t *testing.T) {
 		t.Fatal(n)
 	}
 }
+
+func TestLayoutRoundTrip(t *testing.T) {
+	fields := map[string]string{"front": "Hello", "back": "Ciao", "x2": "<b>Ciao</b>, Anna!", "orin_layout": `{"name":"Greeting","reverse":true,"listen":true,"fields":[{"key":"x2","label":"Example","size":16},{"key":"front","cue":true,"label":"Term"},{"key":"back","label":"Meaning","lang":"it"}]}`}
+	raw, err := exporters.ExportAnkiAPKG(exporters.ExportInput{Decks: []exporters.DeckExport{{Name: "Words", Notes: []exporters.NoteExport{{ID: "one", CardType: "basic", Fields: fields}}}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	restored, err := exporters.ImportAnkiAPKG(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	n := restored.Decks[0].Notes[0]
+	if n.Fields["front"] != "Hello" || n.Fields["back"] != "Ciao" || n.Fields["x2"] != fields["x2"] || len(n.Cards) != 3 || n.Cards[1].Template != "reverse" || n.Cards[2].Template != "listen" {
+		t.Fatal(n)
+	}
+}

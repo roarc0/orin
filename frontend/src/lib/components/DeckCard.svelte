@@ -1,4 +1,5 @@
 <script lang="ts">
+  import {notify} from '#lib/notice.svelte.ts';
   import Pin from '@lucide/svelte/icons/pin';
   import Copy from '@lucide/svelte/icons/copy';
   import Archive from '@lucide/svelte/icons/archive';
@@ -12,7 +13,7 @@
   import ArrowRight from '@lucide/svelte/icons/arrow-right';
   import type { Deck } from '$api/deck/v1/deck_pb.js';
   import { TransferFormat, TransferScope } from '$api/transfer/v1/transfer_pb.js';
-  import { transferClient } from '#lib/api/client.ts';
+  import { transferClient,noteClient } from '#lib/api/client.ts';
   import { deckIcon, deckTint } from '#lib/deckAppearance.ts';
   import { saveFile } from '#lib/download.ts';
   import { inbox, pendingCount } from '#lib/agent.svelte.ts';
@@ -36,6 +37,21 @@
     (document.activeElement as HTMLElement | null)?.blur();
   }
 
+  let preview:HTMLDialogElement;
+  let summary=$state('');
+  async function previewAnki(){
+    closeMenu();
+    exporting=true;exportError='';
+    try{
+      const {notes}=await noteClient.listNotes({deckId:deck.id});
+      const custom=notes.filter(n=>n.fields.orin_layout).length;
+      const outside=notes.filter(n=>Object.keys(n.fields).some(k=>!['front','back','text','orin_layout','anki_tags','anki_model','anki_guid'].includes(k) && !/^x[0-9]+$/.test(k))).length;
+      const missing=notes.filter(n=>Object.values(n.fields).some(v=>v.includes('[media unavailable]'))).length;
+      summary=notes.length+(notes.length===1?' note · ':' notes · ')+custom+' structured · '+missing+' missing media. '+outside+' notes have additional fields or source metadata that may be omitted.';
+      preview.showModal();
+    }catch{exportError='Could not inspect notes. Retry export.'}
+    finally{exporting=false}
+  }
   async function exportDeck(format: TransferFormat) {
     closeMenu();
     if (exporting) return;
@@ -46,7 +62,9 @@
       const isPackage = format === TransferFormat.ANKI_APKG;
       const fallback = deck.name + (isPackage ? '.apkg' : '.json');
       saveFile(res.data, res.fileName || fallback, isPackage ? 'application/zip' : 'application/json');
+      notify('Download started');
     } catch {
+      notify('Export failed. Try again.',true);
       exportError = 'Export failed. Try again.';
     } finally {
       exporting = false;
@@ -81,7 +99,7 @@
         <button class="btn btn-ghost btn-sm w-full justify-start" onclick={()=>{closeMenu();organize(deck,'pin')}}><Pin size={16}/> {deck.pinned?'Unpin':'Pin to top'}</button>
         <button class="btn btn-ghost btn-sm w-full justify-start" onclick={()=>{closeMenu();organize(deck,'copy')}} title="Copy notes with a fresh schedule"><Copy size={16}/> Duplicate</button>
         <button class="btn btn-ghost btn-sm w-full justify-start" onclick={()=>{closeMenu();organize(deck,'archive')}}><Archive size={16}/> {deck.archived?'Unarchive':'Archive'}</button>
-        <button class="btn btn-ghost btn-sm w-full justify-start" type="button" disabled={exporting} onclick={() => exportDeck(TransferFormat.ANKI_APKG)}>
+        <button class="btn btn-ghost btn-sm w-full justify-start" type="button" disabled={exporting} onclick={previewAnki}>
           <Download size={16} /> Export for Anki
         </button>
         <button class="btn btn-ghost btn-sm w-full justify-start" type="button" disabled={exporting} onclick={() => exportDeck(TransferFormat.NATIVE_JSON)}>
@@ -138,3 +156,16 @@
     {/if}
   </div>
 </article>
+<dialog class="modal" bind:this={preview} aria-label="Anki export preview">
+  <div class="modal-box space-y-4">
+    <h2 class="text-xl font-semibold">Export {deck.name} to Anki</h2>
+    <p>{summary}</p>
+    <p class="text-sm">Basic, cloze and structured fields include supported images and audio. Custom scripts, advanced layouts and Orin voice settings may change. Listening uses Anki speech with a language code, otherwise a visible prompt.</p>
+    <p class="text-sm">Schedules start fresh. Choose Orin backup to keep review history and settings.</p>
+    <div class="modal-action flex-wrap gap-2">
+      <button class="btn btn-ghost" onclick={()=>preview.close()}>Cancel</button>
+      <button class="btn btn-soft" onclick={()=>{preview.close();void exportDeck(TransferFormat.NATIVE_JSON)}}>Orin backup</button>
+      <button class="btn btn-primary" onclick={()=>{preview.close();void exportDeck(TransferFormat.ANKI_APKG)}}>Download Anki</button>
+    </div>
+  </div>
+</dialog>

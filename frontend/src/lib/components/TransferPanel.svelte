@@ -1,4 +1,5 @@
 <script lang="ts">
+  import {notify} from '#lib/notice.svelte.ts';
   import { tick } from 'svelte';
   import { invalidateAll } from '$app/navigation';
   import { ConnectError } from '@connectrpc/connect';
@@ -43,9 +44,9 @@
     try {
       const result = await transferClient.createExport({ format, scope });
       saveFile(result.data, result.fileName, native ? 'application/json' : 'application/zip');
-      message = native ? 'Backup verified. Download started.' : 'Anki download started.';
+      message = native ? 'Backup verified. Download started.' : 'Anki download started.';notify(message);
     } catch (e) {
-      error = e instanceof ConnectError && e.rawMessage.includes('128 MiB') ? e.rawMessage : 'Export failed. Try again.';
+      error = e instanceof ConnectError && e.rawMessage.includes('128 MiB') ? e.rawMessage : 'Export failed. Try again.';notify(error,true);
     } finally { busy = ''; }
   }
 
@@ -129,7 +130,7 @@
     <section class="surface flex min-w-0 flex-col gap-4 rounded-2xl p-5 shadow-none sm:p-6">
       <h2 class="flex items-center gap-2 text-lg font-semibold"><Layers size={21} class="text-primary"/>Anki packages</h2>
       <p class="text-sm leading-relaxed text-base-content/75">Import an .apkg file from Anki or export your library as a package.</p>
-      <p class="mb-2 text-sm text-base-content/70">Anki export includes basic and cloze cards with fresh schedules. Use an Orin backup to preserve progress and deck settings.</p>
+      <p class="mb-2 text-sm text-base-content/70">Anki export includes basic, structured and cloze cards with fresh schedules. Use an Orin backup to preserve progress and deck settings.</p>
       <div class="mt-auto flex flex-wrap gap-2">
         <button class="btn btn-soft btn-primary" disabled={!!busy} onclick={() => ankiInput.click()}><Upload size={16}/>Import package</button>
         <button class="btn btn-outline" disabled={!!busy} onclick={() => download(TransferFormat.ANKI_APKG)}><Download size={16}/>Export package</button>
@@ -190,7 +191,7 @@
             <label class="flex items-center gap-2"><input type="checkbox" class="checkbox checkbox-sm" bind:checked={skip} disabled={!!busy}/> Skip matching prompts ({preview.duplicates})</label>
             <p class="text-xs opacity-70">Matches include repeated prompts in this file and {destination?'the selected deck':'your library'}, even with different answers. Existing cards stay unchanged.</p>
             {#if preview.unavailable || preview.custom}<p class="rounded-lg bg-warning/15 p-3">{preview.unavailable} unavailable media references · {preview.custom} notes may use unsupported fields or templates.</p>{/if}
-            <p class="text-xs opacity-70">Orin converts notes to basic or cloze. Custom styling and review logs are omitted.</p>
+            <p class="text-xs opacity-70">Orin keeps supported named fields and simple reverse templates. Custom scripts, advanced styling and review logs are omitted.</p>
           </div>
         {:else}
         <p class="text-sm leading-relaxed">This creates new decks. Existing decks stay unchanged. Matching names get a number, like “Spanish (2)”.</p>

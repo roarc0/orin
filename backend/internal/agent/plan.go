@@ -97,8 +97,19 @@ func (s *Service) ApprovePlan(ctx context.Context, uid int64, req *pb.ApprovePla
 	return job, nil
 }
 
-func cardFields(front, back string, source int32, w *work) (string, map[string]string, error) {
+func cardFields(front, back string, card *pb.DraftCard, w *work) (string, map[string]string, error) {
+	source := card.Source
 	fields := map[string]string{"back": back}
+	if w.Layout != "" {
+		fields["orin_layout"] = w.Layout
+		l, _ := notes.ParseLayout(w.Layout)
+		values := extraFields(w.Layout, card.Fields)
+		for _, f := range l.Fields {
+			if strings.HasPrefix(f.Key, "x") {
+				fields[f.Key] = values[f.Key]
+			}
+		}
+	}
 	kind := "basic0000000000000000001"
 	if w.Cloze {
 		if !notes.SingleCloze(front) {

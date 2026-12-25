@@ -1,4 +1,5 @@
 <script lang="ts">
+  import {notify} from '#lib/notice.svelte.ts';
   import Pencil from '@lucide/svelte/icons/pencil';
   import { fade } from 'svelte/transition';
 
@@ -24,6 +25,7 @@
   }
 
   function startEdit() {
+    if(saving)return;
     error = '';
     editValue = value;
     editing = true;
@@ -41,11 +43,12 @@
     }
     if (!multiline && !editValue.trim()) return cancelEdit();
 
-    saving = true;
+    saving = true;editing=false;
     try {
-      await onsave(editValue.trim());
+      await onsave(editValue.trim());notify("Changes saved");
       editing = false;
     } catch (e: unknown) {
+      editing=true;notify('Save failed. Your draft is still here.',true);
       error = 'Could not save. ' + (e instanceof Error ? e.message : String(e));
     } finally {
       saving = false;
@@ -94,7 +97,8 @@
   {:else}
     <div in:fade={{ duration: 100, delay: 100 }} out:fade={{ duration: 100 }} class="inline-flex items-start max-w-full">
       <div class="cursor-text p-0 {inputClass.replace(/\bw-full\b/g, '')}" onclick={startEdit} onkeydown={(e) => e.key === 'Enter' && startEdit()} role="button" tabindex="0">
-        {#if value}
+        {#if saving}<span aria-busy="true" class="opacity-70">{editValue}</span>
+        {:else if value}
           <span class="whitespace-pre-wrap [overflow-wrap:anywhere]">{value}</span>
         {:else}
           <span class="italic text-base-content/60">Add a description</span>

@@ -44,6 +44,7 @@
       {#if weak.length}
         <a class="link text-primary" href={'/browse?filter=difficult&deck='+deckId}>Repeated misses · {weak.length}</a>
         <a class="btn btn-soft btn-sm" href={'/review?deck='+deckId+'&session=custom&focus=weak&cards=10'}>Practice weak cards</a>
+        <a class="btn btn-soft btn-primary btn-sm" href={'/agent?deck='+deckId+'&audit=1&weak=1'}>Rewrite with AI</a>
       {/if}
     </div>
     {#if groups.length}

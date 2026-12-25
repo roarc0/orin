@@ -146,7 +146,8 @@ ORDER BY n.id, c.ord`)
 		importedNote := noteByDeckAndID[noteKey]
 		if importedNote == nil {
 			model := models[mid]
-			fields := ankiFields(resolve(flds), model.Fields)
+			resolved := resolve(flds)
+			fields := ankiFields(resolved, model.Fields)
 			front, back := frontBackFromFields(fields, model.Fields)
 			cardType := "basic"
 			if ankiClozeRe.MatchString(front) {
@@ -155,7 +156,10 @@ ORDER BY n.id, c.ord`)
 				if back != "" {
 					fields["back"] = back
 				}
+			} else if mapped, ok := mappedFields(model, resolved); ok {
+				fields = mapped
 			} else {
+				delete(fields, "orin_layout")
 				fields["front"] = front
 				fields["back"] = back
 			}
@@ -181,7 +185,7 @@ ORDER BY n.id, c.ord`)
 
 		if did.Valid {
 			importedNote.Cards = append(importedNote.Cards, CardExport{
-				Template:     ankiTemplateName(ord, importedNote.CardType),
+				Template:     importedTemplate(ord, importedNote),
 				DueAt:        ankiDueAt(queue, due, ivl, collectionCreatedDay),
 				IntervalDays: ankiIntervalDays(ivl),
 				EaseFactor:   ankiEaseFactor(factor),
@@ -304,6 +308,13 @@ func normalizeFieldName(name string) string {
 
 func parseAnkiTags(tags string) []string {
 	return strings.Fields(strings.TrimSpace(tags))
+}
+
+func importedTemplate(ord sql.NullInt64, n *NoteExport) string {
+	if l, e := notes.ParseLayout(n.Fields["orin_layout"]); e == nil && ord.Valid && ord.Int64 >= 0 && ord.Int64 < int64(len(l.Cards())) {
+		return l.Cards()[ord.Int64]
+	}
+	return ankiTemplateName(ord, n.CardType)
 }
 
 func ankiTemplateName(ord sql.NullInt64, kind string) string {
@@ -440,10 +451,35 @@ func insertAnkiCollection(db *sql.DB, input ExportInput) error {
 			"flds":  []map[string]any{field(front, 0), field(back, 1)},
 			"tmpls": []map[string]any{{"name": "Card 1", "ord": 0, "qfmt": q, "afmt": a, "bqfmt": "", "bafmt": ""}}}
 	}
-	models, err := json.Marshal(map[string]any{
+	modelsByID := map[string]any{
 		strconv.FormatInt(basicModelID, 10):   model(basicModelID, 0, "Orin Basic", "Front", "Back", "{{Front}}", "{{FrontSide}}<hr id=answer>{{Back}}"),
 		strconv.FormatInt(basicModelID+1, 10): model(basicModelID+1, 1, "Orin Cloze", "Text", "Extra", "{{cloze:Text}}", "{{cloze:Text}}<br>{{Extra}}"),
-	})
+	}
+	for _, deck := range input.Decks {
+		for _, n := range deck.Notes {
+			layout, ok := exportLayout(n)
+			if !ok {
+				continue
+			}
+			id := modelID(layout)
+			key := strconv.FormatInt(id, 10)
+			if _, found := modelsByID[key]; found {
+				continue
+			}
+			m := model(id, 0, layout.Name, "", "", "", "")
+			var fs, ts []map[string]any
+			for i, f := range layout.Fields {
+				fs = append(fs, field(f.Label, i))
+			}
+			for i, d := range layout.Cards() {
+				q, a := templateHTML(layout, d)
+				ts = append(ts, map[string]any{"name": d, "ord": i, "qfmt": q, "afmt": a, "bqfmt": "", "bafmt": ""})
+			}
+			m["flds"], m["tmpls"], m["orin"] = fs, ts, layout
+			modelsByID[key] = m
+		}
+	}
+	models, err := json.Marshal(modelsByID)
 	if err != nil {
 		return err
 	}
@@ -498,10 +534,24 @@ func insertAnkiCards(db *sql.DB, input ExportInput, media mediaFiles) error {
 					ordinals = append(ordinals, n-1)
 				}
 			}
-			flds := joinAnkiFields(media.packageField(front), media.packageField(back))
+			var flds string
+			if layout, ok := exportLayout(note); ok && mid == basicModelID {
+				mid = modelID(layout)
+				var parts []string
+				for _, f := range layout.Fields {
+					parts = append(parts, media.packageField(strings.ReplaceAll(note.Fields[f.Key], "\x1f", " ")))
+				}
+				flds = strings.Join(parts, "\x1f")
+				ordinals = nil
+				for i := range layout.Cards() {
+					ordinals = append(ordinals, i)
+				}
+			} else {
+				flds = joinAnkiFields(media.packageField(front), media.packageField(back))
+			}
 			guid := fmt.Sprintf("orin-%08x", crc32.ChecksumIEEE([]byte(note.ID+flds)))
 			plain := notes.Plain(front)
-			if _, err := db.Exec(`INSERT INTO notes VALUES (?, ?, ?, ?, -1, '', ?, ?, ?, 0, '')`, noteID, guid, mid, now, flds, plain, ankiChecksum(plain)); err != nil {
+			if _, err := db.Exec(`INSERT INTO notes VALUES (?, ?, ?, ?, -1, ?, ?, ?, ?, 0, '')`, noteID, guid, mid, now, note.Fields["anki_tags"], flds, plain, ankiChecksum(plain)); err != nil {
 				return err
 			}
 			for _, ord := range ordinals {
@@ -678,8 +728,10 @@ func readAnkiDecks(db *sql.DB) (map[int64]ankiDeck, error) {
 }
 
 type ankiModel struct {
-	Name   string
-	Fields []string
+	Layout  string
+	Reverse bool
+	Name    string
+	Fields  []string
 }
 
 func readAnkiModels(db *sql.DB) (map[int64]ankiModel, error) {
@@ -712,7 +764,11 @@ func readAnkiModels(db *sql.DB) (map[int64]ankiModel, error) {
 		return result, rows.Err()
 	}
 	var parsed map[string]struct {
-		Name   string `json:"name"`
+		Name      string          `json:"name"`
+		Layout    json.RawMessage `json:"orin"`
+		Templates []struct {
+			Q string `json:"qfmt"`
+		} `json:"tmpls"`
 		Fields []struct {
 			Name string `json:"name"`
 			Ord  int    `json:"ord"`
@@ -733,7 +789,8 @@ func readAnkiModels(db *sql.DB) (map[int64]ankiModel, error) {
 				fields[field.Ord] = field.Name
 			}
 		}
-		out[intID] = ankiModel{Name: model.Name, Fields: fields}
+		reverse := len(fields) >= 2 && len(model.Templates) == 2 && strings.TrimSpace(model.Templates[0].Q) == "{{"+fields[0]+"}}" && strings.TrimSpace(model.Templates[1].Q) == "{{"+fields[1]+"}}"
+		out[intID] = ankiModel{Name: model.Name, Fields: fields, Layout: string(model.Layout), Reverse: reverse}
 	}
 	return out, nil
 }

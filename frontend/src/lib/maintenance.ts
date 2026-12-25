@@ -11,7 +11,7 @@ export function duplicateSets<T extends Candidate>(notes:T[]) {
   const groups=new Map<string,T[]>();
   for (const n of notes) {
     const {front,back}=n.fields;
-    if(n.cardTypeId!=='basic' || !front || !back || /<(?:img|audio) |\{\{c/i.test(front+back)) continue;
+    if(n.fields.orin_layout || n.cardTypeId!=='basic' || !front || !back || /<(?:img|audio) |\{\{c/i.test(front+back)) continue;
     const key=plain(front).normalize('NFC').toLowerCase().replace(/\s+/gu,' ').replace(/[?？؟.!]+$/u,'').trim();
     if(!key) continue;
     const group=groups.get(key)??[];

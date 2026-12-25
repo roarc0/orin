@@ -1,4 +1,5 @@
 <script lang="ts">
+  import {notice} from '#lib/notice.svelte.ts';
   import '../app.css';
   import NavigationTools from '#lib/components/NavigationTools.svelte';
 
@@ -86,6 +87,11 @@
     </div>
   </header>
 
+  {#if notice.message}
+    <div role="status" class={['fixed inset-x-4 top-4 z-[60] mx-auto flex w-fit max-w-sm items-center gap-3 rounded-xl px-4 py-2 text-sm shadow-lg',notice.failed?'bg-error text-error-content':'bg-neutral text-neutral-content']}>
+      {notice.message}<button class="btn btn-xs btn-ghost" aria-label="Dismiss notification" onclick={()=>notice.message=''}>×</button>
+    </div>
+  {/if}
   <main class={[page.url.pathname === '/agent' ? 'max-w-[94rem]' : 'max-w-6xl', 'mx-auto px-4 py-5 sm:px-6 lg:px-8 lg:py-8', { 'mobile-space': !studying }]}>
     {@render children()}
   </main>
