@@ -1,0 +1,86 @@
+package agent
+
+import (
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"strings"
+	"testing"
+
+	pb "github.com/roarc/orin/api/go/agent/v1"
+	"github.com/roarc/orin/backend/internal/notes"
+	"github.com/rs/xid"
+)
+
+func TestTutor(t *testing.T) {
+	url := os.Getenv("DATABASE_URL")
+	if url == "" {
+		t.Skip("DATABASE_URL not set")
+	}
+	conn, err := sql.Open("pgx", url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	ctx := t.Context()
+	var uid int64
+	if err = conn.QueryRow("INSERT INTO users(public_id,external_subject,email,display_name) VALUES($1,$1,'test','test') RETURNING id", xid.New().String()).Scan(&uid); err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Exec("DELETE FROM users WHERE id=$1", uid)
+	deck := xid.New().String()
+	if _, err = conn.Exec("INSERT INTO decks(public_id,user_id,name) VALUES($1,$2,'PRIVATE')", deck, uid); err != nil {
+		t.Fatal(err)
+	}
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/models" {
+			io.WriteString(w, `{"data":[{"id":"test"}]}`)
+			return
+		}
+		body, _ := io.ReadAll(r.Body)
+		if strings.Contains(string(body), "PRIVATE") || !strings.Contains(string(body), "Bonjour") {
+			t.Error("wrong card context")
+		}
+		json.NewEncoder(w).Encode(map[string]any{"choices": []any{map[string]any{"message": map[string]string{"content": `{"answer":"Greeting","cards":[{"front":"Hello","back":"Bonjour!"}]}`}}}})
+	}))
+	defer server.Close()
+	s := New(conn, &Provider{endpoint: server.URL, model: "test", client: server.Client()})
+	n, err := notes.NewService(conn).CreateNote(ctx, uid, deck, "basic0000000000000000001", map[string]string{"front": "Hello", "back": "Bonjour", "source": "PRIVATE"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	cards, err := s.q.GetCardsByNoteID(ctx, n.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req := &pb.TutorRequest{CardId: cards[0].PublicID, Endpoint: server.URL, Model: "test", Question: "Explain", Action: "ask"}
+	if _, err = s.Tutor(ctx, uid+1, req); !errors.Is(err, sql.ErrNoRows) {
+		t.Fatal(err)
+	}
+	out, err := s.Tutor(ctx, uid, req)
+	if err != nil || out.Answer != "Greeting" || out.Proposal != nil {
+		t.Fatal(out, err)
+	}
+	req.Action = "rewrite"
+	out, err = s.Tutor(ctx, uid, req)
+	if err != nil || out.Proposal.GetPending() != 1 || out.Proposal.Cards[0].NoteId != n.PublicID {
+		t.Fatal(out, err)
+	}
+	check := func(expected string) {
+		t.Helper()
+		var back string
+		if e := conn.QueryRow("SELECT fields->>'back' FROM notes WHERE id=$1", n.ID).Scan(&back); e != nil || back != expected {
+			t.Fatal(e, back)
+		}
+	}
+	check("Bonjour")
+	_, err = s.Review(ctx, uid, &pb.ReviewJobRequest{Id: out.Proposal.Id, Changes: []*pb.CardDecision{{Number: 1, Approve: true, Front: "Hello", Back: "Bonjour!"}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	check("Bonjour!")
+}

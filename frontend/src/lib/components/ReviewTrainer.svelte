@@ -6,6 +6,7 @@
   import ArrowLeft from '@lucide/svelte/icons/arrow-left';
   import CheckCircle2 from '@lucide/svelte/icons/circle-check';
   import Flag from '@lucide/svelte/icons/flag';
+  import CardTutor from './CardTutor.svelte';
   import FlaggedNotes from './FlaggedNotes.svelte';
   import type { Note } from '$api/note/v1/note_pb.js';
   import Eye from '@lucide/svelte/icons/eye';
@@ -125,6 +126,13 @@
     }
   }
 
+  function tutorEdit(id:string, front:string, back:string) {
+    const update = (c:ReviewCard) => c.noteId === id ? {...c, fields:{...c.fields,front,back}} : c;
+    cards = cards.map(update);
+    missed = missed.map(update);
+    if (last) last = {...last, card:update(last.card)};
+  }
+
   function updateReviewedNote(note: Note) {
     const ids = clozeIds(note.fields.text || note.fields.front || note.fields.field_1 || '');
     function updated(c: ReviewCard) {
@@ -203,7 +211,7 @@
   }
 
   function shortcut(e: KeyboardEvent) {
-    if (loading || saving || e.altKey || e.shiftKey) return;
+    if (document.querySelector('dialog[open]') || loading || saving || e.altKey || e.shiftKey) return;
     if (e.target instanceof Element && e.target.closest('input, textarea, select, [contenteditable], dialog, a')) return;
     if (last && e.key.toLowerCase() === 'z') {
       e.preventDefault();
@@ -234,6 +242,9 @@
       <span class="text-base-content/75" role="status">
         {grades[last.rating - 1].label}{#if last.next} · Next {last.next}{/if}
       </span>
+      {#if last.rating === Rating.AGAIN}
+        {#key last.card.id}<CardTutor card={last.card} missed onedit={tutorEdit}/>{/key}
+      {/if}
       <button class="btn btn-ghost h-10 px-3 text-sm" aria-keyshortcuts="Z Control+z Meta+z"
         title="Undo last rating (Z)" disabled={saving || loading || flagging} onclick={undo}>
         <Undo size={15} /> {undoing ? 'Undoing…' : 'Undo'}
@@ -290,6 +301,9 @@
         {#if revealed && back}
           <div class="mx-auto my-6 h-px w-16 bg-base-300"></div>
           <p class="whitespace-pre-wrap text-xl leading-relaxed text-base-content/85 sm:text-2xl">{back}</p>
+        {/if}
+        {#if revealed}
+          <div class="mt-5">{#key card.id}<CardTutor {card} onedit={tutorEdit}/>{/key}</div>
         {/if}
       </div>
     </div>

@@ -33,6 +33,8 @@ const (
 // reflection-formatted method names, remove the leading slash and convert the remaining slash to a
 // period.
 const (
+	// AgentServiceTutorProcedure is the fully-qualified name of the AgentService's Tutor RPC.
+	AgentServiceTutorProcedure = "/agent.v1.AgentService/Tutor"
 	// AgentServiceListDocumentsProcedure is the fully-qualified name of the AgentService's
 	// ListDocuments RPC.
 	AgentServiceListDocumentsProcedure = "/agent.v1.AgentService/ListDocuments"
@@ -66,6 +68,7 @@ const (
 
 // AgentServiceClient is a client for the agent.v1.AgentService service.
 type AgentServiceClient interface {
+	Tutor(context.Context, *connect.Request[v1.TutorRequest]) (*connect.Response[v1.TutorResponse], error)
 	ListDocuments(context.Context, *connect.Request[v1.ListDocumentsRequest]) (*connect.Response[v1.ListDocumentsResponse], error)
 	GetDocument(context.Context, *connect.Request[v1.GetDocumentRequest]) (*connect.Response[v1.Document], error)
 	DeleteDocument(context.Context, *connect.Request[v1.DeleteDocumentRequest]) (*connect.Response[v1.DeleteDocumentResponse], error)
@@ -92,6 +95,12 @@ func NewAgentServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 	baseURL = strings.TrimRight(baseURL, "/")
 	agentServiceMethods := v1.File_agent_v1_agent_proto.Services().ByName("AgentService").Methods()
 	return &agentServiceClient{
+		tutor: connect.NewClient[v1.TutorRequest, v1.TutorResponse](
+			httpClient,
+			baseURL+AgentServiceTutorProcedure,
+			connect.WithSchema(agentServiceMethods.ByName("Tutor")),
+			connect.WithClientOptions(opts...),
+		),
 		listDocuments: connect.NewClient[v1.ListDocumentsRequest, v1.ListDocumentsResponse](
 			httpClient,
 			baseURL+AgentServiceListDocumentsProcedure,
@@ -175,6 +184,7 @@ func NewAgentServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 
 // agentServiceClient implements AgentServiceClient.
 type agentServiceClient struct {
+	tutor          *connect.Client[v1.TutorRequest, v1.TutorResponse]
 	listDocuments  *connect.Client[v1.ListDocumentsRequest, v1.ListDocumentsResponse]
 	getDocument    *connect.Client[v1.GetDocumentRequest, v1.Document]
 	deleteDocument *connect.Client[v1.DeleteDocumentRequest, v1.DeleteDocumentResponse]
@@ -188,6 +198,11 @@ type agentServiceClient struct {
 	deleteJob      *connect.Client[v1.DeleteJobRequest, v1.DeleteJobResponse]
 	reviewJob      *connect.Client[v1.ReviewJobRequest, v1.Job]
 	publishJob     *connect.Client[v1.PublishJobRequest, v1.PublishJobResponse]
+}
+
+// Tutor calls agent.v1.AgentService.Tutor.
+func (c *agentServiceClient) Tutor(ctx context.Context, req *connect.Request[v1.TutorRequest]) (*connect.Response[v1.TutorResponse], error) {
+	return c.tutor.CallUnary(ctx, req)
 }
 
 // ListDocuments calls agent.v1.AgentService.ListDocuments.
@@ -257,6 +272,7 @@ func (c *agentServiceClient) PublishJob(ctx context.Context, req *connect.Reques
 
 // AgentServiceHandler is an implementation of the agent.v1.AgentService service.
 type AgentServiceHandler interface {
+	Tutor(context.Context, *connect.Request[v1.TutorRequest]) (*connect.Response[v1.TutorResponse], error)
 	ListDocuments(context.Context, *connect.Request[v1.ListDocumentsRequest]) (*connect.Response[v1.ListDocumentsResponse], error)
 	GetDocument(context.Context, *connect.Request[v1.GetDocumentRequest]) (*connect.Response[v1.Document], error)
 	DeleteDocument(context.Context, *connect.Request[v1.DeleteDocumentRequest]) (*connect.Response[v1.DeleteDocumentResponse], error)
@@ -279,6 +295,12 @@ type AgentServiceHandler interface {
 // and JSON codecs. They also support gzip compression.
 func NewAgentServiceHandler(svc AgentServiceHandler, opts ...connect.HandlerOption) (string, http.Handler) {
 	agentServiceMethods := v1.File_agent_v1_agent_proto.Services().ByName("AgentService").Methods()
+	agentServiceTutorHandler := connect.NewUnaryHandler(
+		AgentServiceTutorProcedure,
+		svc.Tutor,
+		connect.WithSchema(agentServiceMethods.ByName("Tutor")),
+		connect.WithHandlerOptions(opts...),
+	)
 	agentServiceListDocumentsHandler := connect.NewUnaryHandler(
 		AgentServiceListDocumentsProcedure,
 		svc.ListDocuments,
@@ -359,6 +381,8 @@ func NewAgentServiceHandler(svc AgentServiceHandler, opts ...connect.HandlerOpti
 	)
 	return "/agent.v1.AgentService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
+		case AgentServiceTutorProcedure:
+			agentServiceTutorHandler.ServeHTTP(w, r)
 		case AgentServiceListDocumentsProcedure:
 			agentServiceListDocumentsHandler.ServeHTTP(w, r)
 		case AgentServiceGetDocumentProcedure:
@@ -393,6 +417,10 @@ func NewAgentServiceHandler(svc AgentServiceHandler, opts ...connect.HandlerOpti
 
 // UnimplementedAgentServiceHandler returns CodeUnimplemented from all methods.
 type UnimplementedAgentServiceHandler struct{}
+
+func (UnimplementedAgentServiceHandler) Tutor(context.Context, *connect.Request[v1.TutorRequest]) (*connect.Response[v1.TutorResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("agent.v1.AgentService.Tutor is not implemented"))
+}
 
 func (UnimplementedAgentServiceHandler) ListDocuments(context.Context, *connect.Request[v1.ListDocumentsRequest]) (*connect.Response[v1.ListDocumentsResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("agent.v1.AgentService.ListDocuments is not implemented"))

@@ -151,3 +151,15 @@ func (h *AgentHandler) DeleteDocument(ctx context.Context, req *connect.Request[
 	}
 	return agentResponse(&pb.DeleteDocumentResponse{}, h.service.DeleteDocument(ctx, uid, req.Msg.Id))
 }
+
+func (h *AgentHandler) Tutor(ctx context.Context, req *connect.Request[pb.TutorRequest]) (*connect.Response[pb.TutorResponse], error) {
+	uid, err := h.owner(ctx)
+	if err != nil {
+		return nil, err
+	}
+	msg, err := h.service.Tutor(ctx, uid, req.Msg)
+	if errors.Is(err, agent.ErrTutor) {
+		return nil, connect.NewError(connect.CodeUnavailable, err)
+	}
+	return agentResponse(msg, err)
+}
