@@ -104,6 +104,7 @@ func (s *Service) Create(ctx context.Context, uid int64, req *pb.CreateJobReques
 			return nil, ErrStale
 		}
 		w.Turns = prior.Turns
+		w.FocusNote = prior.FocusNote
 		w.LanguagePractice = prior.LanguagePractice
 		w.Notice = prior.Notice
 		w.Query = prior.Query
@@ -144,6 +145,10 @@ func (s *Service) Create(ctx context.Context, uid int64, req *pb.CreateJobReques
 			}
 		} else {
 			priority := []string{}
+			if w.FocusNote != "" {
+				priority = append(priority, w.FocusNote)
+				w.Description = ""
+			}
 			for _, c := range w.Previous {
 				if id := targetNote(c); id != "" {
 					priority = append(priority, id)
@@ -155,6 +160,9 @@ func (s *Service) Create(ctx context.Context, uid int64, req *pb.CreateJobReques
 				return nil, err
 			}
 			for _, n := range existing {
+				if w.FocusNote != "" && n.PublicID != w.FocusNote {
+					continue
+				}
 				if validCard(n.Front, n.Back) {
 					w.Existing = append(w.Existing, &pb.DraftCard{NoteId: n.PublicID, Front: n.Front, Back: n.Back})
 				}

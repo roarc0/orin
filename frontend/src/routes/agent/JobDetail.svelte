@@ -11,7 +11,7 @@
   import Composer from './Composer.svelte';
   import Draft from './Draft.svelte';
 
-  let { id, model }: { id: string; model: Model | null } = $props();
+  let { id, model, onjob, onedit }: { id:string; model:Model|null; onjob?:(id:string)=>void; onedit?:(id:string,front:string,back:string)=>void } = $props();
   const ready = $derived(model?.status === 'ready');
   let job = $state.raw<Job | null>(null);
   const reviewing = $derived(job && (job.audit || job.cards.length > 0 || (isActive(job) && job.step === 'Writing cards')));
@@ -20,6 +20,14 @@
     if (!busy && (!job || job.reviewVersion < result.reviewVersion)) {
       revision++;
       clearTimeout(timer);
+      if (onedit && job) {
+        const previous=job;
+        result.cards.forEach((card,i)=>{
+          if (!card.noteId) return;
+          if (card.decision==='approved') onedit?.(card.noteId,card.front,card.back);
+          else if (previous.cards[i]?.decision==='approved') onedit?.(card.noteId,card.originalFront,card.originalBack);
+        });
+      }
       job = result;
       if (isActive(result)) timer = setTimeout(update, 1000);
     }
@@ -85,7 +93,7 @@
       <p class="mb-1 text-xs lg:mb-2 font-semibold tracking-widest text-base-content/65 uppercase">{job.status === 'ready' ? (job.reviewed ? 'Reviewed' : 'Review draft') : job.status}</p>
       <h2 class="text-xl font-semibold lg:text-2xl tracking-tight [overflow-wrap:anywhere]">{job.title}</h2>
       {#if job.destinationName}
-        <p class="mt-1 text-sm text-primary [overflow-wrap:anywhere]"><a class="hover:underline" href="/decks/{job.destination}">Open {job.destinationName} ↗</a></p>
+        <p class="mt-1 text-sm text-primary [overflow-wrap:anywhere]"><a class="hover:underline" target={onjob?"_blank":undefined} href="/decks/{job.destination}">Open {job.destinationName} ↗</a></p>
       {/if}
     </div>
     {#if job.turns.length}
@@ -100,7 +108,7 @@
           <div class="ml-auto w-fit max-w-[90%] rounded-2xl rounded-br-sm bg-primary/10 px-4 py-2.5 whitespace-pre-wrap" dir="auto">{turn.request}</div>
           {#if turn.reply}<p dir="auto" class="whitespace-pre-wrap">{turn.reply}</p>{/if}
           {#if turn.jobId !== job.id}
-            <a href="/agent?job={turn.jobId}" class="inline-block text-xs font-medium text-primary hover:underline">View earlier draft</a>
+            <a target={onjob?"_blank":undefined} href="/agent?job={turn.jobId}" class="inline-block text-xs font-medium text-primary hover:underline">View earlier draft</a>
           {/if}
         {/each}
       </div>
@@ -154,10 +162,10 @@
       </details>
     {/if}
     </article>
-    {#if reviewing || job.step === 'Writing cards' || (job.status === 'published' && job.deckId)}
-      <Draft {job} {model} {reviewed} reload={() => update()} />
+    {#if reviewing || job.status === 'ready' || job.step === 'Writing cards' || (job.status === 'published' && job.deckId)}
+      <Draft {onjob} {job} {model} {reviewed} reload={() => update()} />
     {/if}
-    {#if !isActive(job)}
+    {#if !onjob && !isActive(job)}
       <div class="border-t border-base-300 pt-3">
         {#if confirmDelete}
           <p class="mb-2 text-sm">Delete this draft? Cards already saved to a deck will stay. You’ll lose the option to reverse those decisions here.</p>

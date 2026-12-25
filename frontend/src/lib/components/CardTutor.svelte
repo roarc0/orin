@@ -22,8 +22,11 @@
     ['Split', 'Split this into two simpler cards.', 'split'],
     ['Related cards', 'Propose three related practice cards.', 'related'],
   ];
+  import JobDetail from '../../routes/agent/JobDetail.svelte';
+  let workspace=$state('');
+  let includeChat=$state(false);
   let dialog: HTMLDialogElement;
-  let thread: HTMLDivElement;
+  let thread = $state<HTMLDivElement>();
   let model = $state.raw<Model>();
   let question = $state('');
   let busy = $state('');
@@ -43,6 +46,19 @@
     finally { busy = ''; }
   }
 
+  async function handoff() {
+    if (busy || !model) return;
+    busy='Saving discussion…';
+    error='';
+    try {
+      const result=await agentClient.tutor({cardId:card.id,model:model.name,endpoint:model.endpoint,
+        action:'workspace',question:'Continue in Agent',conversation:includeChat?turns.slice(-4).map(({request,reply})=>({request,reply})):[]});
+      workspace=result.proposal!.id;
+      void refreshJobs();
+    } catch {error='Could not save this discussion. Check Agent history before trying again.';}
+    finally {busy='';}
+  }
+
   async function ask(request:string, action = 'ask') {
     if (!request.trim() || busy || !model) return;
     busy = 'Thinking…';
@@ -56,7 +72,7 @@
       if (question === request || action!=='ask') question = '';
       if (result.proposal) void refreshJobs();
       await tick();
-      thread.lastElementChild?.scrollIntoView({block:'start'});
+      thread?.lastElementChild?.scrollIntoView({block:'start'});
     } catch(e) {
       if (!controller.signal.aborted) error = e instanceof ConnectError ? e.rawMessage : 'Could not get an answer. Try again.';
     } finally { busy = ''; }
@@ -80,11 +96,18 @@
 <button class="btn btn-soft btn-primary btn-sm" onclick={open}><Sparkles size={15}/>{lapses?'Rescue':missed ? 'Help with last miss' : 'Ask tutor'}</button>
 <dialog class="modal tutor-panel justify-items-end text-left" aria-label="Card tutor" bind:this={dialog} onclose={() => controller?.abort()}
   oncancel={e => { if (busy === 'Saving…') e.preventDefault(); }}>
-  <div class="modal-box flex h-dvh max-h-dvh w-full max-w-lg flex-col gap-4 rounded-none p-4 sm:p-6">
+  <div class={['modal-box flex h-dvh max-h-dvh w-full flex-col gap-4 rounded-none p-4 sm:p-6', workspace?'max-w-5xl':'max-w-lg']}>
     <div class="flex items-center justify-between">
       <h2 class="flex items-center gap-2 text-lg font-semibold"><Sparkles size={19} class="text-primary"/>{lapses?"Rescue this card":"Card tutor"}</h2>
       <button class="btn btn-ghost btn-sm btn-square" disabled={busy === 'Saving…'} aria-label="Close tutor" onclick={() => dialog.close()}><X size={18}/></button>
     </div>
+    {#if workspace}
+      <div class="flex items-center justify-between">
+        <button class="btn btn-ghost btn-sm" onclick={()=>workspace=''}>Back to chat</button>
+        <a class="link text-sm" href="/agent?job={workspace}" target="_blank" rel="noopener">Open Agent ↗</a>
+      </div>
+      {#key workspace}<JobDetail id={workspace} model={model??null} {onedit} onjob={id=>workspace=id}/>{/key}
+    {:else}
     <div class="min-h-16 flex-1 space-y-4 overflow-y-auto text-sm leading-relaxed [overflow-wrap:anywhere]" bind:this={thread} aria-live="polite">
       {#if !turns.length || !turns[0].proposal?.cards[0]?.noteId}
       <div class="rounded-xl bg-base-200 p-3">
@@ -139,7 +162,12 @@
         <input class="input min-w-0 flex-1" aria-label="Ask about this card" placeholder="Ask about this card…" maxlength="900" bind:value={question} disabled={!!busy}/>
         <button class="btn btn-square btn-primary" aria-label="Send question" disabled={!!busy || !question.trim()}><ArrowUp size={18}/></button>
       </form>
+      <div class="flex flex-wrap items-center gap-2">
+        <button class="btn btn-soft btn-sm" disabled={!!busy} onclick={handoff}>Save card & open Agent</button>
+        {#if turns.length}<label class="flex items-center gap-2 text-xs"><input type="checkbox" class="checkbox checkbox-xs" bind:checked={includeChat}/> Include last {Math.min(turns.length,4)} exchanges</label>{/if}
+      </div>
       <p class="text-xs text-base-content/70">{model.local ? 'Local' : 'Remote'} · {model.name} receives this card and recent chat only. Proposals stay in Agent.</p>
+    {/if}
     {/if}
     {#if busy}<p role="status" class="text-sm">{busy}</p>{/if}
     {#if error}<p class="text-sm text-error" role="alert">{error} <button class="link" onclick={open}>Reconnect</button></p>{/if}

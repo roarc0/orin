@@ -19,7 +19,7 @@ func (s *Service) Tutor(ctx context.Context, uid int64, req *pb.TutorRequest) (*
 	if req.Endpoint != s.provider.endpoint || req.Model != s.provider.model {
 		return nil, ErrChanged
 	}
-	count, ok := map[string]int{"ask": 0, "improve": 1, "rescue": 1, "rewrite": 1, "split": 2, "related": 3}[req.Action]
+	count, ok := map[string]int{"workspace": 0, "ask": 0, "improve": 1, "rescue": 1, "rewrite": 1, "split": 2, "related": 3}[req.Action]
 	question := strings.TrimSpace(req.Question)
 	if !ok || question == "" || len(question) > 4000 || len(req.Conversation) > 4 || strings.ContainsRune(question, 0) {
 		return nil, ErrInvalid
@@ -58,6 +58,19 @@ func (s *Service) Tutor(ctx context.Context, uid int64, req *pb.TutorRequest) (*
 		history = append(history, [2]string{clip(turn.GetRequest(), 500), clip(turn.GetReply(), 1000)})
 	}
 	data["conversation"] = history
+	if req.Action == "workspace" {
+		id := xid.New().String()
+		w := work{Destination: deck, DestinationName: name, FocusNote: note, Notice: "Tutor context · Only this note and your selected discussion are included."}
+		w.Turns = []*pb.Turn{{Request: "Study card · " + clip(notes.Plain(front), 600), Reply: clip(notes.Plain(back), 2000), JobId: id}}
+		for _, pair := range history {
+			w.Turns = append(w.Turns, &pb.Turn{Request: pair[0], Reply: pair[1], JobId: id})
+		}
+		job, e := s.saveTutor(ctx, uid, id, front, req, w)
+		if e != nil {
+			return nil, e
+		}
+		return &pb.TutorResponse{Proposal: job}, nil
+	}
 	var reply struct {
 		Answer string
 		Cards  []generatedCard
@@ -119,7 +132,12 @@ func (s *Service) Tutor(ctx context.Context, uid int64, req *pb.TutorRequest) (*
 		out.Answer += " Some suggestions were missing or repeated an existing question. Review the remaining changes below."
 		w.Turns[0].Reply = out.Answer
 	}
-	raw, err = json.Marshal(w)
+	out.Proposal, err = s.saveTutor(ctx, uid, id, front, req, w)
+	return out, err
+}
+
+func (s *Service) saveTutor(ctx context.Context, uid int64, id, front string, req *pb.TutorRequest, w work) (*pb.Job, error) {
+	raw, err := json.Marshal(w)
 	if err != nil {
 		return nil, err
 	}
@@ -129,6 +147,5 @@ func (s *Service) Tutor(ctx context.Context, uid int64, req *pb.TutorRequest) (*
 	if err != nil {
 		return nil, err
 	}
-	out.Proposal, err = s.Get(ctx, uid, id)
-	return out, err
+	return s.Get(ctx, uid, id)
 }

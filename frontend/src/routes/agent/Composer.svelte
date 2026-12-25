@@ -109,7 +109,7 @@
       </div>
     {/each}
     <div class="flex flex-wrap items-center gap-1 border-t border-base-300 pt-3">
-      <input hidden type="file" aria-label="Choose files" bind:this={input} multiple accept=".pdf,.md,.csv,.txt" onchange={() => addFiles(Array.from(input.files ?? []))} />
+      <input hidden type="file" aria-label="Choose files" bind:this={input} multiple accept=".pdf,.md,.csv,.txt" onchange={() => addFiles(Array.from(input?.files ?? []))} />
       <button type="button" class="btn btn-ghost btn-sm rounded-full" title="PDF, TXT, Markdown or CSV · 20 MB each" onclick={() => input?.click()}><Paperclip size={15}/>Attach</button>
       <button type="button" class="btn btn-sm rounded-full {search ? 'btn-primary btn-soft' : 'btn-ghost'}" disabled={!!files.length}
         aria-pressed={search} title="Include web search" onclick={() => search = !search}><Globe size={15}/> Web</button>

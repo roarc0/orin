@@ -32,6 +32,7 @@ func targetNote(c *pb.DraftCard) string {
 }
 
 type work struct {
+	FocusNote                                   string
 	Audit                                       bool
 	Findings                                    []string
 	Description, SuggestedDescription           string
@@ -344,12 +345,22 @@ func (s *Service) advance(ctx context.Context, j *db.AgentJob, w *work) error {
 			history = append(history, clip(t.Request, 800))
 		}
 		input["prior_requests"] = history
+		if w.FocusNote != "" {
+			var discussion [][2]string
+			for _, t := range w.Turns[:len(w.Turns)-1] {
+				discussion = append(discussion, [2]string{clip(t.Request, 600), clip(t.Reply, 1000)})
+			}
+			input["tutor_context"] = discussion
+		}
 	}
 	keys := map[string]int{}
 	if len(w.Existing) > 0 {
 		current := map[int]map[string]string{}
 		for i, c := range w.Existing {
 			keys[c.NoteId] = i + 1
+			if w.FocusNote == c.NoteId {
+				input["selected_card_edit_number"] = i + 1
+			}
 			current[i+1] = cardContext(c, min(250, 12000/len(w.Existing)))
 		}
 		input["existing_cards"] = current

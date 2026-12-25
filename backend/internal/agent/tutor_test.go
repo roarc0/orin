@@ -77,6 +77,13 @@ func TestTutor(t *testing.T) {
 	if err != nil || out.Answer != "Greeting" || out.Proposal != nil {
 		t.Fatal(out, err)
 	}
+	req.Action = "workspace"
+	req.Conversation = []*pb.Turn{{Request: "Explain", Reply: "Greeting"}}
+	handoff, e := s.Tutor(ctx, uid, req)
+	if e != nil || len(handoff.Proposal.Turns) != 2 || handoff.Proposal.Turns[0].Reply != "Bonjour" || handoff.Proposal.Turns[1].Reply != "Greeting" || len(handoff.Proposal.Cards) != 0 {
+		t.Fatal(handoff, e)
+	}
+	req.Conversation = nil
 	req.Action, req.Question = "improve", "improve"
 	improved, err := s.Tutor(ctx, uid, req)
 	if err != nil || improved.Proposal.Cards[0].Front != "Hello" || improved.Proposal.Cards[0].NoteId != n.PublicID {

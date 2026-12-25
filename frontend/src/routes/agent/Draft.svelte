@@ -13,8 +13,8 @@
   import ChevronDown from '@lucide/svelte/icons/chevron-down';
   import type { Job, Model, DraftCard } from '$api/agent/v1/agent_pb.js';
 
-  let { job, model, reviewed, reload }: {
-    job: Job; model: Model | null; reviewed: (job: Job) => void; reload: () => void;
+  let { job, model, reviewed, reload, onjob }: {
+    job: Job; model: Model | null; reviewed: (job: Job) => void; reload: () => void; onjob?:(id:string)=>void;
   } = $props();
   const key = untrack(() => 'draft-' + job.id);
   const ready = $derived(!isActive(job));
@@ -177,7 +177,7 @@
         reviewVersion: job.reviewVersion, previous: draft.cards.map(({front,back}) => ({front,back})),
       });
       void refreshJobs();
-      await goto('/agent?job=' + result.id);
+      if (onjob) onjob(result.id); else await goto('/agent?job=' + result.id);
     } catch (e) {
       if (e instanceof ConnectError && e.code === Code.Aborted) reload();
       refineError = e instanceof ConnectError ? e.rawMessage : 'Could not start a revision. Check history before retrying.';
