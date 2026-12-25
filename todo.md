@@ -47,7 +47,7 @@ Squirrel paths below are relative to `~/repos/squirrel`.
 - [x] **Live review.** Preview complete cards as they arrive. Edit, approve or reject individually or in bulk. Save each approval immediately and reverse the addition or edit on rejection. Bulk changes are atomic. New arrivals start pending. Test partial responses, cancellation, double approval and account isolation.
 - [x] **Approval inbox.** Review pending drafts from the library or a deck badge. Compare similar fronts and source summaries, use keyboard shortcuts and send rejection feedback with a revision. Bulk approval skips potential duplicates and both bulk actions preserve prior decisions.
 - [x] **Language practice.** Keep translations, pronunciation and examples on the back. Separate model examples into front and back fields and split arrow pairs before duplicate checks.
-- [ ] **Explain this card.** During review, ask the model about the current card only, without history or other decks. After a miss, offer a rewrite, which goes through the same approval as other proposals. This pairs with leech rescue.
+- [x] **Explain this card.** Ask about a revealed card or the last miss. Get examples, mnemonics and explanations. Review proposed rewrites, splits and related cards in place or through the Agent inbox.
 - [ ] **Measure.** Run a representative textbook and track coverage, unsupported answers, time per section and retries. Never log source text.
 - [ ] **Later.** OCR, office documents, excerpt citations, cloze drafts, difficulty control and regeneration of weak cards.
 
@@ -55,9 +55,9 @@ Squirrel paths below are relative to `~/repos/squirrel`.
 
 - [ ] **Fast rating.** On the keyboard, Space reveals, 1–4 rates, U undoes and E edits, with a `?` overlay listing the keys. Disable shortcuts while an editor has focus. On phones, tap to reveal and swipe left for **Again** and right for **Good**, with large rating buttons within thumb reach.
 - [ ] **New-card limits.** Set a daily limit of new cards per deck, so a large import does not flood one day. Show remaining new cards next to due cards.
-- [ ] **Stats and forecast.** Show daily reviews, streaks, a retention heatmap and a seven-day due forecast, with per-deck summaries. Respect time zone boundaries, exclude practice and undone ratings, and distinguish missing history from zero activity.
+- [x] **Stats and forecast.** Study activity, streaks, 30-day recall and a seven-day forecast by deck, with drill-down to difficult notes. Local days exclude practice and undone ratings.
 - [ ] **Leech rescue.** List cards with repeated lapses, and offer to split, rewrite (optionally with the agent) or pause each one.
-- [ ] **Card browser and quick search.** Search both sides and filter by type, due date, interval, ease and lapses, with reversible bulk actions and server-side pagination. Add ⌘K quick search across decks, notes and jobs, as in Squirrel's `ui/src/components/QuickSearchModal.tsx`.
+- [x] **Card browser and quick search.** Use ⌘K to search both sides, decks and jobs. Filter by schedule, type, status or repeated fronts. Edit in a drawer and undo bulk moves, replacements, flags, suspension and trash.
 - [ ] **Templates.** Support note types beyond basic and cloze, and keep imported fields intact on edit and export.
 - [ ] **Later.** Offline installable study with idempotent sync, and an opt-in FSRS simulation with a rollback path.
 
@@ -66,7 +66,7 @@ Squirrel paths below are relative to `~/repos/squirrel`.
 - [ ] **Two tabs and a command palette.** Reduce the primary nav to **Decks · Agent**. Review repeats the Decks hero (Study 10, Review all), so studying starts from there and from deck cards. Move library backup, restore and import into the account menu; per-deck export already lives in the ⋮ menu. Add ⌘K to jump to a deck, study it, create a deck, start an agent job, search notes and switch theme or account. Keep `/review` and `/transfer` URLs working.
 - [ ] **Toasts.** One shared store for saved, exported, failed and **Undo** messages, announced to screen readers. Replace the `alert()` in `EditableText`. This backs the undo and optimistic-edit items below.
 - [ ] **Optimistic edits.** Renames, flags and ratings update immediately and roll back with a toast if the save fails.
-- [ ] **Note drawer.** On a deck page, open a note in a right-side drawer instead of editing inline, keeping the list and scroll position. Up and down arrows step through notes; on phones it becomes a full-screen sheet. The card browser and leech rescue reuse it.
+- [ ] **Reuse the browser editor.** Bring the card browser’s drawer to deck pages, including support for changing cloze numbers and navigating flagged notes.
 - [ ] **Activity tray.** Turn the pulsing Agent dot into a popover with running jobs and progress, drafts ready to review and, later, the approval inbox count.
 - [ ] **Study screen.** A thin progress bar for cards left, and an end-of-session summary (reviewed, missed, still due) with **Retry missed** and **Study 10 more**.
 - [ ] **Phone bar.** **Decks · Study · Agent · Me**, with Study as a larger centered button that starts the daily session in one tap. Me holds account, theme, backup and import.

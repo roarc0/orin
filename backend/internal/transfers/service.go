@@ -242,6 +242,7 @@ func exportInput(ctx context.Context, q *dbsqlc.Queries, userID int64, scope, sc
 				Fields:   fields,
 			}
 			noteOut.Flagged = noteRow.Flagged
+			noteOut.Suspended = noteRow.Suspended
 			noteOut.Cards = cards[noteRow.ID]
 			deckOut.Notes = append(deckOut.Notes, noteOut)
 		}
@@ -312,6 +313,11 @@ func persistExternalImport(ctx context.Context, q *dbsqlc.Queries, userID int64,
 			})
 			if err != nil {
 				return nil, fmt.Errorf("create imported note: %w", err)
+			}
+			if importedNote.Suspended {
+				if err := q.SuspendRestoredNote(ctx, note.ID); err != nil {
+					return nil, err
+				}
 			}
 			if importedNote.Flagged {
 				if _, err := q.SetNoteFlag(ctx, dbsqlc.SetNoteFlagParams{PublicID: note.PublicID, UserID: userID, Flagged: true}); err != nil {

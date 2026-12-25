@@ -18,7 +18,7 @@ VALUES (
     (SELECT id FROM decks WHERE decks.public_id = $2 AND decks.user_id = $3),
     (SELECT id FROM card_types WHERE card_types.public_id = $4),
     $5
-) RETURNING id, public_id, deck_id, card_type_id, fields, created_at, updated_at, flagged
+) RETURNING id, public_id, deck_id, card_type_id, fields, created_at, updated_at, flagged, suspended, trashed
 `
 
 type CreateNoteParams struct {
@@ -47,13 +47,15 @@ func (q *Queries) CreateNote(ctx context.Context, arg CreateNoteParams) (Note, e
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.Flagged,
+		&i.Suspended,
+		&i.Trashed,
 	)
 	return i, err
 }
 
 const deleteNote = `-- name: DeleteNote :exec
 DELETE FROM notes
-WHERE notes.public_id = $1 AND notes.deck_id IN (
+WHERE notes.public_id = $1 AND NOT notes.trashed AND notes.deck_id IN (
     SELECT id FROM decks WHERE decks.user_id = $2
 )
 `
@@ -69,11 +71,11 @@ func (q *Queries) DeleteNote(ctx context.Context, arg DeleteNoteParams) error {
 }
 
 const getNoteByPublicID = `-- name: GetNoteByPublicID :one
-SELECT n.id, n.public_id, n.deck_id, n.card_type_id, n.fields, n.created_at, n.updated_at, n.flagged, ct.name AS card_type_name
+SELECT n.id, n.public_id, n.deck_id, n.card_type_id, n.fields, n.created_at, n.updated_at, n.flagged, n.suspended, n.trashed, ct.name AS card_type_name
 FROM notes n
 JOIN card_types ct ON ct.id = n.card_type_id
 JOIN decks d ON d.id = n.deck_id
-WHERE n.public_id = $1 AND d.user_id = $2
+WHERE n.public_id = $1 AND d.user_id = $2 AND NOT n.trashed
 LIMIT 1
 `
 
@@ -91,6 +93,8 @@ type GetNoteByPublicIDRow struct {
 	CreatedAt    time.Time       `json:"created_at"`
 	UpdatedAt    time.Time       `json:"updated_at"`
 	Flagged      bool            `json:"flagged"`
+	Suspended    bool            `json:"suspended"`
+	Trashed      bool            `json:"trashed"`
 	CardTypeName string          `json:"card_type_name"`
 }
 
@@ -106,17 +110,19 @@ func (q *Queries) GetNoteByPublicID(ctx context.Context, arg GetNoteByPublicIDPa
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.Flagged,
+		&i.Suspended,
+		&i.Trashed,
 		&i.CardTypeName,
 	)
 	return i, err
 }
 
 const listNotesByDeck = `-- name: ListNotesByDeck :many
-SELECT n.id, n.public_id, n.deck_id, n.card_type_id, n.fields, n.created_at, n.updated_at, n.flagged, ct.name AS card_type_name, d.public_id AS deck_public_id
+SELECT n.id, n.public_id, n.deck_id, n.card_type_id, n.fields, n.created_at, n.updated_at, n.flagged, n.suspended, n.trashed, ct.name AS card_type_name, d.public_id AS deck_public_id
 FROM notes n
 JOIN card_types ct ON ct.id = n.card_type_id
 JOIN decks d ON d.id = n.deck_id
-WHERE d.user_id = $1
+WHERE NOT n.trashed AND d.user_id = $1
   AND (d.public_id = $2
        OR ($2::text = '' AND $3::boolean))
   AND (NOT $3::boolean OR n.flagged)
@@ -138,6 +144,8 @@ type ListNotesByDeckRow struct {
 	CreatedAt    time.Time       `json:"created_at"`
 	UpdatedAt    time.Time       `json:"updated_at"`
 	Flagged      bool            `json:"flagged"`
+	Suspended    bool            `json:"suspended"`
+	Trashed      bool            `json:"trashed"`
 	CardTypeName string          `json:"card_type_name"`
 	DeckPublicID string          `json:"deck_public_id"`
 }
@@ -160,6 +168,8 @@ func (q *Queries) ListNotesByDeck(ctx context.Context, arg ListNotesByDeckParams
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.Flagged,
+			&i.Suspended,
+			&i.Trashed,
 			&i.CardTypeName,
 			&i.DeckPublicID,
 		); err != nil {
@@ -178,7 +188,7 @@ func (q *Queries) ListNotesByDeck(ctx context.Context, arg ListNotesByDeckParams
 
 const setNoteFlag = `-- name: SetNoteFlag :one
 UPDATE notes SET flagged = $2
-WHERE notes.public_id = $1 AND notes.deck_id IN (
+WHERE notes.public_id = $1 AND NOT notes.trashed AND notes.deck_id IN (
     SELECT id FROM decks WHERE decks.user_id = $3
 )
 RETURNING public_id
@@ -199,8 +209,8 @@ func (q *Queries) SetNoteFlag(ctx context.Context, arg SetNoteFlagParams) (strin
 
 const updateNote = `-- name: UpdateNote :one
 UPDATE notes SET fields = $2, flagged = FALSE, updated_at = NOW()
-WHERE public_id = $1
-RETURNING id, public_id, deck_id, card_type_id, fields, created_at, updated_at, flagged
+WHERE public_id = $1 AND NOT trashed
+RETURNING id, public_id, deck_id, card_type_id, fields, created_at, updated_at, flagged, suspended, trashed
 `
 
 type UpdateNoteParams struct {
@@ -220,6 +230,8 @@ func (q *Queries) UpdateNote(ctx context.Context, arg UpdateNoteParams) (Note, e
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.Flagged,
+		&i.Suspended,
+		&i.Trashed,
 	)
 	return i, err
 }

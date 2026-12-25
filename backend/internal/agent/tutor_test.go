@@ -45,6 +45,10 @@ func TestTutor(t *testing.T) {
 		if strings.Contains(string(body), "PRIVATE") || !strings.Contains(string(body), "Bonjour") {
 			t.Error("wrong card context")
 		}
+		if strings.Contains(string(body), "test split") {
+			json.NewEncoder(w).Encode(map[string]any{"choices": []any{map[string]any{"message": map[string]string{"content": `{"answer":"Split","cards":[{"front":"Good evening","back":"Bonsoir"},{"front":"Hello","back":"Bonjour (daytime)"}]}`}}}})
+			return
+		}
 		json.NewEncoder(w).Encode(map[string]any{"choices": []any{map[string]any{"message": map[string]string{"content": `{"answer":"Greeting","cards":[{"front":"Hello","back":"Bonjour!"}]}`}}}})
 	}))
 	defer server.Close()
@@ -65,7 +69,12 @@ func TestTutor(t *testing.T) {
 	if err != nil || out.Answer != "Greeting" || out.Proposal != nil {
 		t.Fatal(out, err)
 	}
-	req.Action = "rewrite"
+	req.Action, req.Question = "split", "test split"
+	split, err := s.Tutor(ctx, uid, req)
+	if err != nil || split.Proposal.GetPending() != 2 || split.Proposal.Cards[0].NoteId != n.PublicID || split.Proposal.Cards[0].Front != "Hello" {
+		t.Fatal(split, err)
+	}
+	req.Action, req.Question = "rewrite", "rewrite"
 	out, err = s.Tutor(ctx, uid, req)
 	if err != nil || out.Proposal.GetPending() != 1 || out.Proposal.Cards[0].NoteId != n.PublicID {
 		t.Fatal(out, err)

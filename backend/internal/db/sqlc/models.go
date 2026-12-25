@@ -91,6 +91,8 @@ type Note struct {
 	CreatedAt  time.Time       `json:"created_at"`
 	UpdatedAt  time.Time       `json:"updated_at"`
 	Flagged    bool            `json:"flagged"`
+	Suspended  bool            `json:"suspended"`
+	Trashed    bool            `json:"trashed"`
 }
 
 type ReviewLog struct {

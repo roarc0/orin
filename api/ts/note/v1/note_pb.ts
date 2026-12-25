@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file note/v1/note.proto.
  */
 export const file_note_v1_note: GenFile = /*@__PURE__*/
-  fileDesc("ChJub3RlL3YxL25vdGUucHJvdG8SB25vdGUudjEihAIKBE5vdGUSCgoCaWQYASABKAkSDwoHZGVja19pZBgCIAEoCRIUCgxjYXJkX3R5cGVfaWQYAyABKAkSKQoGZmllbGRzGAQgAygLMhkubm90ZS52MS5Ob3RlLkZpZWxkc0VudHJ5Ei4KCmNyZWF0ZWRfYXQYBSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEi4KCnVwZGF0ZWRfYXQYBiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEg8KB2ZsYWdnZWQYByABKAgaLQoLRmllbGRzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ASI5ChBMaXN0Tm90ZXNSZXF1ZXN0Eg8KB2RlY2tfaWQYASABKAkSFAoMZmxhZ2dlZF9vbmx5GAIgASgIIjEKEUxpc3ROb3Rlc1Jlc3BvbnNlEhwKBW5vdGVzGAEgAygLMg0ubm90ZS52MS5Ob3RlIqEBChFDcmVhdGVOb3RlUmVxdWVzdBIPCgdkZWNrX2lkGAEgASgJEhQKDGNhcmRfdHlwZV9pZBgCIAEoCRI2CgZmaWVsZHMYAyADKAsyJi5ub3RlLnYxLkNyZWF0ZU5vdGVSZXF1ZXN0LkZpZWxkc0VudHJ5Gi0KC0ZpZWxkc0VudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEiMQoSQ3JlYXRlTm90ZVJlc3BvbnNlEhsKBG5vdGUYASABKAsyDS5ub3RlLnYxLk5vdGUiHAoOR2V0Tm90ZVJlcXVlc3QSCgoCaWQYASABKAkiLgoPR2V0Tm90ZVJlc3BvbnNlEhsKBG5vdGUYASABKAsyDS5ub3RlLnYxLk5vdGUihgEKEVVwZGF0ZU5vdGVSZXF1ZXN0EgoKAmlkGAEgASgJEjYKBmZpZWxkcxgCIAMoCzImLm5vdGUudjEuVXBkYXRlTm90ZVJlcXVlc3QuRmllbGRzRW50cnkaLQoLRmllbGRzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ASIxChJVcGRhdGVOb3RlUmVzcG9uc2USGwoEbm90ZRgBIAEoCzINLm5vdGUudjEuTm90ZSIxChJTZXROb3RlRmxhZ1JlcXVlc3QSCgoCaWQYASABKAkSDwoHZmxhZ2dlZBgCIAEoCCIVChNTZXROb3RlRmxhZ1Jlc3BvbnNlIh8KEURlbGV0ZU5vdGVSZXF1ZXN0EgoKAmlkGAEgASgJIhQKEkRlbGV0ZU5vdGVSZXNwb25zZTKuAwoLTm90ZVNlcnZpY2USQgoJTGlzdE5vdGVzEhkubm90ZS52MS5MaXN0Tm90ZXNSZXF1ZXN0Ghoubm90ZS52MS5MaXN0Tm90ZXNSZXNwb25zZRJFCgpDcmVhdGVOb3RlEhoubm90ZS52MS5DcmVhdGVOb3RlUmVxdWVzdBobLm5vdGUudjEuQ3JlYXRlTm90ZVJlc3BvbnNlEjwKB0dldE5vdGUSFy5ub3RlLnYxLkdldE5vdGVSZXF1ZXN0Ghgubm90ZS52MS5HZXROb3RlUmVzcG9uc2USRQoKVXBkYXRlTm90ZRIaLm5vdGUudjEuVXBkYXRlTm90ZVJlcXVlc3QaGy5ub3RlLnYxLlVwZGF0ZU5vdGVSZXNwb25zZRJICgtTZXROb3RlRmxhZxIbLm5vdGUudjEuU2V0Tm90ZUZsYWdSZXF1ZXN0Ghwubm90ZS52MS5TZXROb3RlRmxhZ1Jlc3BvbnNlEkUKCkRlbGV0ZU5vdGUSGi5ub3RlLnYxLkRlbGV0ZU5vdGVSZXF1ZXN0Ghsubm90ZS52MS5EZWxldGVOb3RlUmVzcG9uc2VCggEKC2NvbS5ub3RlLnYxQglOb3RlUHJvdG9QAVorZ2l0aHViLmNvbS9yb2FyYy9vcmluL2FwaS9nby9ub3RlL3YxO25vdGV2MaICA05YWKoCB05vdGUuVjHKAgdOb3RlXFYx4gITTm90ZVxWMVxHUEJNZXRhZGF0YeoCCE5vdGU6OlYxYgZwcm90bzM", [file_google_protobuf_timestamp]);
+  fileDesc("ChJub3RlL3YxL25vdGUucHJvdG8SB25vdGUudjEiugIKBE5vdGUSCgoCaWQYASABKAkSDwoHZGVja19pZBgCIAEoCRIUCgxjYXJkX3R5cGVfaWQYAyABKAkSKQoGZmllbGRzGAQgAygLMhkubm90ZS52MS5Ob3RlLkZpZWxkc0VudHJ5Ei4KCmNyZWF0ZWRfYXQYBSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEi4KCnVwZGF0ZWRfYXQYBiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEg8KB2ZsYWdnZWQYByABKAgSEQoJc3VzcGVuZGVkGAggASgIEg8KB3RyYXNoZWQYCSABKAgSEAoIcmV2aXNpb24YCiABKAkaLQoLRmllbGRzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ASI5ChBMaXN0Tm90ZXNSZXF1ZXN0Eg8KB2RlY2tfaWQYASABKAkSFAoMZmxhZ2dlZF9vbmx5GAIgASgIIjEKEUxpc3ROb3Rlc1Jlc3BvbnNlEhwKBW5vdGVzGAEgAygLMg0ubm90ZS52MS5Ob3RlIqEBChFDcmVhdGVOb3RlUmVxdWVzdBIPCgdkZWNrX2lkGAEgASgJEhQKDGNhcmRfdHlwZV9pZBgCIAEoCRI2CgZmaWVsZHMYAyADKAsyJi5ub3RlLnYxLkNyZWF0ZU5vdGVSZXF1ZXN0LkZpZWxkc0VudHJ5Gi0KC0ZpZWxkc0VudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEiMQoSQ3JlYXRlTm90ZVJlc3BvbnNlEhsKBG5vdGUYASABKAsyDS5ub3RlLnYxLk5vdGUiHAoOR2V0Tm90ZVJlcXVlc3QSCgoCaWQYASABKAkiLgoPR2V0Tm90ZVJlc3BvbnNlEhsKBG5vdGUYASABKAsyDS5ub3RlLnYxLk5vdGUihgEKEVVwZGF0ZU5vdGVSZXF1ZXN0EgoKAmlkGAEgASgJEjYKBmZpZWxkcxgCIAMoCzImLm5vdGUudjEuVXBkYXRlTm90ZVJlcXVlc3QuRmllbGRzRW50cnkaLQoLRmllbGRzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ASIxChJVcGRhdGVOb3RlUmVzcG9uc2USGwoEbm90ZRgBIAEoCzINLm5vdGUudjEuTm90ZSIxChJTZXROb3RlRmxhZ1JlcXVlc3QSCgoCaWQYASABKAkSDwoHZmxhZ2dlZBgCIAEoCCIVChNTZXROb3RlRmxhZ1Jlc3BvbnNlIh8KEURlbGV0ZU5vdGVSZXF1ZXN0EgoKAmlkGAEgASgJIhQKEkRlbGV0ZU5vdGVSZXNwb25zZSLJAQoNQnJvd3NlUmVxdWVzdBINCgVxdWVyeRgBIAEoCRIPCgdkZWNrX2lkGAIgASgJEg4KBmZpbHRlchgDIAEoCRIMCgRraW5kGAQgASgJEg4KBm9mZnNldBgFIAEoBRISCgptaW5fbGFwc2VzGAYgASgFEhQKDG1heF9pbnRlcnZhbBgHIAEoARIQCghtYXhfZWFzZRgIIAEoARIuCgpkdWVfYmVmb3JlGAkgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCLDAQoHTm90ZUhpdBIbCgRub3RlGAEgASgLMg0ubm90ZS52MS5Ob3RlEioKBmR1ZV9hdBgCIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASDgoGbGFwc2VzGAMgASgFEhUKDWludGVydmFsX2RheXMYBCABKAESDAoEZWFzZRgFIAEoARIOCgZjb3BpZXMYBiABKAUSDgoGaXNfbmV3GAcgASgIEgsKA2R1ZRgIIAEoCBINCgVjYXJkcxgJIAEoBSI/Cg5Ccm93c2VSZXNwb25zZRIeCgRoaXRzGAEgAygLMhAubm90ZS52MS5Ob3RlSGl0Eg0KBXRvdGFsGAIgASgFIvABCgpOb3RlQ2hhbmdlEgoKAmlkGAEgASgJEhAKCHJldmlzaW9uGAIgASgJEhQKB2ZsYWdnZWQYAyABKAhIAIgBARIWCglzdXNwZW5kZWQYBCABKAhIAYgBARIUCgd0cmFzaGVkGAUgASgISAKIAQESFAoHZGVja19pZBgGIAEoCUgDiAEBEhIKBWZyb250GAcgASgJSASIAQESEQoEYmFjaxgIIAEoCUgFiAEBQgoKCF9mbGFnZ2VkQgwKCl9zdXNwZW5kZWRCCgoIX3RyYXNoZWRCCgoIX2RlY2tfaWRCCAoGX2Zyb250QgcKBV9iYWNrIjQKDEJhdGNoUmVxdWVzdBIkCgdjaGFuZ2VzGAEgAygLMhMubm90ZS52MS5Ob3RlQ2hhbmdlIjIKDUJhdGNoUmVzcG9uc2USIQoEdW5kbxgBIAMoCzITLm5vdGUudjEuTm90ZUNoYW5nZTKhBAoLTm90ZVNlcnZpY2USOQoGQnJvd3NlEhYubm90ZS52MS5Ccm93c2VSZXF1ZXN0Ghcubm90ZS52MS5Ccm93c2VSZXNwb25zZRI2CgVCYXRjaBIVLm5vdGUudjEuQmF0Y2hSZXF1ZXN0GhYubm90ZS52MS5CYXRjaFJlc3BvbnNlEkIKCUxpc3ROb3RlcxIZLm5vdGUudjEuTGlzdE5vdGVzUmVxdWVzdBoaLm5vdGUudjEuTGlzdE5vdGVzUmVzcG9uc2USRQoKQ3JlYXRlTm90ZRIaLm5vdGUudjEuQ3JlYXRlTm90ZVJlcXVlc3QaGy5ub3RlLnYxLkNyZWF0ZU5vdGVSZXNwb25zZRI8CgdHZXROb3RlEhcubm90ZS52MS5HZXROb3RlUmVxdWVzdBoYLm5vdGUudjEuR2V0Tm90ZVJlc3BvbnNlEkUKClVwZGF0ZU5vdGUSGi5ub3RlLnYxLlVwZGF0ZU5vdGVSZXF1ZXN0Ghsubm90ZS52MS5VcGRhdGVOb3RlUmVzcG9uc2USSAoLU2V0Tm90ZUZsYWcSGy5ub3RlLnYxLlNldE5vdGVGbGFnUmVxdWVzdBocLm5vdGUudjEuU2V0Tm90ZUZsYWdSZXNwb25zZRJFCgpEZWxldGVOb3RlEhoubm90ZS52MS5EZWxldGVOb3RlUmVxdWVzdBobLm5vdGUudjEuRGVsZXRlTm90ZVJlc3BvbnNlQi1aK2dpdGh1Yi5jb20vcm9hcmMvb3Jpbi9hcGkvZ28vbm90ZS92MTtub3RldjFiBnByb3RvMw", [file_google_protobuf_timestamp]);
 
 /**
  * @generated from message note.v1.Note
@@ -52,6 +52,21 @@ export type Note = Message<"note.v1.Note"> & {
    * @generated from field: bool flagged = 7;
    */
   flagged: boolean;
+
+  /**
+   * @generated from field: bool suspended = 8;
+   */
+  suspended: boolean;
+
+  /**
+   * @generated from field: bool trashed = 9;
+   */
+  trashed: boolean;
+
+  /**
+   * @generated from field: string revision = 10;
+   */
+  revision: string;
 };
 
 /**
@@ -285,9 +300,247 @@ export const DeleteNoteResponseSchema: GenMessage<DeleteNoteResponse> = /*@__PUR
   messageDesc(file_note_v1_note, 12);
 
 /**
+ * @generated from message note.v1.BrowseRequest
+ */
+export type BrowseRequest = Message<"note.v1.BrowseRequest"> & {
+  /**
+   * @generated from field: string query = 1;
+   */
+  query: string;
+
+  /**
+   * @generated from field: string deck_id = 2;
+   */
+  deckId: string;
+
+  /**
+   * @generated from field: string filter = 3;
+   */
+  filter: string;
+
+  /**
+   * @generated from field: string kind = 4;
+   */
+  kind: string;
+
+  /**
+   * @generated from field: int32 offset = 5;
+   */
+  offset: number;
+
+  /**
+   * @generated from field: int32 min_lapses = 6;
+   */
+  minLapses: number;
+
+  /**
+   * @generated from field: double max_interval = 7;
+   */
+  maxInterval: number;
+
+  /**
+   * @generated from field: double max_ease = 8;
+   */
+  maxEase: number;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp due_before = 9;
+   */
+  dueBefore?: Timestamp | undefined;
+};
+
+/**
+ * Describes the message note.v1.BrowseRequest.
+ * Use `create(BrowseRequestSchema)` to create a new message.
+ */
+export const BrowseRequestSchema: GenMessage<BrowseRequest> = /*@__PURE__*/
+  messageDesc(file_note_v1_note, 13);
+
+/**
+ * @generated from message note.v1.NoteHit
+ */
+export type NoteHit = Message<"note.v1.NoteHit"> & {
+  /**
+   * @generated from field: note.v1.Note note = 1;
+   */
+  note?: Note | undefined;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp due_at = 2;
+   */
+  dueAt?: Timestamp | undefined;
+
+  /**
+   * @generated from field: int32 lapses = 3;
+   */
+  lapses: number;
+
+  /**
+   * @generated from field: double interval_days = 4;
+   */
+  intervalDays: number;
+
+  /**
+   * @generated from field: double ease = 5;
+   */
+  ease: number;
+
+  /**
+   * @generated from field: int32 copies = 6;
+   */
+  copies: number;
+
+  /**
+   * @generated from field: bool is_new = 7;
+   */
+  isNew: boolean;
+
+  /**
+   * @generated from field: bool due = 8;
+   */
+  due: boolean;
+
+  /**
+   * @generated from field: int32 cards = 9;
+   */
+  cards: number;
+};
+
+/**
+ * Describes the message note.v1.NoteHit.
+ * Use `create(NoteHitSchema)` to create a new message.
+ */
+export const NoteHitSchema: GenMessage<NoteHit> = /*@__PURE__*/
+  messageDesc(file_note_v1_note, 14);
+
+/**
+ * @generated from message note.v1.BrowseResponse
+ */
+export type BrowseResponse = Message<"note.v1.BrowseResponse"> & {
+  /**
+   * @generated from field: repeated note.v1.NoteHit hits = 1;
+   */
+  hits: NoteHit[];
+
+  /**
+   * @generated from field: int32 total = 2;
+   */
+  total: number;
+};
+
+/**
+ * Describes the message note.v1.BrowseResponse.
+ * Use `create(BrowseResponseSchema)` to create a new message.
+ */
+export const BrowseResponseSchema: GenMessage<BrowseResponse> = /*@__PURE__*/
+  messageDesc(file_note_v1_note, 15);
+
+/**
+ * @generated from message note.v1.NoteChange
+ */
+export type NoteChange = Message<"note.v1.NoteChange"> & {
+  /**
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * @generated from field: string revision = 2;
+   */
+  revision: string;
+
+  /**
+   * @generated from field: optional bool flagged = 3;
+   */
+  flagged?: boolean | undefined;
+
+  /**
+   * @generated from field: optional bool suspended = 4;
+   */
+  suspended?: boolean | undefined;
+
+  /**
+   * @generated from field: optional bool trashed = 5;
+   */
+  trashed?: boolean | undefined;
+
+  /**
+   * @generated from field: optional string deck_id = 6;
+   */
+  deckId?: string | undefined;
+
+  /**
+   * @generated from field: optional string front = 7;
+   */
+  front?: string | undefined;
+
+  /**
+   * @generated from field: optional string back = 8;
+   */
+  back?: string | undefined;
+};
+
+/**
+ * Describes the message note.v1.NoteChange.
+ * Use `create(NoteChangeSchema)` to create a new message.
+ */
+export const NoteChangeSchema: GenMessage<NoteChange> = /*@__PURE__*/
+  messageDesc(file_note_v1_note, 16);
+
+/**
+ * @generated from message note.v1.BatchRequest
+ */
+export type BatchRequest = Message<"note.v1.BatchRequest"> & {
+  /**
+   * @generated from field: repeated note.v1.NoteChange changes = 1;
+   */
+  changes: NoteChange[];
+};
+
+/**
+ * Describes the message note.v1.BatchRequest.
+ * Use `create(BatchRequestSchema)` to create a new message.
+ */
+export const BatchRequestSchema: GenMessage<BatchRequest> = /*@__PURE__*/
+  messageDesc(file_note_v1_note, 17);
+
+/**
+ * @generated from message note.v1.BatchResponse
+ */
+export type BatchResponse = Message<"note.v1.BatchResponse"> & {
+  /**
+   * @generated from field: repeated note.v1.NoteChange undo = 1;
+   */
+  undo: NoteChange[];
+};
+
+/**
+ * Describes the message note.v1.BatchResponse.
+ * Use `create(BatchResponseSchema)` to create a new message.
+ */
+export const BatchResponseSchema: GenMessage<BatchResponse> = /*@__PURE__*/
+  messageDesc(file_note_v1_note, 18);
+
+/**
  * @generated from service note.v1.NoteService
  */
 export const NoteService: GenService<{
+  /**
+   * @generated from rpc note.v1.NoteService.Browse
+   */
+  browse: {
+    methodKind: "unary";
+    input: typeof BrowseRequestSchema;
+    output: typeof BrowseResponseSchema;
+  },
+  /**
+   * @generated from rpc note.v1.NoteService.Batch
+   */
+  batch: {
+    methodKind: "unary";
+    input: typeof BatchRequestSchema;
+    output: typeof BatchResponseSchema;
+  },
   /**
    * @generated from rpc note.v1.NoteService.ListNotes
    */

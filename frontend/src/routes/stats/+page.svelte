@@ -29,6 +29,12 @@
   const offset = $derived((new Date(today).getUTCDay()+6)%7);
   const date = (delta:number,options:Intl.DateTimeFormatOptions) => new Date(today+delta*86400000).toLocaleDateString(undefined,{...options,timeZone:'UTC'});
   const selectedDay = $derived(result.daily.get(selected));
+  function navigate(e:KeyboardEvent, ago:number) {
+    const delta:Record<string,number> = { ArrowRight:-7, ArrowLeft:7, ArrowUp:1, ArrowDown:-1 };
+    if (!delta[e.key]) return;
+    e.preventDefault();
+    document.getElementById('day-'+(ago+delta[e.key]))?.focus();
+  }
   function color(day:number) {
     const value = result.daily.get(day);
     if (!value) return 'var(--color-base-200)';
@@ -72,6 +78,7 @@
               {const point = $derived(result.daily.get(ago))}
               {#if ago >= 0}
                 <button class="h-5 rounded-[3px] hover:outline aria-pressed:outline aria-pressed:outline-offset-1 aria-pressed:outline-primary"
+                  id="day-{ago}" tabindex={selected===ago?0:-1} onkeydown={e=>navigate(e,ago)}
                   style:background={color(ago)} aria-pressed={selected===ago}
                   aria-label={date(-ago,{month:'short',day:'numeric'})+', '+(point?.reviews ?? 0)+' reviews'}
                   onclick={()=>selected=ago} onfocus={()=>selected=ago}></button>
@@ -105,7 +112,8 @@
         <p class="mt-1 text-sm text-base-content/75">{due ? rows[0].due+' due in this deck. ' : ''}{difficult ? difficult+' cards with at least two lapses.' : !result.total ? 'Rate cards to build your study history.' : result.total+' reviews recorded in the last 30 days.'}</p>
       </div>
       {#if due}<a class="btn btn-primary" href="/review?deck={rows[0].id}">Study <Arrow size={16}/></a>
-      {:else if rows.length}<a class="btn btn-soft btn-primary" href="/review?deck={rows[0].id}&practice=1">Practice <Arrow size={16}/></a>{/if}
+      {:else if difficult}<a class="btn btn-soft btn-primary" href="/browse?filter=difficult&deck={deck}">Review difficult cards <Arrow size={16}/></a>
+      {:else}<a class="btn btn-soft btn-primary" href="/browse?deck={deck}">Browse cards <Arrow size={16}/></a>{/if}
     </div>
     <section class="surface overflow-x-auto rounded-2xl shadow-none">
       <h2 class="px-5 pt-4 font-semibold">Decks · last 30 days</h2>
@@ -113,7 +121,7 @@
         <thead><tr><th class="text-left">Deck</th><th>Reviews</th><th>Recall</th><th>Difficult</th><th>Due</th></tr></thead>
         <tbody>
           {#each rows as d}
-            <tr><td class="text-left"><a class="font-medium hover:underline [overflow-wrap:anywhere]" href="/decks/{d.id}">{d.name}</a></td><td>{d.total}</td><td>{d.retention}</td><td>{d.difficult}</td><td>{d.due}</td></tr>
+            <tr><td class="text-left"><a class="font-medium hover:underline [overflow-wrap:anywhere]" href="/decks/{d.id}">{d.name}</a></td><td>{d.total}</td><td>{d.retention}</td><td>{#if d.difficult}<a class="link" href="/browse?filter=difficult&deck={d.id}">{d.difficult}</a>{:else}0{/if}</td><td>{d.due}</td></tr>
           {:else}<tr><td colspan="5" class="text-left">Add a deck to start tracking reviews.</td></tr>{/each}
         </tbody>
       </table>

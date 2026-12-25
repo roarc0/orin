@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ClozePrompt from './ClozePrompt.svelte';
   import { tick, onDestroy } from 'svelte';
   import { ConnectError } from '@connectrpc/connect';
   import Sparkles from '@lucide/svelte/icons/sparkles';
@@ -84,7 +85,7 @@
     </div>
     <div class="min-h-16 space-y-4 overflow-y-auto text-sm leading-relaxed [overflow-wrap:anywhere]" bind:this={thread} aria-live="polite">
       <div class="rounded-xl bg-base-200 p-3">
-        <p dir="auto" class="font-semibold">{card.fields.front || card.fields.text || card.fields.field_1}</p>
+        <p dir="auto" class="font-semibold">{#if card.cardType==='cloze'}<ClozePrompt text={card.fields.text || card.fields.front || card.fields.field_1} revealed/>{:else}{card.fields.front || card.fields.field_1}{/if}</p>
         <p dir="auto" class="whitespace-pre-wrap">{card.fields.back || card.fields.field_2 || ''}</p>
       </div>
       {#each turns as t}

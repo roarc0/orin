@@ -67,9 +67,10 @@ func (q *Queries) DeleteDeck(ctx context.Context, arg DeleteDeckParams) error {
 const getDeckByPublicID = `-- name: GetDeckByPublicID :one
 SELECT d.id, d.public_id, d.user_id, d.name, d.description, d.created_at, d.updated_at, d.color, d.icon,
     COUNT(c.id)::INT AS card_count,
-    COUNT(c.id) FILTER (WHERE c.due_at <= NOW())::INT AS due_count
+    COUNT(c.id) FILTER (WHERE c.due_at <= NOW() AND NOT n.suspended)::INT AS due_count,
+    COUNT(c.id) FILTER (WHERE n.suspended)::INT AS suspended_count
 FROM decks d
-LEFT JOIN notes n ON n.deck_id = d.id
+LEFT JOIN notes n ON n.deck_id = d.id AND NOT n.trashed
 LEFT JOIN cards c ON c.note_id = n.id AND NOT c.retired
 WHERE d.public_id = $1 AND d.user_id = $2
 GROUP BY d.id
@@ -81,17 +82,18 @@ type GetDeckByPublicIDParams struct {
 }
 
 type GetDeckByPublicIDRow struct {
-	ID          int64     `json:"id"`
-	PublicID    string    `json:"public_id"`
-	UserID      int64     `json:"user_id"`
-	Name        string    `json:"name"`
-	Description string    `json:"description"`
-	CreatedAt   time.Time `json:"created_at"`
-	UpdatedAt   time.Time `json:"updated_at"`
-	Color       string    `json:"color"`
-	Icon        string    `json:"icon"`
-	CardCount   int32     `json:"card_count"`
-	DueCount    int32     `json:"due_count"`
+	ID             int64     `json:"id"`
+	PublicID       string    `json:"public_id"`
+	UserID         int64     `json:"user_id"`
+	Name           string    `json:"name"`
+	Description    string    `json:"description"`
+	CreatedAt      time.Time `json:"created_at"`
+	UpdatedAt      time.Time `json:"updated_at"`
+	Color          string    `json:"color"`
+	Icon           string    `json:"icon"`
+	CardCount      int32     `json:"card_count"`
+	DueCount       int32     `json:"due_count"`
+	SuspendedCount int32     `json:"suspended_count"`
 }
 
 func (q *Queries) GetDeckByPublicID(ctx context.Context, arg GetDeckByPublicIDParams) (GetDeckByPublicIDRow, error) {
@@ -109,6 +111,7 @@ func (q *Queries) GetDeckByPublicID(ctx context.Context, arg GetDeckByPublicIDPa
 		&i.Icon,
 		&i.CardCount,
 		&i.DueCount,
+		&i.SuspendedCount,
 	)
 	return i, err
 }
@@ -116,9 +119,10 @@ func (q *Queries) GetDeckByPublicID(ctx context.Context, arg GetDeckByPublicIDPa
 const listDecks = `-- name: ListDecks :many
 SELECT d.id, d.public_id, d.user_id, d.name, d.description, d.created_at, d.updated_at, d.color, d.icon,
     COUNT(c.id)::INT AS card_count,
-    COUNT(c.id) FILTER (WHERE c.due_at <= NOW())::INT AS due_count
+    COUNT(c.id) FILTER (WHERE c.due_at <= NOW() AND NOT n.suspended)::INT AS due_count,
+    COUNT(c.id) FILTER (WHERE n.suspended)::INT AS suspended_count
 FROM decks d
-LEFT JOIN notes n ON n.deck_id = d.id
+LEFT JOIN notes n ON n.deck_id = d.id AND NOT n.trashed
 LEFT JOIN cards c ON c.note_id = n.id AND NOT c.retired
 WHERE d.user_id = $1
 GROUP BY d.id
@@ -126,17 +130,18 @@ ORDER BY d.created_at DESC
 `
 
 type ListDecksRow struct {
-	ID          int64     `json:"id"`
-	PublicID    string    `json:"public_id"`
-	UserID      int64     `json:"user_id"`
-	Name        string    `json:"name"`
-	Description string    `json:"description"`
-	CreatedAt   time.Time `json:"created_at"`
-	UpdatedAt   time.Time `json:"updated_at"`
-	Color       string    `json:"color"`
-	Icon        string    `json:"icon"`
-	CardCount   int32     `json:"card_count"`
-	DueCount    int32     `json:"due_count"`
+	ID             int64     `json:"id"`
+	PublicID       string    `json:"public_id"`
+	UserID         int64     `json:"user_id"`
+	Name           string    `json:"name"`
+	Description    string    `json:"description"`
+	CreatedAt      time.Time `json:"created_at"`
+	UpdatedAt      time.Time `json:"updated_at"`
+	Color          string    `json:"color"`
+	Icon           string    `json:"icon"`
+	CardCount      int32     `json:"card_count"`
+	DueCount       int32     `json:"due_count"`
+	SuspendedCount int32     `json:"suspended_count"`
 }
 
 func (q *Queries) ListDecks(ctx context.Context, userID int64) ([]ListDecksRow, error) {
@@ -160,6 +165,7 @@ func (q *Queries) ListDecks(ctx context.Context, userID int64) ([]ListDecksRow, 
 			&i.Icon,
 			&i.CardCount,
 			&i.DueCount,
+			&i.SuspendedCount,
 		); err != nil {
 			return nil, err
 		}

@@ -78,17 +78,17 @@ DELETE FROM agent_documents WHERE id=$1 AND user_id=$2;
 -- name: AgentDeckNotes :many
 SELECT n.public_id, COALESCE(n.fields->>'front','')::text AS front, COALESCE(n.fields->>'back','')::text AS back
 FROM notes n JOIN decks d ON n.deck_id=d.id JOIN card_types t ON t.id=n.card_type_id
-WHERE d.user_id=$1 AND d.public_id=$2 AND t.name='basic'
+WHERE d.user_id=$1 AND d.public_id=$2 AND t.name='basic' AND NOT n.trashed
 ORDER BY jsonb_exists(sqlc.arg(priority)::jsonb, n.public_id) DESC, n.updated_at DESC, n.id DESC
 LIMIT (40 + jsonb_array_length(sqlc.arg(priority)::jsonb));
 
 -- name: ApplyAgentEdit :execrows
 UPDATE notes n SET fields = n.fields || sqlc.arg(changes)::jsonb, updated_at=NOW()
 FROM decks d, card_types t
-WHERE d.id=n.deck_id AND d.user_id=$1 AND d.public_id=$2 AND t.id=n.card_type_id AND t.name='basic'
+WHERE d.id=n.deck_id AND d.user_id=$1 AND d.public_id=$2 AND t.id=n.card_type_id AND t.name='basic' AND NOT n.trashed
 AND n.public_id=$3 AND n.fields->>'front'=sqlc.arg(original_front)::text AND n.fields->>'back'=sqlc.arg(original_back)::text;
 
 -- name: AgentFrontExists :one
 SELECT EXISTS(SELECT 1 FROM notes n JOIN decks d ON d.id=n.deck_id
-WHERE d.user_id=$1 AND d.public_id=$2 AND n.public_id<>$3
+WHERE d.user_id=$1 AND d.public_id=$2 AND NOT n.trashed AND n.public_id<>$3
 AND lower(trim(regexp_replace(n.fields->>'front', '[[:space:]]+', ' ', 'g')))=lower(trim(regexp_replace(sqlc.arg(front)::text, '[[:space:]]+', ' ', 'g'))));

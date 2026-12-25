@@ -27,3 +27,6 @@ ORDER BY l.card_id, l.reviewed_at, l.id;
 -- name: RestoreReview :exec
 INSERT INTO review_logs(card_id, rating, interval_days, ease_factor, reviewed_at)
 VALUES ($1,$2,$3,$4,$5);
+
+-- name: SuspendRestoredNote :exec
+UPDATE notes SET suspended=true WHERE id=$1;

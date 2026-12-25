@@ -46,7 +46,7 @@ func TestLibraryRecovery(t *testing.T) {
 	current := exporters.CardExport{ID: "first", Template: "cloze_1", DueAt: at.Add(108 * time.Hour), IntervalDays: 4.5, EaseFactor: 2.2, Repetitions: 3, Lapses: 1, LastReviewedAt: &at, Reviews: history}
 	retired := current
 	retired.ID, retired.Template, retired.Retired = "second", "cloze_2", true
-	note := exporters.NoteExport{ID: "note", CardType: "cloze", Flagged: true, Fields: map[string]string{"text": "{{c1::שלום}}", "source": "book"}, Cards: []exporters.CardExport{current, retired}}
+	note := exporters.NoteExport{ID: "note", CardType: "cloze", Flagged: true, Suspended: true, Fields: map[string]string{"text": "{{c1::שלום}}", "source": "book"}, Cards: []exporters.CardExport{current, retired}}
 	data, err := exporters.ExportNativeJSON(exporters.ExportInput{Decks: []exporters.DeckExport{
 		{ID: "a", Name: "Empty"}, {ID: "b", Name: "Language", Color: "primary", Icon: "languages", Notes: []exporters.NoteExport{note}},
 	}})

@@ -17,6 +17,7 @@ message Deck {
   string color       = 8;
   // Lucide icon name from the allowlist; empty for the default.
   string icon        = 9;
+  int32 suspended_count = 10;
 }
 
 message ListDecksRequest  {}

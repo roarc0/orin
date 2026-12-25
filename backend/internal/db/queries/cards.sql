@@ -25,7 +25,7 @@ JOIN card_types ct ON ct.id = n.card_type_id
 JOIN decks d ON d.id = n.deck_id
 WHERE (d.public_id = sqlc.arg(deck_public_id)
        OR (sqlc.arg(deck_public_id)::text = '' AND sqlc.arg(filter)::int = 1))
-  AND NOT c.retired
+  AND NOT c.retired AND NOT n.suspended AND NOT n.trashed
   AND d.user_id = sqlc.arg(user_id)
   AND (
     sqlc.arg(filter)::int = 2
@@ -49,7 +49,7 @@ SELECT c.*, d.user_id
 FROM cards c
 JOIN notes n ON n.id = c.note_id
 JOIN decks d ON d.id = n.deck_id
-WHERE c.public_id = $1 AND NOT c.retired LIMIT 1;
+WHERE c.public_id = $1 AND NOT c.retired AND NOT n.suspended AND NOT n.trashed LIMIT 1;
 
 -- name: ListNoteCardStates :many
 SELECT id, template, retired FROM cards WHERE note_id = $1;

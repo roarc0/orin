@@ -13,6 +13,9 @@ message Note {
   google.protobuf.Timestamp created_at = 5;
   google.protobuf.Timestamp updated_at = 6;
   bool flagged = 7;
+  bool suspended = 8;
+  bool trashed = 9;
+  string revision = 10;
 }
 
 message ListNotesRequest {
@@ -37,7 +40,48 @@ message SetNoteFlagResponse {}
 message DeleteNoteRequest  { string id = 1; }
 message DeleteNoteResponse {}
 
+message BrowseRequest {
+  string query = 1;
+  string deck_id = 2;
+  string filter = 3;
+  string kind = 4;
+  int32 offset = 5;
+  int32 min_lapses = 6;
+  double max_interval = 7;
+  double max_ease = 8;
+  google.protobuf.Timestamp due_before = 9;
+}
+message NoteHit {
+  Note note = 1;
+  google.protobuf.Timestamp due_at = 2;
+  int32 lapses = 3;
+  double interval_days = 4;
+  double ease = 5;
+  int32 copies = 6;
+  bool is_new = 7;
+  bool due = 8;
+  int32 cards = 9;
+}
+message BrowseResponse {
+  repeated NoteHit hits = 1;
+  int32 total = 2;
+}
+message NoteChange {
+  string id = 1;
+  string revision = 2;
+  optional bool flagged = 3;
+  optional bool suspended = 4;
+  optional bool trashed = 5;
+  optional string deck_id = 6;
+  optional string front = 7;
+  optional string back = 8;
+}
+message BatchRequest { repeated NoteChange changes = 1; }
+message BatchResponse { repeated NoteChange undo = 1; }
+
 service NoteService {
+  rpc Browse(BrowseRequest) returns (BrowseResponse);
+  rpc Batch(BatchRequest) returns (BatchResponse);
   rpc ListNotes  (ListNotesRequest)  returns (ListNotesResponse);
   rpc CreateNote (CreateNoteRequest) returns (CreateNoteResponse);
   rpc GetNote    (GetNoteRequest)    returns (GetNoteResponse);

@@ -190,7 +190,7 @@ func (s *Service) Review(ctx context.Context, uid int64, req *pb.ReviewJobReques
 				if d.Applied == "" {
 					currentFront, currentBack = card.OriginalFront, card.OriginalBack
 					err = tx.QueryRowContext(ctx, `SELECT n.fields FROM notes n JOIN decks d ON d.id=n.deck_id
-      WHERE n.public_id=$1 AND d.public_id=$2 AND d.user_id=$3 FOR UPDATE OF n`, note, r.Deck, uid).Scan(&d.Original)
+      WHERE NOT n.trashed AND n.public_id=$1 AND d.public_id=$2 AND d.user_id=$3 FOR UPDATE OF n`, note, r.Deck, uid).Scan(&d.Original)
 					if errors.Is(err, sql.ErrNoRows) {
 						return nil, ErrStale
 					}
@@ -250,7 +250,7 @@ func undoDecision(ctx context.Context, tx *sql.Tx, q *db.Queries, uid int64, dec
 	var id int64
 	var flagged bool
 	err := tx.QueryRowContext(ctx, `SELECT n.id,n.flagged FROM notes n JOIN decks d ON d.id=n.deck_id
- WHERE n.public_id=$1 AND d.public_id=$2 AND d.user_id=$3 AND n.fields->>'front'=$4 AND n.fields->>'back'=$5 FOR UPDATE OF n`,
+ WHERE NOT n.trashed AND n.public_id=$1 AND d.public_id=$2 AND d.user_id=$3 AND n.fields->>'front'=$4 AND n.fields->>'back'=$5 FOR UPDATE OF n`,
 		d.Applied, deck, uid, d.Front, d.Back).Scan(&id, &flagged)
 	if errors.Is(err, sql.ErrNoRows) {
 		return ErrStale

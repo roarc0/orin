@@ -92,7 +92,7 @@ SELECT c.id, c.public_id, c.note_id, c.template, c.due_at, c.interval_days, c.ea
 FROM cards c
 JOIN notes n ON n.id = c.note_id
 JOIN decks d ON d.id = n.deck_id
-WHERE c.public_id = $1 AND NOT c.retired LIMIT 1
+WHERE c.public_id = $1 AND NOT c.retired AND NOT n.suspended AND NOT n.trashed LIMIT 1
 `
 
 type GetCardByPublicIDRow struct {
@@ -188,7 +188,7 @@ JOIN card_types ct ON ct.id = n.card_type_id
 JOIN decks d ON d.id = n.deck_id
 WHERE (d.public_id = $1
        OR ($1::text = '' AND $2::int = 1))
-  AND NOT c.retired
+  AND NOT c.retired AND NOT n.suspended AND NOT n.trashed
   AND d.user_id = $3
   AND (
     $2::int = 2

@@ -42,6 +42,7 @@ func (h *NoteHandler) ListNotes(
 			Id:         r.PublicID,
 			DeckId:     r.DeckPublicID,
 			Flagged:    r.Flagged,
+			Suspended:  r.Suspended,
 			CardTypeId: notes.CardType(r.CardTypeName, fields),
 			Fields:     fields,
 			CreatedAt:  timestamppb.New(r.CreatedAt),
@@ -152,4 +153,42 @@ func jsonToStringMap(raw json.RawMessage) (map[string]string, error) {
 		return nil, err
 	}
 	return m, nil
+}
+
+func (h *NoteHandler) noteOwner(ctx context.Context) (int64, error) {
+	p, err := requirePrincipal(ctx)
+	if err != nil {
+		return 0, err
+	}
+	u, err := h.users.ProvisionUser(ctx, p)
+	if err != nil {
+		return 0, connect.NewError(connect.CodeInternal, err)
+	}
+	return u.ID, nil
+}
+func browserResponse[T any](msg *T, err error) (*connect.Response[T], error) {
+	switch {
+	case err == nil:
+		return connect.NewResponse(msg), nil
+	case errors.Is(err, notes.ErrBatch):
+		return nil, connect.NewError(connect.CodeInvalidArgument, err)
+	case errors.Is(err, notes.ErrConflict):
+		return nil, connect.NewError(connect.CodeAborted, err)
+	default:
+		return nil, connect.NewError(connect.CodeInternal, errors.New("Could not complete the request. Refresh and try again."))
+	}
+}
+func (h *NoteHandler) Browse(ctx context.Context, req *connect.Request[notev1.BrowseRequest]) (*connect.Response[notev1.BrowseResponse], error) {
+	uid, err := h.noteOwner(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return browserResponse(h.notes.Browse(ctx, uid, req.Msg))
+}
+func (h *NoteHandler) Batch(ctx context.Context, req *connect.Request[notev1.BatchRequest]) (*connect.Response[notev1.BatchResponse], error) {
+	uid, err := h.noteOwner(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return browserResponse(h.notes.Batch(ctx, uid, req.Msg.Changes))
 }

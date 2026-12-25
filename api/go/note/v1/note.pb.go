@@ -31,6 +31,9 @@ type Note struct {
 	CreatedAt     *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
 	UpdatedAt     *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
 	Flagged       bool                   `protobuf:"varint,7,opt,name=flagged,proto3" json:"flagged,omitempty"`
+	Suspended     bool                   `protobuf:"varint,8,opt,name=suspended,proto3" json:"suspended,omitempty"`
+	Trashed       bool                   `protobuf:"varint,9,opt,name=trashed,proto3" json:"trashed,omitempty"`
+	Revision      string                 `protobuf:"bytes,10,opt,name=revision,proto3" json:"revision,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -112,6 +115,27 @@ func (x *Note) GetFlagged() bool {
 		return x.Flagged
 	}
 	return false
+}
+
+func (x *Note) GetSuspended() bool {
+	if x != nil {
+		return x.Suspended
+	}
+	return false
+}
+
+func (x *Note) GetTrashed() bool {
+	if x != nil {
+		return x.Trashed
+	}
+	return false
+}
+
+func (x *Note) GetRevision() string {
+	if x != nil {
+		return x.Revision
+	}
+	return ""
 }
 
 type ListNotesRequest struct {
@@ -667,11 +691,467 @@ func (*DeleteNoteResponse) Descriptor() ([]byte, []int) {
 	return file_note_v1_note_proto_rawDescGZIP(), []int{12}
 }
 
+type BrowseRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Query         string                 `protobuf:"bytes,1,opt,name=query,proto3" json:"query,omitempty"`
+	DeckId        string                 `protobuf:"bytes,2,opt,name=deck_id,json=deckId,proto3" json:"deck_id,omitempty"`
+	Filter        string                 `protobuf:"bytes,3,opt,name=filter,proto3" json:"filter,omitempty"`
+	Kind          string                 `protobuf:"bytes,4,opt,name=kind,proto3" json:"kind,omitempty"`
+	Offset        int32                  `protobuf:"varint,5,opt,name=offset,proto3" json:"offset,omitempty"`
+	MinLapses     int32                  `protobuf:"varint,6,opt,name=min_lapses,json=minLapses,proto3" json:"min_lapses,omitempty"`
+	MaxInterval   float64                `protobuf:"fixed64,7,opt,name=max_interval,json=maxInterval,proto3" json:"max_interval,omitempty"`
+	MaxEase       float64                `protobuf:"fixed64,8,opt,name=max_ease,json=maxEase,proto3" json:"max_ease,omitempty"`
+	DueBefore     *timestamppb.Timestamp `protobuf:"bytes,9,opt,name=due_before,json=dueBefore,proto3" json:"due_before,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *BrowseRequest) Reset() {
+	*x = BrowseRequest{}
+	mi := &file_note_v1_note_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BrowseRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BrowseRequest) ProtoMessage() {}
+
+func (x *BrowseRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_note_v1_note_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BrowseRequest.ProtoReflect.Descriptor instead.
+func (*BrowseRequest) Descriptor() ([]byte, []int) {
+	return file_note_v1_note_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *BrowseRequest) GetQuery() string {
+	if x != nil {
+		return x.Query
+	}
+	return ""
+}
+
+func (x *BrowseRequest) GetDeckId() string {
+	if x != nil {
+		return x.DeckId
+	}
+	return ""
+}
+
+func (x *BrowseRequest) GetFilter() string {
+	if x != nil {
+		return x.Filter
+	}
+	return ""
+}
+
+func (x *BrowseRequest) GetKind() string {
+	if x != nil {
+		return x.Kind
+	}
+	return ""
+}
+
+func (x *BrowseRequest) GetOffset() int32 {
+	if x != nil {
+		return x.Offset
+	}
+	return 0
+}
+
+func (x *BrowseRequest) GetMinLapses() int32 {
+	if x != nil {
+		return x.MinLapses
+	}
+	return 0
+}
+
+func (x *BrowseRequest) GetMaxInterval() float64 {
+	if x != nil {
+		return x.MaxInterval
+	}
+	return 0
+}
+
+func (x *BrowseRequest) GetMaxEase() float64 {
+	if x != nil {
+		return x.MaxEase
+	}
+	return 0
+}
+
+func (x *BrowseRequest) GetDueBefore() *timestamppb.Timestamp {
+	if x != nil {
+		return x.DueBefore
+	}
+	return nil
+}
+
+type NoteHit struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Note          *Note                  `protobuf:"bytes,1,opt,name=note,proto3" json:"note,omitempty"`
+	DueAt         *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=due_at,json=dueAt,proto3" json:"due_at,omitempty"`
+	Lapses        int32                  `protobuf:"varint,3,opt,name=lapses,proto3" json:"lapses,omitempty"`
+	IntervalDays  float64                `protobuf:"fixed64,4,opt,name=interval_days,json=intervalDays,proto3" json:"interval_days,omitempty"`
+	Ease          float64                `protobuf:"fixed64,5,opt,name=ease,proto3" json:"ease,omitempty"`
+	Copies        int32                  `protobuf:"varint,6,opt,name=copies,proto3" json:"copies,omitempty"`
+	IsNew         bool                   `protobuf:"varint,7,opt,name=is_new,json=isNew,proto3" json:"is_new,omitempty"`
+	Due           bool                   `protobuf:"varint,8,opt,name=due,proto3" json:"due,omitempty"`
+	Cards         int32                  `protobuf:"varint,9,opt,name=cards,proto3" json:"cards,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *NoteHit) Reset() {
+	*x = NoteHit{}
+	mi := &file_note_v1_note_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *NoteHit) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*NoteHit) ProtoMessage() {}
+
+func (x *NoteHit) ProtoReflect() protoreflect.Message {
+	mi := &file_note_v1_note_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use NoteHit.ProtoReflect.Descriptor instead.
+func (*NoteHit) Descriptor() ([]byte, []int) {
+	return file_note_v1_note_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *NoteHit) GetNote() *Note {
+	if x != nil {
+		return x.Note
+	}
+	return nil
+}
+
+func (x *NoteHit) GetDueAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.DueAt
+	}
+	return nil
+}
+
+func (x *NoteHit) GetLapses() int32 {
+	if x != nil {
+		return x.Lapses
+	}
+	return 0
+}
+
+func (x *NoteHit) GetIntervalDays() float64 {
+	if x != nil {
+		return x.IntervalDays
+	}
+	return 0
+}
+
+func (x *NoteHit) GetEase() float64 {
+	if x != nil {
+		return x.Ease
+	}
+	return 0
+}
+
+func (x *NoteHit) GetCopies() int32 {
+	if x != nil {
+		return x.Copies
+	}
+	return 0
+}
+
+func (x *NoteHit) GetIsNew() bool {
+	if x != nil {
+		return x.IsNew
+	}
+	return false
+}
+
+func (x *NoteHit) GetDue() bool {
+	if x != nil {
+		return x.Due
+	}
+	return false
+}
+
+func (x *NoteHit) GetCards() int32 {
+	if x != nil {
+		return x.Cards
+	}
+	return 0
+}
+
+type BrowseResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Hits          []*NoteHit             `protobuf:"bytes,1,rep,name=hits,proto3" json:"hits,omitempty"`
+	Total         int32                  `protobuf:"varint,2,opt,name=total,proto3" json:"total,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *BrowseResponse) Reset() {
+	*x = BrowseResponse{}
+	mi := &file_note_v1_note_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BrowseResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BrowseResponse) ProtoMessage() {}
+
+func (x *BrowseResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_note_v1_note_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BrowseResponse.ProtoReflect.Descriptor instead.
+func (*BrowseResponse) Descriptor() ([]byte, []int) {
+	return file_note_v1_note_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *BrowseResponse) GetHits() []*NoteHit {
+	if x != nil {
+		return x.Hits
+	}
+	return nil
+}
+
+func (x *BrowseResponse) GetTotal() int32 {
+	if x != nil {
+		return x.Total
+	}
+	return 0
+}
+
+type NoteChange struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Revision      string                 `protobuf:"bytes,2,opt,name=revision,proto3" json:"revision,omitempty"`
+	Flagged       *bool                  `protobuf:"varint,3,opt,name=flagged,proto3,oneof" json:"flagged,omitempty"`
+	Suspended     *bool                  `protobuf:"varint,4,opt,name=suspended,proto3,oneof" json:"suspended,omitempty"`
+	Trashed       *bool                  `protobuf:"varint,5,opt,name=trashed,proto3,oneof" json:"trashed,omitempty"`
+	DeckId        *string                `protobuf:"bytes,6,opt,name=deck_id,json=deckId,proto3,oneof" json:"deck_id,omitempty"`
+	Front         *string                `protobuf:"bytes,7,opt,name=front,proto3,oneof" json:"front,omitempty"`
+	Back          *string                `protobuf:"bytes,8,opt,name=back,proto3,oneof" json:"back,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *NoteChange) Reset() {
+	*x = NoteChange{}
+	mi := &file_note_v1_note_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *NoteChange) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*NoteChange) ProtoMessage() {}
+
+func (x *NoteChange) ProtoReflect() protoreflect.Message {
+	mi := &file_note_v1_note_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use NoteChange.ProtoReflect.Descriptor instead.
+func (*NoteChange) Descriptor() ([]byte, []int) {
+	return file_note_v1_note_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *NoteChange) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *NoteChange) GetRevision() string {
+	if x != nil {
+		return x.Revision
+	}
+	return ""
+}
+
+func (x *NoteChange) GetFlagged() bool {
+	if x != nil && x.Flagged != nil {
+		return *x.Flagged
+	}
+	return false
+}
+
+func (x *NoteChange) GetSuspended() bool {
+	if x != nil && x.Suspended != nil {
+		return *x.Suspended
+	}
+	return false
+}
+
+func (x *NoteChange) GetTrashed() bool {
+	if x != nil && x.Trashed != nil {
+		return *x.Trashed
+	}
+	return false
+}
+
+func (x *NoteChange) GetDeckId() string {
+	if x != nil && x.DeckId != nil {
+		return *x.DeckId
+	}
+	return ""
+}
+
+func (x *NoteChange) GetFront() string {
+	if x != nil && x.Front != nil {
+		return *x.Front
+	}
+	return ""
+}
+
+func (x *NoteChange) GetBack() string {
+	if x != nil && x.Back != nil {
+		return *x.Back
+	}
+	return ""
+}
+
+type BatchRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Changes       []*NoteChange          `protobuf:"bytes,1,rep,name=changes,proto3" json:"changes,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *BatchRequest) Reset() {
+	*x = BatchRequest{}
+	mi := &file_note_v1_note_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BatchRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BatchRequest) ProtoMessage() {}
+
+func (x *BatchRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_note_v1_note_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BatchRequest.ProtoReflect.Descriptor instead.
+func (*BatchRequest) Descriptor() ([]byte, []int) {
+	return file_note_v1_note_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *BatchRequest) GetChanges() []*NoteChange {
+	if x != nil {
+		return x.Changes
+	}
+	return nil
+}
+
+type BatchResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Undo          []*NoteChange          `protobuf:"bytes,1,rep,name=undo,proto3" json:"undo,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *BatchResponse) Reset() {
+	*x = BatchResponse{}
+	mi := &file_note_v1_note_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BatchResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BatchResponse) ProtoMessage() {}
+
+func (x *BatchResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_note_v1_note_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BatchResponse.ProtoReflect.Descriptor instead.
+func (*BatchResponse) Descriptor() ([]byte, []int) {
+	return file_note_v1_note_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *BatchResponse) GetUndo() []*NoteChange {
+	if x != nil {
+		return x.Undo
+	}
+	return nil
+}
+
 var File_note_v1_note_proto protoreflect.FileDescriptor
 
 const file_note_v1_note_proto_rawDesc = "" +
 	"\n" +
-	"\x12note/v1/note.proto\x12\anote.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xcf\x02\n" +
+	"\x12note/v1/note.proto\x12\anote.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xa3\x03\n" +
 	"\x04Note\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x17\n" +
 	"\adeck_id\x18\x02 \x01(\tR\x06deckId\x12 \n" +
@@ -682,7 +1162,11 @@ const file_note_v1_note_proto_rawDesc = "" +
 	"created_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x129\n" +
 	"\n" +
 	"updated_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\x12\x18\n" +
-	"\aflagged\x18\a \x01(\bR\aflagged\x1a9\n" +
+	"\aflagged\x18\a \x01(\bR\aflagged\x12\x1c\n" +
+	"\tsuspended\x18\b \x01(\bR\tsuspended\x12\x18\n" +
+	"\atrashed\x18\t \x01(\bR\atrashed\x12\x1a\n" +
+	"\brevision\x18\n" +
+	" \x01(\tR\brevision\x1a9\n" +
 	"\vFieldsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"N\n" +
@@ -719,8 +1203,59 @@ const file_note_v1_note_proto_rawDesc = "" +
 	"\x13SetNoteFlagResponse\"#\n" +
 	"\x11DeleteNoteRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\"\x14\n" +
-	"\x12DeleteNoteResponse2\xae\x03\n" +
-	"\vNoteService\x12B\n" +
+	"\x12DeleteNoteResponse\"\x9a\x02\n" +
+	"\rBrowseRequest\x12\x14\n" +
+	"\x05query\x18\x01 \x01(\tR\x05query\x12\x17\n" +
+	"\adeck_id\x18\x02 \x01(\tR\x06deckId\x12\x16\n" +
+	"\x06filter\x18\x03 \x01(\tR\x06filter\x12\x12\n" +
+	"\x04kind\x18\x04 \x01(\tR\x04kind\x12\x16\n" +
+	"\x06offset\x18\x05 \x01(\x05R\x06offset\x12\x1d\n" +
+	"\n" +
+	"min_lapses\x18\x06 \x01(\x05R\tminLapses\x12!\n" +
+	"\fmax_interval\x18\a \x01(\x01R\vmaxInterval\x12\x19\n" +
+	"\bmax_ease\x18\b \x01(\x01R\amaxEase\x129\n" +
+	"\n" +
+	"due_before\x18\t \x01(\v2\x1a.google.protobuf.TimestampR\tdueBefore\"\x87\x02\n" +
+	"\aNoteHit\x12!\n" +
+	"\x04note\x18\x01 \x01(\v2\r.note.v1.NoteR\x04note\x121\n" +
+	"\x06due_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x05dueAt\x12\x16\n" +
+	"\x06lapses\x18\x03 \x01(\x05R\x06lapses\x12#\n" +
+	"\rinterval_days\x18\x04 \x01(\x01R\fintervalDays\x12\x12\n" +
+	"\x04ease\x18\x05 \x01(\x01R\x04ease\x12\x16\n" +
+	"\x06copies\x18\x06 \x01(\x05R\x06copies\x12\x15\n" +
+	"\x06is_new\x18\a \x01(\bR\x05isNew\x12\x10\n" +
+	"\x03due\x18\b \x01(\bR\x03due\x12\x14\n" +
+	"\x05cards\x18\t \x01(\x05R\x05cards\"L\n" +
+	"\x0eBrowseResponse\x12$\n" +
+	"\x04hits\x18\x01 \x03(\v2\x10.note.v1.NoteHitR\x04hits\x12\x14\n" +
+	"\x05total\x18\x02 \x01(\x05R\x05total\"\xb0\x02\n" +
+	"\n" +
+	"NoteChange\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1a\n" +
+	"\brevision\x18\x02 \x01(\tR\brevision\x12\x1d\n" +
+	"\aflagged\x18\x03 \x01(\bH\x00R\aflagged\x88\x01\x01\x12!\n" +
+	"\tsuspended\x18\x04 \x01(\bH\x01R\tsuspended\x88\x01\x01\x12\x1d\n" +
+	"\atrashed\x18\x05 \x01(\bH\x02R\atrashed\x88\x01\x01\x12\x1c\n" +
+	"\adeck_id\x18\x06 \x01(\tH\x03R\x06deckId\x88\x01\x01\x12\x19\n" +
+	"\x05front\x18\a \x01(\tH\x04R\x05front\x88\x01\x01\x12\x17\n" +
+	"\x04back\x18\b \x01(\tH\x05R\x04back\x88\x01\x01B\n" +
+	"\n" +
+	"\b_flaggedB\f\n" +
+	"\n" +
+	"_suspendedB\n" +
+	"\n" +
+	"\b_trashedB\n" +
+	"\n" +
+	"\b_deck_idB\b\n" +
+	"\x06_frontB\a\n" +
+	"\x05_back\"=\n" +
+	"\fBatchRequest\x12-\n" +
+	"\achanges\x18\x01 \x03(\v2\x13.note.v1.NoteChangeR\achanges\"8\n" +
+	"\rBatchResponse\x12'\n" +
+	"\x04undo\x18\x01 \x03(\v2\x13.note.v1.NoteChangeR\x04undo2\xa1\x04\n" +
+	"\vNoteService\x129\n" +
+	"\x06Browse\x12\x16.note.v1.BrowseRequest\x1a\x17.note.v1.BrowseResponse\x126\n" +
+	"\x05Batch\x12\x15.note.v1.BatchRequest\x1a\x16.note.v1.BatchResponse\x12B\n" +
 	"\tListNotes\x12\x19.note.v1.ListNotesRequest\x1a\x1a.note.v1.ListNotesResponse\x12E\n" +
 	"\n" +
 	"CreateNote\x12\x1a.note.v1.CreateNoteRequest\x1a\x1b.note.v1.CreateNoteResponse\x12<\n" +
@@ -729,8 +1264,7 @@ const file_note_v1_note_proto_rawDesc = "" +
 	"UpdateNote\x12\x1a.note.v1.UpdateNoteRequest\x1a\x1b.note.v1.UpdateNoteResponse\x12H\n" +
 	"\vSetNoteFlag\x12\x1b.note.v1.SetNoteFlagRequest\x1a\x1c.note.v1.SetNoteFlagResponse\x12E\n" +
 	"\n" +
-	"DeleteNote\x12\x1a.note.v1.DeleteNoteRequest\x1a\x1b.note.v1.DeleteNoteResponseB\x82\x01\n" +
-	"\vcom.note.v1B\tNoteProtoP\x01Z+github.com/roarc/orin/api/go/note/v1;notev1\xa2\x02\x03NXX\xaa\x02\aNote.V1\xca\x02\aNote\\V1\xe2\x02\x13Note\\V1\\GPBMetadata\xea\x02\bNote::V1b\x06proto3"
+	"DeleteNote\x12\x1a.note.v1.DeleteNoteRequest\x1a\x1b.note.v1.DeleteNoteResponseB-Z+github.com/roarc/orin/api/go/note/v1;notev1b\x06proto3"
 
 var (
 	file_note_v1_note_proto_rawDescOnce sync.Once
@@ -744,7 +1278,7 @@ func file_note_v1_note_proto_rawDescGZIP() []byte {
 	return file_note_v1_note_proto_rawDescData
 }
 
-var file_note_v1_note_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
+var file_note_v1_note_proto_msgTypes = make([]protoimpl.MessageInfo, 22)
 var file_note_v1_note_proto_goTypes = []any{
 	(*Note)(nil),                  // 0: note.v1.Note
 	(*ListNotesRequest)(nil),      // 1: note.v1.ListNotesRequest
@@ -759,38 +1293,54 @@ var file_note_v1_note_proto_goTypes = []any{
 	(*SetNoteFlagResponse)(nil),   // 10: note.v1.SetNoteFlagResponse
 	(*DeleteNoteRequest)(nil),     // 11: note.v1.DeleteNoteRequest
 	(*DeleteNoteResponse)(nil),    // 12: note.v1.DeleteNoteResponse
-	nil,                           // 13: note.v1.Note.FieldsEntry
-	nil,                           // 14: note.v1.CreateNoteRequest.FieldsEntry
-	nil,                           // 15: note.v1.UpdateNoteRequest.FieldsEntry
-	(*timestamppb.Timestamp)(nil), // 16: google.protobuf.Timestamp
+	(*BrowseRequest)(nil),         // 13: note.v1.BrowseRequest
+	(*NoteHit)(nil),               // 14: note.v1.NoteHit
+	(*BrowseResponse)(nil),        // 15: note.v1.BrowseResponse
+	(*NoteChange)(nil),            // 16: note.v1.NoteChange
+	(*BatchRequest)(nil),          // 17: note.v1.BatchRequest
+	(*BatchResponse)(nil),         // 18: note.v1.BatchResponse
+	nil,                           // 19: note.v1.Note.FieldsEntry
+	nil,                           // 20: note.v1.CreateNoteRequest.FieldsEntry
+	nil,                           // 21: note.v1.UpdateNoteRequest.FieldsEntry
+	(*timestamppb.Timestamp)(nil), // 22: google.protobuf.Timestamp
 }
 var file_note_v1_note_proto_depIdxs = []int32{
-	13, // 0: note.v1.Note.fields:type_name -> note.v1.Note.FieldsEntry
-	16, // 1: note.v1.Note.created_at:type_name -> google.protobuf.Timestamp
-	16, // 2: note.v1.Note.updated_at:type_name -> google.protobuf.Timestamp
+	19, // 0: note.v1.Note.fields:type_name -> note.v1.Note.FieldsEntry
+	22, // 1: note.v1.Note.created_at:type_name -> google.protobuf.Timestamp
+	22, // 2: note.v1.Note.updated_at:type_name -> google.protobuf.Timestamp
 	0,  // 3: note.v1.ListNotesResponse.notes:type_name -> note.v1.Note
-	14, // 4: note.v1.CreateNoteRequest.fields:type_name -> note.v1.CreateNoteRequest.FieldsEntry
+	20, // 4: note.v1.CreateNoteRequest.fields:type_name -> note.v1.CreateNoteRequest.FieldsEntry
 	0,  // 5: note.v1.CreateNoteResponse.note:type_name -> note.v1.Note
 	0,  // 6: note.v1.GetNoteResponse.note:type_name -> note.v1.Note
-	15, // 7: note.v1.UpdateNoteRequest.fields:type_name -> note.v1.UpdateNoteRequest.FieldsEntry
+	21, // 7: note.v1.UpdateNoteRequest.fields:type_name -> note.v1.UpdateNoteRequest.FieldsEntry
 	0,  // 8: note.v1.UpdateNoteResponse.note:type_name -> note.v1.Note
-	1,  // 9: note.v1.NoteService.ListNotes:input_type -> note.v1.ListNotesRequest
-	3,  // 10: note.v1.NoteService.CreateNote:input_type -> note.v1.CreateNoteRequest
-	5,  // 11: note.v1.NoteService.GetNote:input_type -> note.v1.GetNoteRequest
-	7,  // 12: note.v1.NoteService.UpdateNote:input_type -> note.v1.UpdateNoteRequest
-	9,  // 13: note.v1.NoteService.SetNoteFlag:input_type -> note.v1.SetNoteFlagRequest
-	11, // 14: note.v1.NoteService.DeleteNote:input_type -> note.v1.DeleteNoteRequest
-	2,  // 15: note.v1.NoteService.ListNotes:output_type -> note.v1.ListNotesResponse
-	4,  // 16: note.v1.NoteService.CreateNote:output_type -> note.v1.CreateNoteResponse
-	6,  // 17: note.v1.NoteService.GetNote:output_type -> note.v1.GetNoteResponse
-	8,  // 18: note.v1.NoteService.UpdateNote:output_type -> note.v1.UpdateNoteResponse
-	10, // 19: note.v1.NoteService.SetNoteFlag:output_type -> note.v1.SetNoteFlagResponse
-	12, // 20: note.v1.NoteService.DeleteNote:output_type -> note.v1.DeleteNoteResponse
-	15, // [15:21] is the sub-list for method output_type
-	9,  // [9:15] is the sub-list for method input_type
-	9,  // [9:9] is the sub-list for extension type_name
-	9,  // [9:9] is the sub-list for extension extendee
-	0,  // [0:9] is the sub-list for field type_name
+	22, // 9: note.v1.BrowseRequest.due_before:type_name -> google.protobuf.Timestamp
+	0,  // 10: note.v1.NoteHit.note:type_name -> note.v1.Note
+	22, // 11: note.v1.NoteHit.due_at:type_name -> google.protobuf.Timestamp
+	14, // 12: note.v1.BrowseResponse.hits:type_name -> note.v1.NoteHit
+	16, // 13: note.v1.BatchRequest.changes:type_name -> note.v1.NoteChange
+	16, // 14: note.v1.BatchResponse.undo:type_name -> note.v1.NoteChange
+	13, // 15: note.v1.NoteService.Browse:input_type -> note.v1.BrowseRequest
+	17, // 16: note.v1.NoteService.Batch:input_type -> note.v1.BatchRequest
+	1,  // 17: note.v1.NoteService.ListNotes:input_type -> note.v1.ListNotesRequest
+	3,  // 18: note.v1.NoteService.CreateNote:input_type -> note.v1.CreateNoteRequest
+	5,  // 19: note.v1.NoteService.GetNote:input_type -> note.v1.GetNoteRequest
+	7,  // 20: note.v1.NoteService.UpdateNote:input_type -> note.v1.UpdateNoteRequest
+	9,  // 21: note.v1.NoteService.SetNoteFlag:input_type -> note.v1.SetNoteFlagRequest
+	11, // 22: note.v1.NoteService.DeleteNote:input_type -> note.v1.DeleteNoteRequest
+	15, // 23: note.v1.NoteService.Browse:output_type -> note.v1.BrowseResponse
+	18, // 24: note.v1.NoteService.Batch:output_type -> note.v1.BatchResponse
+	2,  // 25: note.v1.NoteService.ListNotes:output_type -> note.v1.ListNotesResponse
+	4,  // 26: note.v1.NoteService.CreateNote:output_type -> note.v1.CreateNoteResponse
+	6,  // 27: note.v1.NoteService.GetNote:output_type -> note.v1.GetNoteResponse
+	8,  // 28: note.v1.NoteService.UpdateNote:output_type -> note.v1.UpdateNoteResponse
+	10, // 29: note.v1.NoteService.SetNoteFlag:output_type -> note.v1.SetNoteFlagResponse
+	12, // 30: note.v1.NoteService.DeleteNote:output_type -> note.v1.DeleteNoteResponse
+	23, // [23:31] is the sub-list for method output_type
+	15, // [15:23] is the sub-list for method input_type
+	15, // [15:15] is the sub-list for extension type_name
+	15, // [15:15] is the sub-list for extension extendee
+	0,  // [0:15] is the sub-list for field type_name
 }
 
 func init() { file_note_v1_note_proto_init() }
@@ -798,13 +1348,14 @@ func file_note_v1_note_proto_init() {
 	if File_note_v1_note_proto != nil {
 		return
 	}
+	file_note_v1_note_proto_msgTypes[16].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_note_v1_note_proto_rawDesc), len(file_note_v1_note_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   16,
+			NumMessages:   22,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

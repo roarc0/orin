@@ -197,6 +197,15 @@ func (q *Queries) RestoreReview(ctx context.Context, arg RestoreReviewParams) er
 	return err
 }
 
+const suspendRestoredNote = `-- name: SuspendRestoredNote :exec
+UPDATE notes SET suspended=true WHERE id=$1
+`
+
+func (q *Queries) SuspendRestoredNote(ctx context.Context, id int64) error {
+	_, err := q.db.ExecContext(ctx, suspendRestoredNote, id)
+	return err
+}
+
 const updateTransferJobStatus = `-- name: UpdateTransferJobStatus :one
 UPDATE transfer_jobs
 SET status = $2, artifact_url = $3, error = $4, updated_at = NOW()

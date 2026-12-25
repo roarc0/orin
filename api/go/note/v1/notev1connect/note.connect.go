@@ -33,6 +33,10 @@ const (
 // reflection-formatted method names, remove the leading slash and convert the remaining slash to a
 // period.
 const (
+	// NoteServiceBrowseProcedure is the fully-qualified name of the NoteService's Browse RPC.
+	NoteServiceBrowseProcedure = "/note.v1.NoteService/Browse"
+	// NoteServiceBatchProcedure is the fully-qualified name of the NoteService's Batch RPC.
+	NoteServiceBatchProcedure = "/note.v1.NoteService/Batch"
 	// NoteServiceListNotesProcedure is the fully-qualified name of the NoteService's ListNotes RPC.
 	NoteServiceListNotesProcedure = "/note.v1.NoteService/ListNotes"
 	// NoteServiceCreateNoteProcedure is the fully-qualified name of the NoteService's CreateNote RPC.
@@ -49,6 +53,8 @@ const (
 
 // NoteServiceClient is a client for the note.v1.NoteService service.
 type NoteServiceClient interface {
+	Browse(context.Context, *connect.Request[v1.BrowseRequest]) (*connect.Response[v1.BrowseResponse], error)
+	Batch(context.Context, *connect.Request[v1.BatchRequest]) (*connect.Response[v1.BatchResponse], error)
 	ListNotes(context.Context, *connect.Request[v1.ListNotesRequest]) (*connect.Response[v1.ListNotesResponse], error)
 	CreateNote(context.Context, *connect.Request[v1.CreateNoteRequest]) (*connect.Response[v1.CreateNoteResponse], error)
 	GetNote(context.Context, *connect.Request[v1.GetNoteRequest]) (*connect.Response[v1.GetNoteResponse], error)
@@ -68,6 +74,18 @@ func NewNoteServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 	baseURL = strings.TrimRight(baseURL, "/")
 	noteServiceMethods := v1.File_note_v1_note_proto.Services().ByName("NoteService").Methods()
 	return &noteServiceClient{
+		browse: connect.NewClient[v1.BrowseRequest, v1.BrowseResponse](
+			httpClient,
+			baseURL+NoteServiceBrowseProcedure,
+			connect.WithSchema(noteServiceMethods.ByName("Browse")),
+			connect.WithClientOptions(opts...),
+		),
+		batch: connect.NewClient[v1.BatchRequest, v1.BatchResponse](
+			httpClient,
+			baseURL+NoteServiceBatchProcedure,
+			connect.WithSchema(noteServiceMethods.ByName("Batch")),
+			connect.WithClientOptions(opts...),
+		),
 		listNotes: connect.NewClient[v1.ListNotesRequest, v1.ListNotesResponse](
 			httpClient,
 			baseURL+NoteServiceListNotesProcedure,
@@ -109,12 +127,24 @@ func NewNoteServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 
 // noteServiceClient implements NoteServiceClient.
 type noteServiceClient struct {
+	browse      *connect.Client[v1.BrowseRequest, v1.BrowseResponse]
+	batch       *connect.Client[v1.BatchRequest, v1.BatchResponse]
 	listNotes   *connect.Client[v1.ListNotesRequest, v1.ListNotesResponse]
 	createNote  *connect.Client[v1.CreateNoteRequest, v1.CreateNoteResponse]
 	getNote     *connect.Client[v1.GetNoteRequest, v1.GetNoteResponse]
 	updateNote  *connect.Client[v1.UpdateNoteRequest, v1.UpdateNoteResponse]
 	setNoteFlag *connect.Client[v1.SetNoteFlagRequest, v1.SetNoteFlagResponse]
 	deleteNote  *connect.Client[v1.DeleteNoteRequest, v1.DeleteNoteResponse]
+}
+
+// Browse calls note.v1.NoteService.Browse.
+func (c *noteServiceClient) Browse(ctx context.Context, req *connect.Request[v1.BrowseRequest]) (*connect.Response[v1.BrowseResponse], error) {
+	return c.browse.CallUnary(ctx, req)
+}
+
+// Batch calls note.v1.NoteService.Batch.
+func (c *noteServiceClient) Batch(ctx context.Context, req *connect.Request[v1.BatchRequest]) (*connect.Response[v1.BatchResponse], error) {
+	return c.batch.CallUnary(ctx, req)
 }
 
 // ListNotes calls note.v1.NoteService.ListNotes.
@@ -149,6 +179,8 @@ func (c *noteServiceClient) DeleteNote(ctx context.Context, req *connect.Request
 
 // NoteServiceHandler is an implementation of the note.v1.NoteService service.
 type NoteServiceHandler interface {
+	Browse(context.Context, *connect.Request[v1.BrowseRequest]) (*connect.Response[v1.BrowseResponse], error)
+	Batch(context.Context, *connect.Request[v1.BatchRequest]) (*connect.Response[v1.BatchResponse], error)
 	ListNotes(context.Context, *connect.Request[v1.ListNotesRequest]) (*connect.Response[v1.ListNotesResponse], error)
 	CreateNote(context.Context, *connect.Request[v1.CreateNoteRequest]) (*connect.Response[v1.CreateNoteResponse], error)
 	GetNote(context.Context, *connect.Request[v1.GetNoteRequest]) (*connect.Response[v1.GetNoteResponse], error)
@@ -164,6 +196,18 @@ type NoteServiceHandler interface {
 // and JSON codecs. They also support gzip compression.
 func NewNoteServiceHandler(svc NoteServiceHandler, opts ...connect.HandlerOption) (string, http.Handler) {
 	noteServiceMethods := v1.File_note_v1_note_proto.Services().ByName("NoteService").Methods()
+	noteServiceBrowseHandler := connect.NewUnaryHandler(
+		NoteServiceBrowseProcedure,
+		svc.Browse,
+		connect.WithSchema(noteServiceMethods.ByName("Browse")),
+		connect.WithHandlerOptions(opts...),
+	)
+	noteServiceBatchHandler := connect.NewUnaryHandler(
+		NoteServiceBatchProcedure,
+		svc.Batch,
+		connect.WithSchema(noteServiceMethods.ByName("Batch")),
+		connect.WithHandlerOptions(opts...),
+	)
 	noteServiceListNotesHandler := connect.NewUnaryHandler(
 		NoteServiceListNotesProcedure,
 		svc.ListNotes,
@@ -202,6 +246,10 @@ func NewNoteServiceHandler(svc NoteServiceHandler, opts ...connect.HandlerOption
 	)
 	return "/note.v1.NoteService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
+		case NoteServiceBrowseProcedure:
+			noteServiceBrowseHandler.ServeHTTP(w, r)
+		case NoteServiceBatchProcedure:
+			noteServiceBatchHandler.ServeHTTP(w, r)
 		case NoteServiceListNotesProcedure:
 			noteServiceListNotesHandler.ServeHTTP(w, r)
 		case NoteServiceCreateNoteProcedure:
@@ -222,6 +270,14 @@ func NewNoteServiceHandler(svc NoteServiceHandler, opts ...connect.HandlerOption
 
 // UnimplementedNoteServiceHandler returns CodeUnimplemented from all methods.
 type UnimplementedNoteServiceHandler struct{}
+
+func (UnimplementedNoteServiceHandler) Browse(context.Context, *connect.Request[v1.BrowseRequest]) (*connect.Response[v1.BrowseResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("note.v1.NoteService.Browse is not implemented"))
+}
+
+func (UnimplementedNoteServiceHandler) Batch(context.Context, *connect.Request[v1.BatchRequest]) (*connect.Response[v1.BatchResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("note.v1.NoteService.Batch is not implemented"))
+}
 
 func (UnimplementedNoteServiceHandler) ListNotes(context.Context, *connect.Request[v1.ListNotesRequest]) (*connect.Response[v1.ListNotesResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("note.v1.NoteService.ListNotes is not implemented"))

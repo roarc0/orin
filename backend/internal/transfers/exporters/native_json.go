@@ -28,11 +28,12 @@ type DeckExport struct {
 }
 
 type NoteExport struct {
-	ID       string            `json:"id"`
-	CardType string            `json:"card_type"`
-	Fields   map[string]string `json:"fields"`
-	Flagged  bool              `json:"flagged,omitempty"`
-	Cards    []CardExport      `json:"cards"`
+	ID        string            `json:"id"`
+	CardType  string            `json:"card_type"`
+	Fields    map[string]string `json:"fields"`
+	Suspended bool              `json:"suspended,omitempty"`
+	Flagged   bool              `json:"flagged,omitempty"`
+	Cards     []CardExport      `json:"cards"`
 }
 
 type CardExport struct {

@@ -134,15 +134,16 @@ func deckError(err error) error {
 
 func rowToDeck(r dbsqlc.ListDecksRow) *deckv1.Deck {
 	return &deckv1.Deck{
-		Id:          r.PublicID,
-		Name:        r.Name,
-		Description: r.Description,
-		CardCount:   r.CardCount,
-		DueCount:    r.DueCount,
-		Color:       r.Color,
-		Icon:        r.Icon,
-		CreatedAt:   timestamppb.New(r.CreatedAt),
-		UpdatedAt:   timestamppb.New(r.UpdatedAt),
+		Id:             r.PublicID,
+		Name:           r.Name,
+		Description:    r.Description,
+		CardCount:      r.CardCount,
+		DueCount:       r.DueCount,
+		SuspendedCount: r.SuspendedCount,
+		Color:          r.Color,
+		Icon:           r.Icon,
+		CreatedAt:      timestamppb.New(r.CreatedAt),
+		UpdatedAt:      timestamppb.New(r.UpdatedAt),
 	}
 }
 

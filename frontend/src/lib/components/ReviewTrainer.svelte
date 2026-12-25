@@ -52,7 +52,7 @@
   const card = $derived(cards[0]);
   const total = $derived(quick || retrying
     ? completed + cards.length
-    : Math.max(completed + cards.length, practice && deck ? deck.cardCount : due));
+    : Math.max(completed + cards.length, practice && deck ? deck.cardCount - deck.suspendedCount : due));
   const checkingRemaining = $derived(quick && completed === 10 && !retrying);
 
   async function loadCards() {
@@ -378,7 +378,7 @@
           <a class="btn btn-soft btn-primary max-w-full" href="/review?deck={next.id}"><span class="truncate">Study {next.name}</span></a>
         {/if}
         {#if deck}
-          {#if !practice && deck.cardCount}
+          {#if !practice && deck.cardCount > deck.suspendedCount}
             <a class="btn btn-soft" href="/review?deck={deck.id}&practice=1">Practice all cards</a>
           {/if}
           <a class="btn btn-ghost" href="/decks/{deck.id}">{deck.cardCount ? 'Back to deck' : 'Add note'}</a>

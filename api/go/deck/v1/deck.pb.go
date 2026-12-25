@@ -34,9 +34,10 @@ type Deck struct {
 	// Theme color token (primary, secondary, accent, info, success, warning, error); empty for the default.
 	Color string `protobuf:"bytes,8,opt,name=color,proto3" json:"color,omitempty"`
 	// Lucide icon name from the allowlist; empty for the default.
-	Icon          string `protobuf:"bytes,9,opt,name=icon,proto3" json:"icon,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Icon           string `protobuf:"bytes,9,opt,name=icon,proto3" json:"icon,omitempty"`
+	SuspendedCount int32  `protobuf:"varint,10,opt,name=suspended_count,json=suspendedCount,proto3" json:"suspended_count,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *Deck) Reset() {
@@ -130,6 +131,13 @@ func (x *Deck) GetIcon() string {
 		return x.Icon
 	}
 	return ""
+}
+
+func (x *Deck) GetSuspendedCount() int32 {
+	if x != nil {
+		return x.SuspendedCount
+	}
+	return 0
 }
 
 type ListDecksRequest struct {
@@ -617,7 +625,7 @@ var File_deck_v1_deck_proto protoreflect.FileDescriptor
 
 const file_deck_v1_deck_proto_rawDesc = "" +
 	"\n" +
-	"\x12deck/v1/deck.proto\x12\adeck.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xa8\x02\n" +
+	"\x12deck/v1/deck.proto\x12\adeck.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xd1\x02\n" +
 	"\x04Deck\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12 \n" +
@@ -630,7 +638,9 @@ const file_deck_v1_deck_proto_rawDesc = "" +
 	"\n" +
 	"updated_at\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\x12\x14\n" +
 	"\x05color\x18\b \x01(\tR\x05color\x12\x12\n" +
-	"\x04icon\x18\t \x01(\tR\x04icon\"\x12\n" +
+	"\x04icon\x18\t \x01(\tR\x04icon\x12'\n" +
+	"\x0fsuspended_count\x18\n" +
+	" \x01(\x05R\x0esuspendedCount\"\x12\n" +
 	"\x10ListDecksRequest\"8\n" +
 	"\x11ListDecksResponse\x12#\n" +
 	"\x05decks\x18\x01 \x03(\v2\r.deck.v1.DeckR\x05decks\"s\n" +
@@ -666,8 +676,7 @@ const file_deck_v1_deck_proto_rawDesc = "" +
 	"\n" +
 	"UpdateDeck\x12\x1a.deck.v1.UpdateDeckRequest\x1a\x1b.deck.v1.UpdateDeckResponse\x12E\n" +
 	"\n" +
-	"DeleteDeck\x12\x1a.deck.v1.DeleteDeckRequest\x1a\x1b.deck.v1.DeleteDeckResponseB\x82\x01\n" +
-	"\vcom.deck.v1B\tDeckProtoP\x01Z+github.com/roarc/orin/api/go/deck/v1;deckv1\xa2\x02\x03DXX\xaa\x02\aDeck.V1\xca\x02\aDeck\\V1\xe2\x02\x13Deck\\V1\\GPBMetadata\xea\x02\bDeck::V1b\x06proto3"
+	"DeleteDeck\x12\x1a.deck.v1.DeleteDeckRequest\x1a\x1b.deck.v1.DeleteDeckResponseB-Z+github.com/roarc/orin/api/go/deck/v1;deckv1b\x06proto3"
 
 var (
 	file_deck_v1_deck_proto_rawDescOnce sync.Once

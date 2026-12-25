@@ -1,5 +1,6 @@
 <script lang="ts">
   import MoreVertical from '@lucide/svelte/icons/ellipsis-vertical';
+  import Search from '@lucide/svelte/icons/search';
   import Pencil from '@lucide/svelte/icons/pencil';
   import Inbox from '@lucide/svelte/icons/inbox';
   import Download from '@lucide/svelte/icons/download';
@@ -64,6 +65,7 @@
         <MoreVertical size={18} />
       </button>
       <div class="dropdown-content z-10 mt-2 w-52 rounded-box border border-base-300 bg-base-100 p-1 shadow-lg">
+        <a class="btn btn-ghost btn-sm w-full justify-start" href="/browse?deck={deck.id}"><Search size={16}/> Browse cards</a>
         <button class="btn btn-ghost btn-sm w-full justify-start" type="button" onclick={() => { closeMenu(); onedit(deck); }}>
           <Pencil size={16} /> Rename and style
         </button>
@@ -93,7 +95,10 @@
     {/if}
   </div>
   <div class="flex items-center gap-2">
-    {#if deck.cardCount}
+    {#if deck.suspendedCount && deck.suspendedCount === deck.cardCount}
+      <a class="btn btn-soft flex-1" href="/browse?deck={deck.id}&filter=suspended">All suspended</a>
+      <a class="btn btn-ghost" href="/decks/{deck.id}">Manage</a>
+    {:else if deck.cardCount}
       <a class="btn btn-soft btn-primary flex-1"
         href="/review?deck={deck.id}{deck.dueCount ? '' : '&practice=1'}">
         {deck.dueCount ? 'Study' : 'Practice'} <ArrowRight size={16} />

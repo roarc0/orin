@@ -100,7 +100,7 @@
     {#if data.deck}
       <a class="btn btn-soft w-full md:w-auto" href="/agent?deck={data.deck.id}"><Sparkles size={16}/> Improve with AI</a>
     {/if}
-    {#if data.deck?.cardCount}
+    {#if data.deck && data.deck.cardCount > data.deck.suspendedCount}
       <a class="btn btn-primary w-full md:w-auto" href="/review?deck={data.deck.id}{data.deck.dueCount ? '' : '&practice=1'}">
         {data.deck.dueCount ? 'Study ' + data.deck.dueCount + ' due' : 'Practice'}
       </a>
@@ -110,6 +110,7 @@
   <p class="text-sm text-base-content/70">
     {data.notes.length} {data.notes.length === 1 ? 'note' : 'notes'} ·
     {data.deck?.cardCount} {data.deck?.cardCount === 1 ? 'card' : 'cards'} · {data.deck?.dueCount} due now
+    {#if data.deck} · <a class="link" href="/browse?deck={data.deck.id}">Browse cards</a>{/if}
   </p>
 
   <section class="space-y-3">

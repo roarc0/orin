@@ -37,13 +37,27 @@ The summary shows how many cards remain. Retrying missed cards and practicing a 
 
 Press **F** or choose **Flag for edit** to keep studying and fix the note later. Flagged notes appear in the session summary and on **Review**. Saving an edit clears the flag. All blanks on a note share the same flag.
 
+### Card tutor
+
+Reveal a card and choose **Ask tutor**, or use **Help with last miss** after rating a card Again. Ask a question, get examples or a mnemonic, or request a rewrite, split or related cards. The configured model receives the current cue, answer, template, question and up to four exchanges from this card. Ordinary chat stays in the review tab. Proposals and their requests are saved to the Agent inbox. Approve an edit to keep the current schedule. Cloze and legacy cards without separate front and back fields get new basic cards to protect the original.
+
+## Study stats
+
+Open **Stats** for daily reviews, current streak, 30-day recall and the next seven days of scheduled cards. Recall counts Hard, Good and Easy as remembered. Practice and undone ratings are excluded. Streaks continue through yesterday until today ends in the browser's time zone. Select a deck or a day to explore its activity. The forecast includes overdue work today and excludes suspended and trashed notes. History follows the note when it moves between decks.
+
+## Card browser
+
+Click the magnifier or press **⌘K** or **Ctrl+K** outside a study session. Search both sides across decks and jump to matching decks or agent drafts. **Difficult** means at least two lapses. **Duplicates** compares fronts across decks after normalizing punctuation, case and whitespace. Use **Filters** for card type, due date, interval, ease and lapses.
+
+Each row represents a note and all its cloze siblings. Use ↑ and ↓ to move and Enter to open the editor. To change the number of blanks, edit in the deck. Select up to 40 notes on the current page to flag, suspend, move, replace text or move to trash. Preview replacements before applying. **Undo** reverses the last browser change while the page is open. If a selected note changed elsewhere, the whole batch is canceled. **Trash** lets you restore notes while the deck exists. Deleting a deck still permanently deletes its contents.
+
 ## Library backup and restore
 
 Open **Transfer** or the **⋯** menu beside **Add deck** and choose **Back up library**. For one deck, choose **Export Orin backup** from its menu. Orin reads the JSON back and verifies it before downloading. Keep the file private. It is unencrypted.
 
 Choose **Restore backup** and check the deck names and counts before confirming. Canceling leaves the library untouched. Restoring creates new decks in the current account and adds a number to matching names. If a write fails, the whole import rolls back.
 
-Orin v2 includes deck styles, notes, flags, active and retired cards, schedules and review history. Older v1 files lack flags, last review times and review history. The backup excludes account settings, undo state, agent jobs and source documents. Use a PostgreSQL backup for full server recovery.
+Orin v2 includes deck styles, notes, flags, suspension, active and retired cards, schedules and review history. Older v1 files lack flags, last review times and review history. The backup excludes trash, account settings, undo state, agent jobs and source documents. Use a PostgreSQL backup for full server recovery.
 
 ## Deck builder
 

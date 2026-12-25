@@ -1,5 +1,7 @@
 <script lang="ts">
   import '../app.css';
+  import Search from '@lucide/svelte/icons/search';
+  import { goto } from '$app/navigation';
   import { page } from '$app/state';
   import { onMount } from 'svelte';
   import { activity, watchJobs, isActive } from '#lib/agent.svelte.ts';
@@ -46,6 +48,13 @@
     };
   });
   const running = $derived(activity.jobs.filter(isActive).length);
+  function quickSearch(e:KeyboardEvent) {
+    if (!data.user || studying || !(e.metaKey||e.ctrlKey) || e.key.toLowerCase()!=='k' || document.querySelector('dialog[open]')) return;
+    e.preventDefault();
+    const input=document.getElementById('library-search') as HTMLInputElement|null;
+    if (input) {input.focus();input.select();}
+    else void goto('/browse?focus=1');
+  }
   const links = [
     { href: '/decks', title: 'Decks', icon: Layers3 },
     { href: '/review', title: 'Review', icon: BookOpen },
@@ -54,6 +63,8 @@
     { href: '/transfer', title: 'Transfer', icon: Repeat2 },
   ];
 </script>
+
+<svelte:window onkeydown={quickSearch}/>
 
 {#snippet navigation()}
   {#each links as link}
@@ -79,7 +90,10 @@
         Orin
       </a>
       <nav class="hidden items-center gap-1 md:flex" aria-label="Primary">{@render navigation()}</nav>
-      <AccountMenu user={data.user} mode={data.mode} />
+      <div class="flex items-center gap-1">
+        <a class="btn btn-ghost btn-circle btn-sm aria-[current=page]:bg-primary/10 aria-[current=page]:text-primary" aria-label="Search cards" title="Card browser (⌘K)" aria-keyshortcuts="Meta+k Control+k" href="/browse?focus=1" aria-current={page.url.pathname==='/browse'?'page':undefined}><Search size={18}/></a>
+        <AccountMenu user={data.user} mode={data.mode} />
+      </div>
     </div>
   </header>
 

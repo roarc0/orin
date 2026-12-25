@@ -1,9 +1,10 @@
 -- name: ListDecks :many
 SELECT d.*,
     COUNT(c.id)::INT AS card_count,
-    COUNT(c.id) FILTER (WHERE c.due_at <= NOW())::INT AS due_count
+    COUNT(c.id) FILTER (WHERE c.due_at <= NOW() AND NOT n.suspended)::INT AS due_count,
+    COUNT(c.id) FILTER (WHERE n.suspended)::INT AS suspended_count
 FROM decks d
-LEFT JOIN notes n ON n.deck_id = d.id
+LEFT JOIN notes n ON n.deck_id = d.id AND NOT n.trashed
 LEFT JOIN cards c ON c.note_id = n.id AND NOT c.retired
 WHERE d.user_id = $1
 GROUP BY d.id
@@ -17,9 +18,10 @@ RETURNING *;
 -- name: GetDeckByPublicID :one
 SELECT d.*,
     COUNT(c.id)::INT AS card_count,
-    COUNT(c.id) FILTER (WHERE c.due_at <= NOW())::INT AS due_count
+    COUNT(c.id) FILTER (WHERE c.due_at <= NOW() AND NOT n.suspended)::INT AS due_count,
+    COUNT(c.id) FILTER (WHERE n.suspended)::INT AS suspended_count
 FROM decks d
-LEFT JOIN notes n ON n.deck_id = d.id
+LEFT JOIN notes n ON n.deck_id = d.id AND NOT n.trashed
 LEFT JOIN cards c ON c.note_id = n.id AND NOT c.retired
 WHERE d.public_id = $1 AND d.user_id = $2
 GROUP BY d.id;
