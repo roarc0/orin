@@ -97,7 +97,7 @@ Open **Stats** for daily reviews, current streak, 30-day recall and the next sev
 
 Open the command palette with **⌘K** or **Ctrl+K** outside a study session. Jump to a deck, study it, audit it, start an Agent request or search cards. **Agent activity** shows background jobs and pending approvals. On mobile, **Study 10** starts a quick session. Find **Import, export & backup** in the account menu. **Difficult** means at least two lapses. **Duplicates** compares fronts across decks after normalizing punctuation, case and whitespace. Use **Filters** for card type, due date, interval, ease and lapses.
 
-Each row represents a note and all its cloze siblings. Use ↑ and ↓ to move and Enter to open the editor. To change the number of blanks, edit in the deck. Select up to 40 notes on the current page to flag, suspend, move, replace text or move to trash. Preview replacements before applying. **Undo** reverses the last browser change while the page is open. If a selected note changed elsewhere, the whole batch is canceled. **Trash** lets you restore notes while the deck exists. Deleting a deck still permanently deletes its contents.
+Each row represents a note and all its cloze siblings. Use ↑ and ↓ to move and Enter to open the editor. To change the number of blanks, edit in the deck. Select up to 40 notes on the current page to flag, suspend, move, replace text or move to trash. Preview replacements before applying. **Undo** reverses the last browser change while the page is open. If a selected note changed elsewhere, the whole batch is canceled. **Trash** lets you restore notes while the deck exists. If the whole deck is in Trash, restore it from **Decks → Trash** first.
 
 ## Library backup and restore
 
