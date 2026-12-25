@@ -39,6 +39,9 @@ const (
 	// TransferServiceGetExportProcedure is the fully-qualified name of the TransferService's GetExport
 	// RPC.
 	TransferServiceGetExportProcedure = "/transfer.v1.TransferService/GetExport"
+	// TransferServicePreviewRestoreProcedure is the fully-qualified name of the TransferService's
+	// PreviewRestore RPC.
+	TransferServicePreviewRestoreProcedure = "/transfer.v1.TransferService/PreviewRestore"
 	// TransferServiceCreateImportProcedure is the fully-qualified name of the TransferService's
 	// CreateImport RPC.
 	TransferServiceCreateImportProcedure = "/transfer.v1.TransferService/CreateImport"
@@ -51,6 +54,7 @@ const (
 type TransferServiceClient interface {
 	CreateExport(context.Context, *connect.Request[v1.CreateExportRequest]) (*connect.Response[v1.CreateExportResponse], error)
 	GetExport(context.Context, *connect.Request[v1.GetExportRequest]) (*connect.Response[v1.GetExportResponse], error)
+	PreviewRestore(context.Context, *connect.Request[v1.PreviewRestoreRequest]) (*connect.Response[v1.PreviewRestoreResponse], error)
 	CreateImport(context.Context, *connect.Request[v1.CreateImportRequest]) (*connect.Response[v1.CreateImportResponse], error)
 	GetImport(context.Context, *connect.Request[v1.GetImportRequest]) (*connect.Response[v1.GetImportResponse], error)
 }
@@ -78,6 +82,12 @@ func NewTransferServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 			connect.WithSchema(transferServiceMethods.ByName("GetExport")),
 			connect.WithClientOptions(opts...),
 		),
+		previewRestore: connect.NewClient[v1.PreviewRestoreRequest, v1.PreviewRestoreResponse](
+			httpClient,
+			baseURL+TransferServicePreviewRestoreProcedure,
+			connect.WithSchema(transferServiceMethods.ByName("PreviewRestore")),
+			connect.WithClientOptions(opts...),
+		),
 		createImport: connect.NewClient[v1.CreateImportRequest, v1.CreateImportResponse](
 			httpClient,
 			baseURL+TransferServiceCreateImportProcedure,
@@ -95,10 +105,11 @@ func NewTransferServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 
 // transferServiceClient implements TransferServiceClient.
 type transferServiceClient struct {
-	createExport *connect.Client[v1.CreateExportRequest, v1.CreateExportResponse]
-	getExport    *connect.Client[v1.GetExportRequest, v1.GetExportResponse]
-	createImport *connect.Client[v1.CreateImportRequest, v1.CreateImportResponse]
-	getImport    *connect.Client[v1.GetImportRequest, v1.GetImportResponse]
+	createExport   *connect.Client[v1.CreateExportRequest, v1.CreateExportResponse]
+	getExport      *connect.Client[v1.GetExportRequest, v1.GetExportResponse]
+	previewRestore *connect.Client[v1.PreviewRestoreRequest, v1.PreviewRestoreResponse]
+	createImport   *connect.Client[v1.CreateImportRequest, v1.CreateImportResponse]
+	getImport      *connect.Client[v1.GetImportRequest, v1.GetImportResponse]
 }
 
 // CreateExport calls transfer.v1.TransferService.CreateExport.
@@ -109,6 +120,11 @@ func (c *transferServiceClient) CreateExport(ctx context.Context, req *connect.R
 // GetExport calls transfer.v1.TransferService.GetExport.
 func (c *transferServiceClient) GetExport(ctx context.Context, req *connect.Request[v1.GetExportRequest]) (*connect.Response[v1.GetExportResponse], error) {
 	return c.getExport.CallUnary(ctx, req)
+}
+
+// PreviewRestore calls transfer.v1.TransferService.PreviewRestore.
+func (c *transferServiceClient) PreviewRestore(ctx context.Context, req *connect.Request[v1.PreviewRestoreRequest]) (*connect.Response[v1.PreviewRestoreResponse], error) {
+	return c.previewRestore.CallUnary(ctx, req)
 }
 
 // CreateImport calls transfer.v1.TransferService.CreateImport.
@@ -125,6 +141,7 @@ func (c *transferServiceClient) GetImport(ctx context.Context, req *connect.Requ
 type TransferServiceHandler interface {
 	CreateExport(context.Context, *connect.Request[v1.CreateExportRequest]) (*connect.Response[v1.CreateExportResponse], error)
 	GetExport(context.Context, *connect.Request[v1.GetExportRequest]) (*connect.Response[v1.GetExportResponse], error)
+	PreviewRestore(context.Context, *connect.Request[v1.PreviewRestoreRequest]) (*connect.Response[v1.PreviewRestoreResponse], error)
 	CreateImport(context.Context, *connect.Request[v1.CreateImportRequest]) (*connect.Response[v1.CreateImportResponse], error)
 	GetImport(context.Context, *connect.Request[v1.GetImportRequest]) (*connect.Response[v1.GetImportResponse], error)
 }
@@ -148,6 +165,12 @@ func NewTransferServiceHandler(svc TransferServiceHandler, opts ...connect.Handl
 		connect.WithSchema(transferServiceMethods.ByName("GetExport")),
 		connect.WithHandlerOptions(opts...),
 	)
+	transferServicePreviewRestoreHandler := connect.NewUnaryHandler(
+		TransferServicePreviewRestoreProcedure,
+		svc.PreviewRestore,
+		connect.WithSchema(transferServiceMethods.ByName("PreviewRestore")),
+		connect.WithHandlerOptions(opts...),
+	)
 	transferServiceCreateImportHandler := connect.NewUnaryHandler(
 		TransferServiceCreateImportProcedure,
 		svc.CreateImport,
@@ -166,6 +189,8 @@ func NewTransferServiceHandler(svc TransferServiceHandler, opts ...connect.Handl
 			transferServiceCreateExportHandler.ServeHTTP(w, r)
 		case TransferServiceGetExportProcedure:
 			transferServiceGetExportHandler.ServeHTTP(w, r)
+		case TransferServicePreviewRestoreProcedure:
+			transferServicePreviewRestoreHandler.ServeHTTP(w, r)
 		case TransferServiceCreateImportProcedure:
 			transferServiceCreateImportHandler.ServeHTTP(w, r)
 		case TransferServiceGetImportProcedure:
@@ -185,6 +210,10 @@ func (UnimplementedTransferServiceHandler) CreateExport(context.Context, *connec
 
 func (UnimplementedTransferServiceHandler) GetExport(context.Context, *connect.Request[v1.GetExportRequest]) (*connect.Response[v1.GetExportResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("transfer.v1.TransferService.GetExport is not implemented"))
+}
+
+func (UnimplementedTransferServiceHandler) PreviewRestore(context.Context, *connect.Request[v1.PreviewRestoreRequest]) (*connect.Response[v1.PreviewRestoreResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("transfer.v1.TransferService.PreviewRestore is not implemented"))
 }
 
 func (UnimplementedTransferServiceHandler) CreateImport(context.Context, *connect.Request[v1.CreateImportRequest]) (*connect.Response[v1.CreateImportResponse], error) {

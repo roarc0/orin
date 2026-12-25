@@ -11,3 +11,19 @@ UPDATE transfer_jobs
 SET status = $2, artifact_url = $3, error = $4, updated_at = NOW()
 WHERE public_id = $1
 RETURNING *;
+
+-- name: BackupCards :many
+SELECT c.* FROM cards c
+JOIN notes n ON n.id=c.note_id JOIN decks d ON d.id=n.deck_id
+WHERE d.user_id=$1 AND (sqlc.arg(deck)::text='' OR d.public_id=sqlc.arg(deck))
+ORDER BY c.note_id, c.template, c.id;
+
+-- name: BackupReviews :many
+SELECT l.* FROM review_logs l
+JOIN cards c ON c.id=l.card_id JOIN notes n ON n.id=c.note_id JOIN decks d ON d.id=n.deck_id
+WHERE d.user_id=$1 AND (sqlc.arg(deck)::text='' OR d.public_id=sqlc.arg(deck))
+ORDER BY l.card_id, l.reviewed_at, l.id;
+
+-- name: RestoreReview :exec
+INSERT INTO review_logs(card_id, rating, interval_days, ease_factor, reviewed_at)
+VALUES ($1,$2,$3,$4,$5);

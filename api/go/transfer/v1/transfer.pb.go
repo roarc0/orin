@@ -557,6 +557,8 @@ type CreateImportResponse struct {
 	Decks         int32                  `protobuf:"varint,2,opt,name=decks,proto3" json:"decks,omitempty"`
 	Notes         int32                  `protobuf:"varint,3,opt,name=notes,proto3" json:"notes,omitempty"`
 	Cards         int32                  `protobuf:"varint,4,opt,name=cards,proto3" json:"cards,omitempty"`
+	Reviews       int32                  `protobuf:"varint,5,opt,name=reviews,proto3" json:"reviews,omitempty"`
+	Retired       int32                  `protobuf:"varint,6,opt,name=retired,proto3" json:"retired,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -619,6 +621,156 @@ func (x *CreateImportResponse) GetCards() int32 {
 	return 0
 }
 
+func (x *CreateImportResponse) GetReviews() int32 {
+	if x != nil {
+		return x.Reviews
+	}
+	return 0
+}
+
+func (x *CreateImportResponse) GetRetired() int32 {
+	if x != nil {
+		return x.Retired
+	}
+	return 0
+}
+
+type PreviewRestoreRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Data          []byte                 `protobuf:"bytes,1,opt,name=data,proto3" json:"data,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PreviewRestoreRequest) Reset() {
+	*x = PreviewRestoreRequest{}
+	mi := &file_transfer_v1_transfer_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PreviewRestoreRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PreviewRestoreRequest) ProtoMessage() {}
+
+func (x *PreviewRestoreRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_transfer_v1_transfer_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PreviewRestoreRequest.ProtoReflect.Descriptor instead.
+func (*PreviewRestoreRequest) Descriptor() ([]byte, []int) {
+	return file_transfer_v1_transfer_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *PreviewRestoreRequest) GetData() []byte {
+	if x != nil {
+		return x.Data
+	}
+	return nil
+}
+
+type PreviewRestoreResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Version       string                 `protobuf:"bytes,1,opt,name=version,proto3" json:"version,omitempty"`
+	ExportedAt    *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=exported_at,json=exportedAt,proto3" json:"exported_at,omitempty"`
+	DeckNames     []string               `protobuf:"bytes,3,rep,name=deck_names,json=deckNames,proto3" json:"deck_names,omitempty"`
+	Notes         int32                  `protobuf:"varint,4,opt,name=notes,proto3" json:"notes,omitempty"`
+	Cards         int32                  `protobuf:"varint,5,opt,name=cards,proto3" json:"cards,omitempty"`
+	Reviews       int32                  `protobuf:"varint,6,opt,name=reviews,proto3" json:"reviews,omitempty"`
+	Retired       int32                  `protobuf:"varint,7,opt,name=retired,proto3" json:"retired,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PreviewRestoreResponse) Reset() {
+	*x = PreviewRestoreResponse{}
+	mi := &file_transfer_v1_transfer_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PreviewRestoreResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PreviewRestoreResponse) ProtoMessage() {}
+
+func (x *PreviewRestoreResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_transfer_v1_transfer_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PreviewRestoreResponse.ProtoReflect.Descriptor instead.
+func (*PreviewRestoreResponse) Descriptor() ([]byte, []int) {
+	return file_transfer_v1_transfer_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *PreviewRestoreResponse) GetVersion() string {
+	if x != nil {
+		return x.Version
+	}
+	return ""
+}
+
+func (x *PreviewRestoreResponse) GetExportedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.ExportedAt
+	}
+	return nil
+}
+
+func (x *PreviewRestoreResponse) GetDeckNames() []string {
+	if x != nil {
+		return x.DeckNames
+	}
+	return nil
+}
+
+func (x *PreviewRestoreResponse) GetNotes() int32 {
+	if x != nil {
+		return x.Notes
+	}
+	return 0
+}
+
+func (x *PreviewRestoreResponse) GetCards() int32 {
+	if x != nil {
+		return x.Cards
+	}
+	return 0
+}
+
+func (x *PreviewRestoreResponse) GetReviews() int32 {
+	if x != nil {
+		return x.Reviews
+	}
+	return 0
+}
+
+func (x *PreviewRestoreResponse) GetRetired() int32 {
+	if x != nil {
+		return x.Retired
+	}
+	return 0
+}
+
 type GetImportRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -628,7 +780,7 @@ type GetImportRequest struct {
 
 func (x *GetImportRequest) Reset() {
 	*x = GetImportRequest{}
-	mi := &file_transfer_v1_transfer_proto_msgTypes[7]
+	mi := &file_transfer_v1_transfer_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -640,7 +792,7 @@ func (x *GetImportRequest) String() string {
 func (*GetImportRequest) ProtoMessage() {}
 
 func (x *GetImportRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_transfer_v1_transfer_proto_msgTypes[7]
+	mi := &file_transfer_v1_transfer_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -653,7 +805,7 @@ func (x *GetImportRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetImportRequest.ProtoReflect.Descriptor instead.
 func (*GetImportRequest) Descriptor() ([]byte, []int) {
-	return file_transfer_v1_transfer_proto_rawDescGZIP(), []int{7}
+	return file_transfer_v1_transfer_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *GetImportRequest) GetId() string {
@@ -672,7 +824,7 @@ type GetImportResponse struct {
 
 func (x *GetImportResponse) Reset() {
 	*x = GetImportResponse{}
-	mi := &file_transfer_v1_transfer_proto_msgTypes[8]
+	mi := &file_transfer_v1_transfer_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -684,7 +836,7 @@ func (x *GetImportResponse) String() string {
 func (*GetImportResponse) ProtoMessage() {}
 
 func (x *GetImportResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_transfer_v1_transfer_proto_msgTypes[8]
+	mi := &file_transfer_v1_transfer_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -697,7 +849,7 @@ func (x *GetImportResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetImportResponse.ProtoReflect.Descriptor instead.
 func (*GetImportResponse) Descriptor() ([]byte, []int) {
-	return file_transfer_v1_transfer_proto_rawDescGZIP(), []int{8}
+	return file_transfer_v1_transfer_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *GetImportResponse) GetJob() *TransferJob {
@@ -739,12 +891,26 @@ const file_transfer_v1_transfer_proto_rawDesc = "" +
 	"\x13CreateImportRequest\x123\n" +
 	"\x06format\x18\x01 \x01(\x0e2\x1b.transfer.v1.TransferFormatR\x06format\x120\n" +
 	"\x05scope\x18\x02 \x01(\x0e2\x1a.transfer.v1.TransferScopeR\x05scope\x12\x12\n" +
-	"\x04data\x18\x03 \x01(\fR\x04data\"\x84\x01\n" +
+	"\x04data\x18\x03 \x01(\fR\x04data\"\xb8\x01\n" +
 	"\x14CreateImportResponse\x12*\n" +
 	"\x03job\x18\x01 \x01(\v2\x18.transfer.v1.TransferJobR\x03job\x12\x14\n" +
 	"\x05decks\x18\x02 \x01(\x05R\x05decks\x12\x14\n" +
 	"\x05notes\x18\x03 \x01(\x05R\x05notes\x12\x14\n" +
-	"\x05cards\x18\x04 \x01(\x05R\x05cards\"\"\n" +
+	"\x05cards\x18\x04 \x01(\x05R\x05cards\x12\x18\n" +
+	"\areviews\x18\x05 \x01(\x05R\areviews\x12\x18\n" +
+	"\aretired\x18\x06 \x01(\x05R\aretired\"+\n" +
+	"\x15PreviewRestoreRequest\x12\x12\n" +
+	"\x04data\x18\x01 \x01(\fR\x04data\"\xee\x01\n" +
+	"\x16PreviewRestoreResponse\x12\x18\n" +
+	"\aversion\x18\x01 \x01(\tR\aversion\x12;\n" +
+	"\vexported_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
+	"exportedAt\x12\x1d\n" +
+	"\n" +
+	"deck_names\x18\x03 \x03(\tR\tdeckNames\x12\x14\n" +
+	"\x05notes\x18\x04 \x01(\x05R\x05notes\x12\x14\n" +
+	"\x05cards\x18\x05 \x01(\x05R\x05cards\x12\x18\n" +
+	"\areviews\x18\x06 \x01(\x05R\areviews\x12\x18\n" +
+	"\aretired\x18\a \x01(\x05R\aretired\"\"\n" +
 	"\x10GetImportRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\"?\n" +
 	"\x11GetImportResponse\x12*\n" +
@@ -762,10 +928,11 @@ const file_transfer_v1_transfer_proto_rawDesc = "" +
 	"\x17TRANSFER_STATUS_PENDING\x10\x01\x12\x1e\n" +
 	"\x1aTRANSFER_STATUS_PROCESSING\x10\x02\x12\x18\n" +
 	"\x14TRANSFER_STATUS_DONE\x10\x03\x12\x1a\n" +
-	"\x16TRANSFER_STATUS_FAILED\x10\x042\xd3\x02\n" +
+	"\x16TRANSFER_STATUS_FAILED\x10\x042\xae\x03\n" +
 	"\x0fTransferService\x12S\n" +
 	"\fCreateExport\x12 .transfer.v1.CreateExportRequest\x1a!.transfer.v1.CreateExportResponse\x12J\n" +
-	"\tGetExport\x12\x1d.transfer.v1.GetExportRequest\x1a\x1e.transfer.v1.GetExportResponse\x12S\n" +
+	"\tGetExport\x12\x1d.transfer.v1.GetExportRequest\x1a\x1e.transfer.v1.GetExportResponse\x12Y\n" +
+	"\x0ePreviewRestore\x12\".transfer.v1.PreviewRestoreRequest\x1a#.transfer.v1.PreviewRestoreResponse\x12S\n" +
 	"\fCreateImport\x12 .transfer.v1.CreateImportRequest\x1a!.transfer.v1.CreateImportResponse\x12J\n" +
 	"\tGetImport\x12\x1d.transfer.v1.GetImportRequest\x1a\x1e.transfer.v1.GetImportResponseB\xa2\x01\n" +
 	"\x0fcom.transfer.v1B\rTransferProtoP\x01Z3github.com/roarc/orin/api/go/transfer/v1;transferv1\xa2\x02\x03TXX\xaa\x02\vTransfer.V1\xca\x02\vTransfer\\V1\xe2\x02\x17Transfer\\V1\\GPBMetadata\xea\x02\fTransfer::V1b\x06proto3"
@@ -783,28 +950,30 @@ func file_transfer_v1_transfer_proto_rawDescGZIP() []byte {
 }
 
 var file_transfer_v1_transfer_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
-var file_transfer_v1_transfer_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
+var file_transfer_v1_transfer_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
 var file_transfer_v1_transfer_proto_goTypes = []any{
-	(TransferFormat)(0),           // 0: transfer.v1.TransferFormat
-	(TransferScope)(0),            // 1: transfer.v1.TransferScope
-	(TransferStatus)(0),           // 2: transfer.v1.TransferStatus
-	(*TransferJob)(nil),           // 3: transfer.v1.TransferJob
-	(*CreateExportRequest)(nil),   // 4: transfer.v1.CreateExportRequest
-	(*CreateExportResponse)(nil),  // 5: transfer.v1.CreateExportResponse
-	(*GetExportRequest)(nil),      // 6: transfer.v1.GetExportRequest
-	(*GetExportResponse)(nil),     // 7: transfer.v1.GetExportResponse
-	(*CreateImportRequest)(nil),   // 8: transfer.v1.CreateImportRequest
-	(*CreateImportResponse)(nil),  // 9: transfer.v1.CreateImportResponse
-	(*GetImportRequest)(nil),      // 10: transfer.v1.GetImportRequest
-	(*GetImportResponse)(nil),     // 11: transfer.v1.GetImportResponse
-	(*timestamppb.Timestamp)(nil), // 12: google.protobuf.Timestamp
+	(TransferFormat)(0),            // 0: transfer.v1.TransferFormat
+	(TransferScope)(0),             // 1: transfer.v1.TransferScope
+	(TransferStatus)(0),            // 2: transfer.v1.TransferStatus
+	(*TransferJob)(nil),            // 3: transfer.v1.TransferJob
+	(*CreateExportRequest)(nil),    // 4: transfer.v1.CreateExportRequest
+	(*CreateExportResponse)(nil),   // 5: transfer.v1.CreateExportResponse
+	(*GetExportRequest)(nil),       // 6: transfer.v1.GetExportRequest
+	(*GetExportResponse)(nil),      // 7: transfer.v1.GetExportResponse
+	(*CreateImportRequest)(nil),    // 8: transfer.v1.CreateImportRequest
+	(*CreateImportResponse)(nil),   // 9: transfer.v1.CreateImportResponse
+	(*PreviewRestoreRequest)(nil),  // 10: transfer.v1.PreviewRestoreRequest
+	(*PreviewRestoreResponse)(nil), // 11: transfer.v1.PreviewRestoreResponse
+	(*GetImportRequest)(nil),       // 12: transfer.v1.GetImportRequest
+	(*GetImportResponse)(nil),      // 13: transfer.v1.GetImportResponse
+	(*timestamppb.Timestamp)(nil),  // 14: google.protobuf.Timestamp
 }
 var file_transfer_v1_transfer_proto_depIdxs = []int32{
 	0,  // 0: transfer.v1.TransferJob.format:type_name -> transfer.v1.TransferFormat
 	1,  // 1: transfer.v1.TransferJob.scope:type_name -> transfer.v1.TransferScope
 	2,  // 2: transfer.v1.TransferJob.status:type_name -> transfer.v1.TransferStatus
-	12, // 3: transfer.v1.TransferJob.created_at:type_name -> google.protobuf.Timestamp
-	12, // 4: transfer.v1.TransferJob.updated_at:type_name -> google.protobuf.Timestamp
+	14, // 3: transfer.v1.TransferJob.created_at:type_name -> google.protobuf.Timestamp
+	14, // 4: transfer.v1.TransferJob.updated_at:type_name -> google.protobuf.Timestamp
 	0,  // 5: transfer.v1.CreateExportRequest.format:type_name -> transfer.v1.TransferFormat
 	1,  // 6: transfer.v1.CreateExportRequest.scope:type_name -> transfer.v1.TransferScope
 	3,  // 7: transfer.v1.CreateExportResponse.job:type_name -> transfer.v1.TransferJob
@@ -812,20 +981,23 @@ var file_transfer_v1_transfer_proto_depIdxs = []int32{
 	0,  // 9: transfer.v1.CreateImportRequest.format:type_name -> transfer.v1.TransferFormat
 	1,  // 10: transfer.v1.CreateImportRequest.scope:type_name -> transfer.v1.TransferScope
 	3,  // 11: transfer.v1.CreateImportResponse.job:type_name -> transfer.v1.TransferJob
-	3,  // 12: transfer.v1.GetImportResponse.job:type_name -> transfer.v1.TransferJob
-	4,  // 13: transfer.v1.TransferService.CreateExport:input_type -> transfer.v1.CreateExportRequest
-	6,  // 14: transfer.v1.TransferService.GetExport:input_type -> transfer.v1.GetExportRequest
-	8,  // 15: transfer.v1.TransferService.CreateImport:input_type -> transfer.v1.CreateImportRequest
-	10, // 16: transfer.v1.TransferService.GetImport:input_type -> transfer.v1.GetImportRequest
-	5,  // 17: transfer.v1.TransferService.CreateExport:output_type -> transfer.v1.CreateExportResponse
-	7,  // 18: transfer.v1.TransferService.GetExport:output_type -> transfer.v1.GetExportResponse
-	9,  // 19: transfer.v1.TransferService.CreateImport:output_type -> transfer.v1.CreateImportResponse
-	11, // 20: transfer.v1.TransferService.GetImport:output_type -> transfer.v1.GetImportResponse
-	17, // [17:21] is the sub-list for method output_type
-	13, // [13:17] is the sub-list for method input_type
-	13, // [13:13] is the sub-list for extension type_name
-	13, // [13:13] is the sub-list for extension extendee
-	0,  // [0:13] is the sub-list for field type_name
+	14, // 12: transfer.v1.PreviewRestoreResponse.exported_at:type_name -> google.protobuf.Timestamp
+	3,  // 13: transfer.v1.GetImportResponse.job:type_name -> transfer.v1.TransferJob
+	4,  // 14: transfer.v1.TransferService.CreateExport:input_type -> transfer.v1.CreateExportRequest
+	6,  // 15: transfer.v1.TransferService.GetExport:input_type -> transfer.v1.GetExportRequest
+	10, // 16: transfer.v1.TransferService.PreviewRestore:input_type -> transfer.v1.PreviewRestoreRequest
+	8,  // 17: transfer.v1.TransferService.CreateImport:input_type -> transfer.v1.CreateImportRequest
+	12, // 18: transfer.v1.TransferService.GetImport:input_type -> transfer.v1.GetImportRequest
+	5,  // 19: transfer.v1.TransferService.CreateExport:output_type -> transfer.v1.CreateExportResponse
+	7,  // 20: transfer.v1.TransferService.GetExport:output_type -> transfer.v1.GetExportResponse
+	11, // 21: transfer.v1.TransferService.PreviewRestore:output_type -> transfer.v1.PreviewRestoreResponse
+	9,  // 22: transfer.v1.TransferService.CreateImport:output_type -> transfer.v1.CreateImportResponse
+	13, // 23: transfer.v1.TransferService.GetImport:output_type -> transfer.v1.GetImportResponse
+	19, // [19:24] is the sub-list for method output_type
+	14, // [14:19] is the sub-list for method input_type
+	14, // [14:14] is the sub-list for extension type_name
+	14, // [14:14] is the sub-list for extension extendee
+	0,  // [0:14] is the sub-list for field type_name
 }
 
 func init() { file_transfer_v1_transfer_proto_init() }
@@ -839,7 +1011,7 @@ func file_transfer_v1_transfer_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_transfer_v1_transfer_proto_rawDesc), len(file_transfer_v1_transfer_proto_rawDesc)),
 			NumEnums:      3,
-			NumMessages:   9,
+			NumMessages:   11,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

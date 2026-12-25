@@ -10,6 +10,7 @@
   import Landscape from '#lib/components/Landscape.svelte';
   import DailyActions from '#lib/components/DailyActions.svelte';
   import DeckCard from '#lib/components/DeckCard.svelte';
+  import TransferPanel from '#lib/components/TransferPanel.svelte';
   import { deckColors, deckIcons, deckTint } from '#lib/deckAppearance.ts';
   import type { PageData } from './$types';
 
@@ -127,6 +128,7 @@
       <div class="flex flex-wrap gap-2">
         <a class="btn btn-ghost" href="/agent"><Sparkles size={16} class="text-primary" /> Build with AI</a>
         <button class="btn border-base-300 bg-base-100 shadow-none" onclick={() => open('create')}><Plus size={17} /> Add deck</button>
+        <TransferPanel compact />
       </div>
     </div>
     {#if decks.length > 6 || query}

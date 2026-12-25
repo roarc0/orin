@@ -74,7 +74,7 @@ func main() {
 	deckSvc := decks.NewService(q)
 	noteSvc := notes.NewService(sqlDB)
 	reviewSvc := reviews.NewService(q)
-	transferSvc := transfers.NewService(q)
+	transferSvc := transfers.NewService(sqlDB)
 
 	provider, err := agent.FromEnv(cfg.AuthMode == "dev")
 	if err != nil {

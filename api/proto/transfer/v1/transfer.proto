@@ -53,6 +53,19 @@ message CreateImportResponse {
   int32       decks    = 2;
   int32       notes    = 3;
   int32       cards    = 4;
+  int32       reviews  = 5;
+  int32       retired  = 6;
+}
+
+message PreviewRestoreRequest { bytes data = 1; }
+message PreviewRestoreResponse {
+  string version = 1;
+  google.protobuf.Timestamp exported_at = 2;
+  repeated string deck_names = 3;
+  int32 notes = 4;
+  int32 cards = 5;
+  int32 reviews = 6;
+  int32 retired = 7;
 }
 
 message GetImportRequest  { string id = 1; }
@@ -61,6 +74,7 @@ message GetImportResponse { TransferJob job = 1; }
 service TransferService {
   rpc CreateExport (CreateExportRequest) returns (CreateExportResponse);
   rpc GetExport    (GetExportRequest)    returns (GetExportResponse);
+  rpc PreviewRestore (PreviewRestoreRequest) returns (PreviewRestoreResponse);
   rpc CreateImport (CreateImportRequest) returns (CreateImportResponse);
   rpc GetImport    (GetImportRequest)    returns (GetImportResponse);
 }

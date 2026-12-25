@@ -32,35 +32,6 @@ var ankiClozeRe = regexp.MustCompile(`\{\{c\d+::`)
 
 const basicModelID = int64(1607392319000)
 
-type ImportResult struct {
-	Decks []ImportedDeck
-}
-
-type ImportedDeck struct {
-	Name        string
-	Description string
-	Color       string
-	Icon        string
-	Notes       []ImportedNote
-}
-
-type ImportedNote struct {
-	CardType string
-	Fields   map[string]string
-	Cards    []ImportedCard
-	SourceID string
-	Tags     []string
-}
-
-type ImportedCard struct {
-	Template     string
-	DueAt        time.Time
-	IntervalDays float64
-	EaseFactor   float64
-	Repetitions  int
-	Lapses       int
-}
-
 func ExportAnkiAPKG(input ExportInput) ([]byte, error) {
 	tmpDir, err := os.MkdirTemp("", "orin-anki-export-*")
 	if err != nil {
@@ -135,8 +106,8 @@ ORDER BY n.id, c.ord`)
 	}
 	defer rows.Close()
 
-	byDeck := map[int64]*ImportedDeck{}
-	noteByDeckAndID := map[string]*ImportedNote{}
+	byDeck := map[int64]*DeckExport{}
+	noteByDeckAndID := map[string]*NoteExport{}
 	for rows.Next() {
 		var noteID int64
 		var guid, tags, flds string
@@ -153,7 +124,7 @@ ORDER BY n.id, c.ord`)
 			if name == "" {
 				name = "Imported Anki"
 			}
-			deck = &ImportedDeck{Name: name, Description: meta.Description}
+			deck = &DeckExport{Name: name, Description: meta.Description}
 			byDeck[deckID] = deck
 		}
 
@@ -185,18 +156,17 @@ ORDER BY n.id, c.ord`)
 				fields["anki_tags"] = strings.Join(parsedTags, " ")
 			}
 
-			deck.Notes = append(deck.Notes, ImportedNote{
+			deck.Notes = append(deck.Notes, NoteExport{
 				CardType: cardType,
 				Fields:   fields,
-				SourceID: guid,
-				Tags:     parsedTags,
+				ID:       guid,
 			})
 			importedNote = &deck.Notes[len(deck.Notes)-1]
 			noteByDeckAndID[noteKey] = importedNote
 		}
 
 		if did.Valid {
-			importedNote.Cards = append(importedNote.Cards, ImportedCard{
+			importedNote.Cards = append(importedNote.Cards, CardExport{
 				Template:     ankiTemplateName(ord, importedNote.CardType),
 				DueAt:        ankiDueAt(queue, due, ivl, collectionCreatedDay),
 				IntervalDays: ankiIntervalDays(ivl),

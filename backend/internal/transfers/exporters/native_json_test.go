@@ -10,8 +10,6 @@ import (
 
 func TestNativeJSONExport_Structure(t *testing.T) {
 	input := exporters.ExportInput{
-		UserEmail:   "a@b.com",
-		DisplayName: "Alice",
 		Decks: []exporters.DeckExport{
 			{
 				ID: "deck1", Name: "My Deck", Description: "",
@@ -37,8 +35,8 @@ func TestNativeJSONExport_Structure(t *testing.T) {
 	if err := json.Unmarshal(data, &out); err != nil {
 		t.Fatal(err)
 	}
-	if out["version"] != "1" {
-		t.Errorf("want version 1, got %v", out["version"])
+	if out["version"] != "2" {
+		t.Errorf("want version 2, got %v", out["version"])
 	}
 	decks, ok := out["decks"].([]any)
 	if !ok || len(decks) != 1 {
@@ -100,5 +98,22 @@ func TestNativeJSONExportImport_KeepsDeckAppearance(t *testing.T) {
 	}
 	if got := result.Decks[0]; got.Color != "accent" || got.Icon != "languages" {
 		t.Errorf("want accent/languages, got %q/%q", got.Color, got.Icon)
+	}
+}
+
+func TestBackupVersionsAndValidation(t *testing.T) {
+	legacy, err := exporters.ImportNativeJSON([]byte(`{"version":"1","decks":[{"name":"Old","notes":[{"fields":{"front":"Q","back":"A"}}]}]}`))
+	if err != nil || legacy.Totals.Cards != 1 || legacy.Totals.Reviews != 0 {
+		t.Fatal(legacy, err)
+	}
+	for _, bad := range []string{
+		`{"version":"3","decks":[]}`,
+		`{"version":"1","decks":[{"name":"Old","notes":[{"card_type":"unsupported","fields":{"front":"Q"}}]}]}`,
+		`{"version":"2","scope":"user","exported_at":"2026-01-02T10:00:00Z","decks":[{"name":"Lost"}],"totals":{"decks":1,"notes":42}}`,
+		`{"version":"1","decks":[`,
+	} {
+		if _, err := exporters.ImportNativeJSON([]byte(bad)); err == nil {
+			t.Errorf("accepted %s", bad)
+		}
 	}
 }

@@ -1,146 +1,176 @@
 package exporters
 
 import (
+	"bytes"
 	"encoding/json"
-	"fmt"
+	"errors"
+	"math"
+	"strings"
 	"time"
+	"unicode/utf8"
+
+	"github.com/roarc/orin/backend/internal/decks"
+	"github.com/roarc/orin/backend/internal/notes"
 )
 
 type ExportInput struct {
-	UserEmail   string
-	DisplayName string
-	Decks       []DeckExport
+	Scope string
+	Decks []DeckExport
 }
 
 type DeckExport struct {
-	ID          string
-	Name        string
-	Description string
-	Color       string
-	Icon        string
-	Notes       []NoteExport
-}
-
-type NoteExport struct {
-	ID       string
-	CardType string
-	Fields   map[string]string
-	Cards    []CardExport
-}
-
-type CardExport struct {
-	ID           string
-	Template     string
-	DueAt        time.Time
-	IntervalDays float64
-	EaseFactor   float64
-	Repetitions  int
-	Lapses       int
-}
-
-type nativeExport struct {
-	Version    string       `json:"version"`
-	ExportedAt time.Time    `json:"exported_at"`
-	Scope      string       `json:"scope"`
-	User       nativeUser   `json:"user"`
-	Decks      []nativeDeck `json:"decks"`
-}
-
-type nativeUser struct {
-	Email       string `json:"email"`
-	DisplayName string `json:"display_name"`
-}
-
-type nativeDeck struct {
 	ID          string       `json:"id"`
 	Name        string       `json:"name"`
 	Description string       `json:"description"`
 	Color       string       `json:"color,omitempty"`
 	Icon        string       `json:"icon,omitempty"`
-	Notes       []nativeNote `json:"notes"`
+	Notes       []NoteExport `json:"notes"`
 }
 
-type nativeNote struct {
+type NoteExport struct {
 	ID       string            `json:"id"`
 	CardType string            `json:"card_type"`
 	Fields   map[string]string `json:"fields"`
-	Cards    []nativeCard      `json:"cards"`
+	Flagged  bool              `json:"flagged,omitempty"`
+	Cards    []CardExport      `json:"cards"`
 }
 
-type nativeCard struct {
-	ID           string    `json:"id"`
-	Template     string    `json:"template"`
-	DueAt        time.Time `json:"due_at"`
+type CardExport struct {
+	ID             string         `json:"id"`
+	Template       string         `json:"template"`
+	DueAt          time.Time      `json:"due_at"`
+	IntervalDays   float64        `json:"interval_days"`
+	EaseFactor     float64        `json:"ease_factor"`
+	Repetitions    int            `json:"repetitions"`
+	Lapses         int            `json:"lapses"`
+	LastReviewedAt *time.Time     `json:"last_reviewed_at,omitempty"`
+	Retired        bool           `json:"retired,omitempty"`
+	Reviews        []ReviewExport `json:"reviews,omitempty"`
+}
+
+type ReviewExport struct {
+	Rating       int32     `json:"rating"`
 	IntervalDays float64   `json:"interval_days"`
 	EaseFactor   float64   `json:"ease_factor"`
-	Repetitions  int       `json:"repetitions"`
-	Lapses       int       `json:"lapses"`
+	ReviewedAt   time.Time `json:"reviewed_at"`
+}
+
+type Totals struct {
+	Decks   int32 `json:"decks"`
+	Notes   int32 `json:"notes"`
+	Cards   int32 `json:"cards"`
+	Retired int32 `json:"retired"`
+	Reviews int32 `json:"reviews"`
+}
+
+type ImportResult struct {
+	Version    string       `json:"version"`
+	ExportedAt time.Time    `json:"exported_at"`
+	Scope      string       `json:"scope"`
+	Decks      []DeckExport `json:"decks"`
+	Totals     Totals       `json:"totals"`
+}
+
+var ErrInvalidBackup = errors.New("This file is incomplete or invalid. Choose an Orin JSON backup.")
+var ErrBackupVersion = errors.New("Unsupported backup version. Choose an Orin v1 or v2 JSON file.")
+
+func count(decks []DeckExport) Totals {
+	t := Totals{Decks: int32(len(decks))}
+	for _, d := range decks {
+		t.Notes += int32(len(d.Notes))
+		for _, n := range d.Notes {
+			for _, c := range n.Cards {
+				if c.Retired {
+					t.Retired++
+				} else {
+					t.Cards++
+				}
+				t.Reviews += int32(len(c.Reviews))
+			}
+		}
+	}
+	return t
 }
 
 func ExportNativeJSON(input ExportInput) ([]byte, error) {
-	out := nativeExport{
-		Version:    "1",
-		ExportedAt: time.Now().UTC(),
-		Scope:      "user",
-		User:       nativeUser{Email: input.UserEmail, DisplayName: input.DisplayName},
+	scope := input.Scope
+	if scope == "" {
+		scope = "user"
 	}
-	for _, d := range input.Decks {
-		nd := nativeDeck{ID: d.ID, Name: d.Name, Description: d.Description, Color: d.Color, Icon: d.Icon}
-		for _, n := range d.Notes {
-			nn := nativeNote{ID: n.ID, CardType: n.CardType, Fields: n.Fields}
-			for _, c := range n.Cards {
-				nn.Cards = append(nn.Cards, nativeCard{
-					ID:           c.ID,
-					Template:     c.Template,
-					DueAt:        c.DueAt,
-					IntervalDays: c.IntervalDays,
-					EaseFactor:   c.EaseFactor,
-					Repetitions:  c.Repetitions,
-					Lapses:       c.Lapses,
-				})
-			}
-			nd.Notes = append(nd.Notes, nn)
-		}
-		out.Decks = append(out.Decks, nd)
+	if input.Decks == nil {
+		input.Decks = []DeckExport{}
 	}
-	return json.MarshalIndent(out, "", "  ")
+	out := ImportResult{Version: "2", ExportedAt: time.Now().UTC(), Scope: scope, Decks: input.Decks, Totals: count(input.Decks)}
+	data, err := json.Marshal(out)
+	if err != nil {
+		return nil, err
+	}
+	// Use the restore path to verify the serialized archive before download.
+	reopened, err := ImportNativeJSON(data)
+	if err != nil {
+		return nil, err
+	}
+	check, err := json.Marshal(reopened)
+	if err != nil || !bytes.Equal(check, data) {
+		return nil, ErrInvalidBackup
+	}
+	return data, nil
 }
 
 func ImportNativeJSON(data []byte) (*ImportResult, error) {
-	var input nativeExport
-	if err := json.Unmarshal(data, &input); err != nil {
-		return nil, err
+	var in ImportResult
+	if !utf8.Valid(data) || json.Unmarshal(data, &in) != nil || in.Version == "" || in.Decks == nil {
+		return nil, ErrInvalidBackup
 	}
-	if input.Version == "" {
-		return nil, fmt.Errorf("native JSON import is missing version")
+	if in.Version != "1" && in.Version != "2" {
+		return nil, ErrBackupVersion
 	}
-
-	out := &ImportResult{Decks: make([]ImportedDeck, 0, len(input.Decks))}
-	for _, deck := range input.Decks {
-		importedDeck := ImportedDeck{Name: deck.Name, Description: deck.Description, Color: deck.Color, Icon: deck.Icon}
-		for _, note := range deck.Notes {
-			fields := note.Fields
-			if fields == nil {
-				fields = map[string]string{}
-			}
-			cardType := note.CardType
-			if cardType == "" {
-				cardType = "basic"
-			}
-			importedNote := ImportedNote{CardType: cardType, Fields: fields, SourceID: note.ID}
-			for _, card := range note.Cards {
-				importedNote.Cards = append(importedNote.Cards, ImportedCard{
-					Template:     card.Template,
-					DueAt:        card.DueAt,
-					IntervalDays: card.IntervalDays,
-					EaseFactor:   card.EaseFactor,
-					Repetitions:  card.Repetitions,
-					Lapses:       card.Lapses,
-				})
-			}
-			importedDeck.Notes = append(importedDeck.Notes, importedNote)
+	legacy := in.Version == "1"
+	if !legacy && (in.ExportedAt.IsZero() || (in.Scope != "deck" && in.Scope != "user") || (in.Scope == "deck" && len(in.Decks) != 1)) {
+		return nil, ErrInvalidBackup
+	}
+	for i := range in.Decks {
+		d := &in.Decks[i]
+		if strings.TrimSpace(d.Name) == "" || strings.ContainsRune(d.Name+d.Description, 0) || !decks.ValidAppearance(d.Color, d.Icon) {
+			return nil, ErrInvalidBackup
 		}
-		out.Decks = append(out.Decks, importedDeck)
+		for j := range d.Notes {
+			n := &d.Notes[j]
+			if legacy && n.CardType == "" {
+				n.CardType = "basic"
+			}
+			if (n.CardType != "basic" && n.CardType != "cloze") || len(n.Fields) == 0 {
+				return nil, ErrInvalidBackup
+			}
+			for k, v := range n.Fields {
+				if strings.ContainsRune(k, 0) || strings.ContainsRune(v, 0) {
+					return nil, ErrInvalidBackup
+				}
+			}
+			if legacy && len(n.Cards) == 0 {
+				for _, template := range notes.GenerateCardTemplates(n.CardType, n.Fields) {
+					n.Cards = append(n.Cards, CardExport{Template: template})
+				}
+			}
+			for _, c := range n.Cards {
+				if strings.ContainsRune(c.Template, 0) || c.Repetitions < 0 || c.Repetitions > math.MaxInt32 || c.Lapses < 0 || c.Lapses > math.MaxInt32 {
+					return nil, ErrInvalidBackup
+				}
+				if !legacy && (c.Template == "" || c.DueAt.IsZero() || c.IntervalDays <= 0 || c.EaseFactor <= 0) {
+					return nil, ErrInvalidBackup
+				}
+				for _, r := range c.Reviews {
+					if r.Rating < 1 || r.Rating > 4 || r.ReviewedAt.IsZero() || r.IntervalDays <= 0 || r.EaseFactor <= 0 {
+						return nil, ErrInvalidBackup
+					}
+				}
+			}
+		}
 	}
-	return out, nil
+	totals := count(in.Decks)
+	if !legacy && totals != in.Totals {
+		return nil, ErrInvalidBackup
+	}
+	in.Totals = totals
+	return &in, nil
 }

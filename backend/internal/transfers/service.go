@@ -18,11 +18,12 @@ import (
 )
 
 type Service struct {
-	q *dbsqlc.Queries
+	db *sql.DB
+	q  *dbsqlc.Queries
 }
 
-func NewService(q *dbsqlc.Queries) *Service {
-	return &Service{q: q}
+func NewService(db *sql.DB) *Service {
+	return &Service{db: db, q: dbsqlc.New(db)}
 }
 
 type ExportResult struct {
@@ -32,16 +33,17 @@ type ExportResult struct {
 }
 
 type ImportResult struct {
-	Job   *dbsqlc.TransferJob
-	Decks int32
-	Notes int32
-	Cards int32
+	Job *dbsqlc.TransferJob
+	exporters.Totals
 }
 
 func (s *Service) CreateExport(ctx context.Context, userID int64, format, scope, scopeID string) (*ExportResult, error) {
 	ctx, span := otel.Tracer("orin.transfers").Start(ctx, "CreateExport")
 	defer span.End()
 
+	if scope != "TRANSFER_SCOPE_DECK" && scope != "TRANSFER_SCOPE_USER" || (scope == "TRANSFER_SCOPE_DECK") != (scopeID != "") {
+		return nil, fmt.Errorf("invalid export scope")
+	}
 	scopeIDNull := sql.NullString{String: scopeID, Valid: scopeID != ""}
 	job, err := s.q.CreateTransferJob(ctx, dbsqlc.CreateTransferJobParams{
 		PublicID:  xid.New().String(),
@@ -100,40 +102,33 @@ func (s *Service) CreateImport(ctx context.Context, userID int64, format, scope 
 	ctx, span := otel.Tracer("orin.transfers").Start(ctx, "CreateImport")
 	defer span.End()
 
-	job, err := s.q.CreateTransferJob(ctx, dbsqlc.CreateTransferJobParams{
-		PublicID:  xid.New().String(),
-		UserID:    userID,
-		Direction: "import",
-		Format:    format,
-		Scope:     scope,
-	})
+	imported, err := decodeImport(format, data)
 	if err != nil {
-		span.RecordError(err)
-		span.SetStatus(codes.Error, err.Error())
-		return nil, fmt.Errorf("create transfer job: %w", err)
+		return nil, err
 	}
-
-	result, importErr := s.importData(ctx, userID, format, data)
-	if importErr != nil {
-		s.q.UpdateTransferJobStatus(ctx, dbsqlc.UpdateTransferJobStatusParams{ //nolint:errcheck
-			PublicID: job.PublicID,
-			Status:   "failed",
-			Error:    sql.NullString{String: importErr.Error(), Valid: true},
-		})
-		return nil, importErr
-	}
-
-	updated, err := s.q.UpdateTransferJobStatus(ctx, dbsqlc.UpdateTransferJobStatusParams{
-		PublicID: job.PublicID,
-		Status:   "done",
-	})
+	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
-		span.RecordError(err)
-		span.SetStatus(codes.Error, err.Error())
+		return nil, err
+	}
+	defer tx.Rollback()
+	q := s.q.WithTx(tx)
+	job, err := q.CreateTransferJob(ctx, dbsqlc.CreateTransferJobParams{PublicID: xid.New().String(), UserID: userID, Direction: "import", Format: format, Scope: scope})
+	if err != nil {
+		return nil, err
+	}
+	result, err := persistExternalImport(ctx, q, userID, imported)
+	if err != nil {
+		return nil, err
+	}
+	if imported.Version != "" && imported.Totals != result.Totals {
+		return nil, exporters.ErrInvalidBackup
+	}
+	updated, err := q.UpdateTransferJobStatus(ctx, dbsqlc.UpdateTransferJobStatusParams{PublicID: job.PublicID, Status: "done"})
+	if err != nil {
 		return nil, err
 	}
 	result.Job = &updated
-	return result, nil
+	return result, tx.Commit()
 }
 
 func (s *Service) GetImport(ctx context.Context, userID int64, publicID string) (*dbsqlc.TransferJob, error) {
@@ -144,7 +139,16 @@ func (s *Service) buildExport(ctx context.Context, userID int64, format, scope, 
 	ctx, span := otel.Tracer("orin.transfers").Start(ctx, "buildExport")
 	defer span.End()
 
-	input, err := s.exportInput(ctx, userID, scope, scopeID)
+	tx, err := s.db.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelRepeatableRead, ReadOnly: true})
+	if err != nil {
+		return nil, "", err
+	}
+	defer tx.Rollback()
+	native := format == "TRANSFER_FORMAT_NATIVE_JSON"
+	input, err := exportInput(ctx, s.q.WithTx(tx), userID, scope, scopeID, native)
+	if err == nil {
+		err = tx.Commit()
+	}
 	if err != nil {
 		span.RecordError(err)
 		span.SetStatus(codes.Error, err.Error())
@@ -165,6 +169,9 @@ func (s *Service) buildExport(ctx context.Context, userID int64, format, scope, 
 			span.RecordError(err)
 			span.SetStatus(codes.Error, err.Error())
 		}
+		if scope == "TRANSFER_SCOPE_USER" {
+			return data, "orin-library-" + time.Now().Format("2006-01-02") + ".json", err
+		}
 		return data, exportFileName(input, ".json"), err
 	default:
 		err := fmt.Errorf("unsupported export format %s", format)
@@ -174,16 +181,16 @@ func (s *Service) buildExport(ctx context.Context, userID int64, format, scope, 
 	}
 }
 
-func (s *Service) exportInput(ctx context.Context, userID int64, scope, scopeID string) (exporters.ExportInput, error) {
+func exportInput(ctx context.Context, q *dbsqlc.Queries, userID int64, scope, scopeID string, native bool) (exporters.ExportInput, error) {
 	var decks []dbsqlc.ListDecksRow
 	if scope == "TRANSFER_SCOPE_DECK" {
-		deck, err := s.q.GetDeckByPublicID(ctx, dbsqlc.GetDeckByPublicIDParams{PublicID: scopeID, UserID: userID})
+		deck, err := q.GetDeckByPublicID(ctx, dbsqlc.GetDeckByPublicIDParams{PublicID: scopeID, UserID: userID})
 		if err != nil {
 			return exporters.ExportInput{}, fmt.Errorf("get export deck: %w", err)
 		}
 		decks = []dbsqlc.ListDecksRow{dbsqlc.ListDecksRow(deck)}
 	} else {
-		rows, err := s.q.ListDecks(ctx, userID)
+		rows, err := q.ListDecks(ctx, userID)
 		if err != nil {
 			return exporters.ExportInput{}, fmt.Errorf("list export decks: %w", err)
 		}
@@ -191,9 +198,36 @@ func (s *Service) exportInput(ctx context.Context, userID int64, scope, scopeID 
 	}
 
 	input := exporters.ExportInput{Decks: make([]exporters.DeckExport, 0, len(decks))}
+	input.Scope = "user"
+	if scope == "TRANSFER_SCOPE_DECK" {
+		input.Scope = "deck"
+	}
+	cards := map[int64][]exporters.CardExport{}
+	if native {
+		logs, err := q.BackupReviews(ctx, dbsqlc.BackupReviewsParams{UserID: userID, Deck: scopeID})
+		if err != nil {
+			return input, err
+		}
+		reviews := map[int64][]exporters.ReviewExport{}
+		for _, l := range logs {
+			reviews[l.CardID] = append(reviews[l.CardID], exporters.ReviewExport{Rating: l.Rating, IntervalDays: l.IntervalDays, EaseFactor: l.EaseFactor, ReviewedAt: l.ReviewedAt.UTC()})
+		}
+		rows, err := q.BackupCards(ctx, dbsqlc.BackupCardsParams{UserID: userID, Deck: scopeID})
+		if err != nil {
+			return input, err
+		}
+		for _, c := range rows {
+			card := exporters.CardExport{ID: c.PublicID, Template: c.Template, DueAt: c.DueAt.UTC(), IntervalDays: c.IntervalDays, EaseFactor: c.EaseFactor, Repetitions: int(c.Repetitions), Lapses: int(c.Lapses), Retired: c.Retired, Reviews: reviews[c.ID]}
+			if c.LastReviewedAt.Valid {
+				last := c.LastReviewedAt.Time.UTC()
+				card.LastReviewedAt = &last
+			}
+			cards[c.NoteID] = append(cards[c.NoteID], card)
+		}
+	}
 	for _, deck := range decks {
 		deckOut := exporters.DeckExport{ID: deck.PublicID, Name: deck.Name, Description: deck.Description, Color: deck.Color, Icon: deck.Icon}
-		noteRows, err := s.q.ListNotesByDeck(ctx, dbsqlc.ListNotesByDeckParams{PublicID: deck.PublicID, UserID: userID})
+		noteRows, err := q.ListNotesByDeck(ctx, dbsqlc.ListNotesByDeckParams{PublicID: deck.PublicID, UserID: userID})
 		if err != nil {
 			return exporters.ExportInput{}, fmt.Errorf("list export notes: %w", err)
 		}
@@ -207,21 +241,8 @@ func (s *Service) exportInput(ctx context.Context, userID int64, scope, scopeID 
 				CardType: noteRow.CardTypeName,
 				Fields:   fields,
 			}
-			cardRows, err := s.q.GetCardsByNoteID(ctx, noteRow.ID)
-			if err != nil {
-				return exporters.ExportInput{}, fmt.Errorf("list export cards: %w", err)
-			}
-			for _, card := range cardRows {
-				noteOut.Cards = append(noteOut.Cards, exporters.CardExport{
-					ID:           card.PublicID,
-					Template:     card.Template,
-					DueAt:        card.DueAt,
-					IntervalDays: card.IntervalDays,
-					EaseFactor:   card.EaseFactor,
-					Repetitions:  int(card.Repetitions),
-					Lapses:       int(card.Lapses),
-				})
-			}
+			noteOut.Flagged = noteRow.Flagged
+			noteOut.Cards = cards[noteRow.ID]
 			deckOut.Notes = append(deckOut.Notes, noteOut)
 		}
 		input.Decks = append(input.Decks, deckOut)
@@ -229,31 +250,20 @@ func (s *Service) exportInput(ctx context.Context, userID int64, scope, scopeID 
 	return input, nil
 }
 
-func (s *Service) importData(ctx context.Context, userID int64, format string, data []byte) (*ImportResult, error) {
-	if len(data) == 0 {
-		return nil, fmt.Errorf("import data is empty")
-	}
+func decodeImport(format string, data []byte) (*exporters.ImportResult, error) {
 	switch format {
 	case "TRANSFER_FORMAT_ANKI_APKG":
-		imported, err := exporters.ImportAnkiAPKG(data)
-		if err != nil {
-			return nil, err
-		}
-		return s.persistExternalImport(ctx, userID, imported)
+		return exporters.ImportAnkiAPKG(data)
 	case "TRANSFER_FORMAT_NATIVE_JSON":
-		imported, err := exporters.ImportNativeJSON(data)
-		if err != nil {
-			return nil, err
-		}
-		return s.persistExternalImport(ctx, userID, imported)
+		return exporters.ImportNativeJSON(data)
 	default:
 		return nil, fmt.Errorf("unsupported import format %s", format)
 	}
 }
 
-func (s *Service) persistExternalImport(ctx context.Context, userID int64, imported *exporters.ImportResult) (*ImportResult, error) {
+func persistExternalImport(ctx context.Context, q *dbsqlc.Queries, userID int64, imported *exporters.ImportResult) (*ImportResult, error) {
 	result := &ImportResult{}
-	existingNames, err := s.deckNameSet(ctx, userID)
+	existingNames, err := deckNameSet(ctx, q, userID)
 	if err != nil {
 		return nil, err
 	}
@@ -268,11 +278,15 @@ func (s *Service) persistExternalImport(ctx context.Context, userID int64, impor
 		if !decks.ValidAppearance(color, icon) {
 			color, icon = "", ""
 		}
-		createdDeck, err := s.q.CreateDeck(ctx, dbsqlc.CreateDeckParams{
+		description := deck.Description
+		if imported.Version == "" {
+			description = importedDescription(description)
+		}
+		createdDeck, err := q.CreateDeck(ctx, dbsqlc.CreateDeckParams{
 			PublicID:    xid.New().String(),
 			UserID:      userID,
 			Name:        deckName,
-			Description: importedDescription(deck.Description),
+			Description: description,
 			Color:       color,
 			Icon:        icon,
 		})
@@ -289,7 +303,7 @@ func (s *Service) persistExternalImport(ctx context.Context, userID int64, impor
 			if importedNote.CardType == "cloze" {
 				cardTypeID = "cloze0000000000000000001"
 			}
-			note, err := s.q.CreateNote(ctx, dbsqlc.CreateNoteParams{
+			note, err := q.CreateNote(ctx, dbsqlc.CreateNoteParams{
 				PublicID:   xid.New().String(),
 				PublicID_2: createdDeck.PublicID,
 				UserID:     userID,
@@ -299,11 +313,16 @@ func (s *Service) persistExternalImport(ctx context.Context, userID int64, impor
 			if err != nil {
 				return nil, fmt.Errorf("create imported note: %w", err)
 			}
+			if importedNote.Flagged {
+				if _, err := q.SetNoteFlag(ctx, dbsqlc.SetNoteFlagParams{PublicID: note.PublicID, UserID: userID, Flagged: true}); err != nil {
+					return nil, err
+				}
+			}
 			result.Notes++
 			cards := importedNote.Cards
-			if len(cards) == 0 {
+			if len(cards) == 0 && imported.Version == "" {
 				for _, tmpl := range notes.GenerateCardTemplates(importedNote.CardType, importedNote.Fields) {
-					cards = append(cards, exporters.ImportedCard{Template: tmpl})
+					cards = append(cards, exporters.CardExport{Template: tmpl})
 				}
 			}
 			for _, importedCard := range cards {
@@ -323,7 +342,12 @@ func (s *Service) persistExternalImport(ctx context.Context, userID int64, impor
 				if template == "" {
 					template = "front"
 				}
-				if _, err := s.q.CreateCard(ctx, dbsqlc.CreateCardParams{
+				var last sql.NullTime
+				if importedCard.LastReviewedAt != nil {
+					last = sql.NullTime{Time: *importedCard.LastReviewedAt, Valid: true}
+				}
+				card, err := q.CreateCard(ctx, dbsqlc.CreateCardParams{
+					Retired: importedCard.Retired, LastReviewedAt: last,
 					PublicID:     xid.New().String(),
 					NoteID:       note.ID,
 					Template:     template,
@@ -332,10 +356,22 @@ func (s *Service) persistExternalImport(ctx context.Context, userID int64, impor
 					EaseFactor:   easeFactor,
 					Repetitions:  int32(importedCard.Repetitions),
 					Lapses:       int32(importedCard.Lapses),
-				}); err != nil {
+				})
+				if err != nil {
 					return nil, fmt.Errorf("create imported card: %w", err)
 				}
-				result.Cards++
+				if importedCard.Retired {
+					result.Retired++
+				} else {
+					result.Cards++
+				}
+				for _, log := range importedCard.Reviews {
+					err = q.RestoreReview(ctx, dbsqlc.RestoreReviewParams{CardID: card.ID, Rating: log.Rating, ReviewedAt: log.ReviewedAt, IntervalDays: log.IntervalDays, EaseFactor: log.EaseFactor})
+					if err != nil {
+						return nil, err
+					}
+					result.Reviews++
+				}
 			}
 		}
 	}
@@ -350,8 +386,8 @@ func importedDescription(description string) string {
 	return description
 }
 
-func (s *Service) deckNameSet(ctx context.Context, userID int64) (map[string]struct{}, error) {
-	decks, err := s.q.ListDecks(ctx, userID)
+func deckNameSet(ctx context.Context, q *dbsqlc.Queries, userID int64) (map[string]struct{}, error) {
+	decks, err := q.ListDecks(ctx, userID)
 	if err != nil {
 		return nil, fmt.Errorf("list decks for import naming: %w", err)
 	}

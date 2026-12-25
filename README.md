@@ -37,6 +37,14 @@ The summary shows how many cards remain. Retrying missed cards and practicing a 
 
 Press **F** or choose **Flag for edit** to keep studying and fix the note later. Flagged notes appear in the session summary and on **Review**. Saving an edit clears the flag. All blanks on a note share the same flag.
 
+## Library backup and restore
+
+Open **Transfer** or the **⋯** menu beside **Add deck** and choose **Back up library**. For one deck, choose **Export Orin backup** from its menu. Orin reads the JSON back and verifies it before downloading. Keep the file private. It is unencrypted.
+
+Choose **Restore backup** and check the deck names and counts before confirming. Canceling leaves the library untouched. Restoring creates new decks in the current account and adds a number to matching names. If a write fails, the whole import rolls back.
+
+Orin v2 includes deck styles, notes, flags, active and retired cards, schedules and review history. Older v1 files lack flags, last review times and review history. The backup excludes account settings, undo state, agent jobs and source documents. Use a PostgreSQL backup for full server recovery.
+
 ## Deck builder
 
 Open **Agent** and describe what you want in one request. Include a count if you care about size. The model plans up to 100 cards. Choose a destination, or use **Improve with AI** on a deck. With a local model, mentioning one deck by name can preselect it. Check the destination before sending. The model gets the deck name and description, up to 40 recent basic cards and the card targets from the previous draft. It uses those examples to match the deck’s level and style. Orin checks the whole deck for matching fronts during generation and again at approval, ignoring case and repeated whitespace. Reworded duplicates can still slip through.

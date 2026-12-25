@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file transfer/v1/transfer.proto.
  */
 export const file_transfer_v1_transfer: GenFile = /*@__PURE__*/
-  fileDesc("Chp0cmFuc2Zlci92MS90cmFuc2Zlci5wcm90bxILdHJhbnNmZXIudjEitQIKC1RyYW5zZmVySm9iEgoKAmlkGAEgASgJEisKBmZvcm1hdBgCIAEoDjIbLnRyYW5zZmVyLnYxLlRyYW5zZmVyRm9ybWF0EikKBXNjb3BlGAMgASgOMhoudHJhbnNmZXIudjEuVHJhbnNmZXJTY29wZRIQCghzY29wZV9pZBgEIAEoCRIrCgZzdGF0dXMYBSABKA4yGy50cmFuc2Zlci52MS5UcmFuc2ZlclN0YXR1cxIUCgxhcnRpZmFjdF91cmwYBiABKAkSDQoFZXJyb3IYByABKAkSLgoKY3JlYXRlZF9hdBgIIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLgoKdXBkYXRlZF9hdBgJIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAifwoTQ3JlYXRlRXhwb3J0UmVxdWVzdBIrCgZmb3JtYXQYASABKA4yGy50cmFuc2Zlci52MS5UcmFuc2ZlckZvcm1hdBIpCgVzY29wZRgCIAEoDjIaLnRyYW5zZmVyLnYxLlRyYW5zZmVyU2NvcGUSEAoIc2NvcGVfaWQYAyABKAkiXgoUQ3JlYXRlRXhwb3J0UmVzcG9uc2USJQoDam9iGAEgASgLMhgudHJhbnNmZXIudjEuVHJhbnNmZXJKb2ISDAoEZGF0YRgCIAEoDBIRCglmaWxlX25hbWUYAyABKAkiHgoQR2V0RXhwb3J0UmVxdWVzdBIKCgJpZBgBIAEoCSI6ChFHZXRFeHBvcnRSZXNwb25zZRIlCgNqb2IYASABKAsyGC50cmFuc2Zlci52MS5UcmFuc2ZlckpvYiJ7ChNDcmVhdGVJbXBvcnRSZXF1ZXN0EisKBmZvcm1hdBgBIAEoDjIbLnRyYW5zZmVyLnYxLlRyYW5zZmVyRm9ybWF0EikKBXNjb3BlGAIgASgOMhoudHJhbnNmZXIudjEuVHJhbnNmZXJTY29wZRIMCgRkYXRhGAMgASgMImoKFENyZWF0ZUltcG9ydFJlc3BvbnNlEiUKA2pvYhgBIAEoCzIYLnRyYW5zZmVyLnYxLlRyYW5zZmVySm9iEg0KBWRlY2tzGAIgASgFEg0KBW5vdGVzGAMgASgFEg0KBWNhcmRzGAQgASgFIh4KEEdldEltcG9ydFJlcXVlc3QSCgoCaWQYASABKAkiOgoRR2V0SW1wb3J0UmVzcG9uc2USJQoDam9iGAEgASgLMhgudHJhbnNmZXIudjEuVHJhbnNmZXJKb2IqcQoOVHJhbnNmZXJGb3JtYXQSHwobVFJBTlNGRVJfRk9STUFUX1VOU1BFQ0lGSUVEEAASHwobVFJBTlNGRVJfRk9STUFUX05BVElWRV9KU09OEAESHQoZVFJBTlNGRVJfRk9STUFUX0FOS0lfQVBLRxACKmEKDVRyYW5zZmVyU2NvcGUSHgoaVFJBTlNGRVJfU0NPUEVfVU5TUEVDSUZJRUQQABIXChNUUkFOU0ZFUl9TQ09QRV9ERUNLEAESFwoTVFJBTlNGRVJfU0NPUEVfVVNFUhACKqQBCg5UcmFuc2ZlclN0YXR1cxIfChtUUkFOU0ZFUl9TVEFUVVNfVU5TUEVDSUZJRUQQABIbChdUUkFOU0ZFUl9TVEFUVVNfUEVORElORxABEh4KGlRSQU5TRkVSX1NUQVRVU19QUk9DRVNTSU5HEAISGAoUVFJBTlNGRVJfU1RBVFVTX0RPTkUQAxIaChZUUkFOU0ZFUl9TVEFUVVNfRkFJTEVEEAQy0wIKD1RyYW5zZmVyU2VydmljZRJTCgxDcmVhdGVFeHBvcnQSIC50cmFuc2Zlci52MS5DcmVhdGVFeHBvcnRSZXF1ZXN0GiEudHJhbnNmZXIudjEuQ3JlYXRlRXhwb3J0UmVzcG9uc2USSgoJR2V0RXhwb3J0Eh0udHJhbnNmZXIudjEuR2V0RXhwb3J0UmVxdWVzdBoeLnRyYW5zZmVyLnYxLkdldEV4cG9ydFJlc3BvbnNlElMKDENyZWF0ZUltcG9ydBIgLnRyYW5zZmVyLnYxLkNyZWF0ZUltcG9ydFJlcXVlc3QaIS50cmFuc2Zlci52MS5DcmVhdGVJbXBvcnRSZXNwb25zZRJKCglHZXRJbXBvcnQSHS50cmFuc2Zlci52MS5HZXRJbXBvcnRSZXF1ZXN0Gh4udHJhbnNmZXIudjEuR2V0SW1wb3J0UmVzcG9uc2VCogEKD2NvbS50cmFuc2Zlci52MUINVHJhbnNmZXJQcm90b1ABWjNnaXRodWIuY29tL3JvYXJjL29yaW4vYXBpL2dvL3RyYW5zZmVyL3YxO3RyYW5zZmVydjGiAgNUWFiqAgtUcmFuc2Zlci5WMcoCC1RyYW5zZmVyXFYx4gIXVHJhbnNmZXJcVjFcR1BCTWV0YWRhdGHqAgxUcmFuc2Zlcjo6VjFiBnByb3RvMw", [file_google_protobuf_timestamp]);
+  fileDesc("Chp0cmFuc2Zlci92MS90cmFuc2Zlci5wcm90bxILdHJhbnNmZXIudjEitQIKC1RyYW5zZmVySm9iEgoKAmlkGAEgASgJEisKBmZvcm1hdBgCIAEoDjIbLnRyYW5zZmVyLnYxLlRyYW5zZmVyRm9ybWF0EikKBXNjb3BlGAMgASgOMhoudHJhbnNmZXIudjEuVHJhbnNmZXJTY29wZRIQCghzY29wZV9pZBgEIAEoCRIrCgZzdGF0dXMYBSABKA4yGy50cmFuc2Zlci52MS5UcmFuc2ZlclN0YXR1cxIUCgxhcnRpZmFjdF91cmwYBiABKAkSDQoFZXJyb3IYByABKAkSLgoKY3JlYXRlZF9hdBgIIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLgoKdXBkYXRlZF9hdBgJIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAifwoTQ3JlYXRlRXhwb3J0UmVxdWVzdBIrCgZmb3JtYXQYASABKA4yGy50cmFuc2Zlci52MS5UcmFuc2ZlckZvcm1hdBIpCgVzY29wZRgCIAEoDjIaLnRyYW5zZmVyLnYxLlRyYW5zZmVyU2NvcGUSEAoIc2NvcGVfaWQYAyABKAkiXgoUQ3JlYXRlRXhwb3J0UmVzcG9uc2USJQoDam9iGAEgASgLMhgudHJhbnNmZXIudjEuVHJhbnNmZXJKb2ISDAoEZGF0YRgCIAEoDBIRCglmaWxlX25hbWUYAyABKAkiHgoQR2V0RXhwb3J0UmVxdWVzdBIKCgJpZBgBIAEoCSI6ChFHZXRFeHBvcnRSZXNwb25zZRIlCgNqb2IYASABKAsyGC50cmFuc2Zlci52MS5UcmFuc2ZlckpvYiJ7ChNDcmVhdGVJbXBvcnRSZXF1ZXN0EisKBmZvcm1hdBgBIAEoDjIbLnRyYW5zZmVyLnYxLlRyYW5zZmVyRm9ybWF0EikKBXNjb3BlGAIgASgOMhoudHJhbnNmZXIudjEuVHJhbnNmZXJTY29wZRIMCgRkYXRhGAMgASgMIowBChRDcmVhdGVJbXBvcnRSZXNwb25zZRIlCgNqb2IYASABKAsyGC50cmFuc2Zlci52MS5UcmFuc2ZlckpvYhINCgVkZWNrcxgCIAEoBRINCgVub3RlcxgDIAEoBRINCgVjYXJkcxgEIAEoBRIPCgdyZXZpZXdzGAUgASgFEg8KB3JldGlyZWQYBiABKAUiJQoVUHJldmlld1Jlc3RvcmVSZXF1ZXN0EgwKBGRhdGEYASABKAwirgEKFlByZXZpZXdSZXN0b3JlUmVzcG9uc2USDwoHdmVyc2lvbhgBIAEoCRIvCgtleHBvcnRlZF9hdBgCIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASEgoKZGVja19uYW1lcxgDIAMoCRINCgVub3RlcxgEIAEoBRINCgVjYXJkcxgFIAEoBRIPCgdyZXZpZXdzGAYgASgFEg8KB3JldGlyZWQYByABKAUiHgoQR2V0SW1wb3J0UmVxdWVzdBIKCgJpZBgBIAEoCSI6ChFHZXRJbXBvcnRSZXNwb25zZRIlCgNqb2IYASABKAsyGC50cmFuc2Zlci52MS5UcmFuc2ZlckpvYipxCg5UcmFuc2ZlckZvcm1hdBIfChtUUkFOU0ZFUl9GT1JNQVRfVU5TUEVDSUZJRUQQABIfChtUUkFOU0ZFUl9GT1JNQVRfTkFUSVZFX0pTT04QARIdChlUUkFOU0ZFUl9GT1JNQVRfQU5LSV9BUEtHEAIqYQoNVHJhbnNmZXJTY29wZRIeChpUUkFOU0ZFUl9TQ09QRV9VTlNQRUNJRklFRBAAEhcKE1RSQU5TRkVSX1NDT1BFX0RFQ0sQARIXChNUUkFOU0ZFUl9TQ09QRV9VU0VSEAIqpAEKDlRyYW5zZmVyU3RhdHVzEh8KG1RSQU5TRkVSX1NUQVRVU19VTlNQRUNJRklFRBAAEhsKF1RSQU5TRkVSX1NUQVRVU19QRU5ESU5HEAESHgoaVFJBTlNGRVJfU1RBVFVTX1BST0NFU1NJTkcQAhIYChRUUkFOU0ZFUl9TVEFUVVNfRE9ORRADEhoKFlRSQU5TRkVSX1NUQVRVU19GQUlMRUQQBDKuAwoPVHJhbnNmZXJTZXJ2aWNlElMKDENyZWF0ZUV4cG9ydBIgLnRyYW5zZmVyLnYxLkNyZWF0ZUV4cG9ydFJlcXVlc3QaIS50cmFuc2Zlci52MS5DcmVhdGVFeHBvcnRSZXNwb25zZRJKCglHZXRFeHBvcnQSHS50cmFuc2Zlci52MS5HZXRFeHBvcnRSZXF1ZXN0Gh4udHJhbnNmZXIudjEuR2V0RXhwb3J0UmVzcG9uc2USWQoOUHJldmlld1Jlc3RvcmUSIi50cmFuc2Zlci52MS5QcmV2aWV3UmVzdG9yZVJlcXVlc3QaIy50cmFuc2Zlci52MS5QcmV2aWV3UmVzdG9yZVJlc3BvbnNlElMKDENyZWF0ZUltcG9ydBIgLnRyYW5zZmVyLnYxLkNyZWF0ZUltcG9ydFJlcXVlc3QaIS50cmFuc2Zlci52MS5DcmVhdGVJbXBvcnRSZXNwb25zZRJKCglHZXRJbXBvcnQSHS50cmFuc2Zlci52MS5HZXRJbXBvcnRSZXF1ZXN0Gh4udHJhbnNmZXIudjEuR2V0SW1wb3J0UmVzcG9uc2VCogEKD2NvbS50cmFuc2Zlci52MUINVHJhbnNmZXJQcm90b1ABWjNnaXRodWIuY29tL3JvYXJjL29yaW4vYXBpL2dvL3RyYW5zZmVyL3YxO3RyYW5zZmVydjGiAgNUWFiqAgtUcmFuc2Zlci5WMcoCC1RyYW5zZmVyXFYx4gIXVHJhbnNmZXJcVjFcR1BCTWV0YWRhdGHqAgxUcmFuc2Zlcjo6VjFiBnByb3RvMw", [file_google_protobuf_timestamp]);
 
 /**
  * @generated from message transfer.v1.TransferJob
@@ -209,6 +209,16 @@ export type CreateImportResponse = Message<"transfer.v1.CreateImportResponse"> &
    * @generated from field: int32 cards = 4;
    */
   cards: number;
+
+  /**
+   * @generated from field: int32 reviews = 5;
+   */
+  reviews: number;
+
+  /**
+   * @generated from field: int32 retired = 6;
+   */
+  retired: number;
 };
 
 /**
@@ -217,6 +227,70 @@ export type CreateImportResponse = Message<"transfer.v1.CreateImportResponse"> &
  */
 export const CreateImportResponseSchema: GenMessage<CreateImportResponse> = /*@__PURE__*/
   messageDesc(file_transfer_v1_transfer, 6);
+
+/**
+ * @generated from message transfer.v1.PreviewRestoreRequest
+ */
+export type PreviewRestoreRequest = Message<"transfer.v1.PreviewRestoreRequest"> & {
+  /**
+   * @generated from field: bytes data = 1;
+   */
+  data: Uint8Array;
+};
+
+/**
+ * Describes the message transfer.v1.PreviewRestoreRequest.
+ * Use `create(PreviewRestoreRequestSchema)` to create a new message.
+ */
+export const PreviewRestoreRequestSchema: GenMessage<PreviewRestoreRequest> = /*@__PURE__*/
+  messageDesc(file_transfer_v1_transfer, 7);
+
+/**
+ * @generated from message transfer.v1.PreviewRestoreResponse
+ */
+export type PreviewRestoreResponse = Message<"transfer.v1.PreviewRestoreResponse"> & {
+  /**
+   * @generated from field: string version = 1;
+   */
+  version: string;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp exported_at = 2;
+   */
+  exportedAt?: Timestamp | undefined;
+
+  /**
+   * @generated from field: repeated string deck_names = 3;
+   */
+  deckNames: string[];
+
+  /**
+   * @generated from field: int32 notes = 4;
+   */
+  notes: number;
+
+  /**
+   * @generated from field: int32 cards = 5;
+   */
+  cards: number;
+
+  /**
+   * @generated from field: int32 reviews = 6;
+   */
+  reviews: number;
+
+  /**
+   * @generated from field: int32 retired = 7;
+   */
+  retired: number;
+};
+
+/**
+ * Describes the message transfer.v1.PreviewRestoreResponse.
+ * Use `create(PreviewRestoreResponseSchema)` to create a new message.
+ */
+export const PreviewRestoreResponseSchema: GenMessage<PreviewRestoreResponse> = /*@__PURE__*/
+  messageDesc(file_transfer_v1_transfer, 8);
 
 /**
  * @generated from message transfer.v1.GetImportRequest
@@ -233,7 +307,7 @@ export type GetImportRequest = Message<"transfer.v1.GetImportRequest"> & {
  * Use `create(GetImportRequestSchema)` to create a new message.
  */
 export const GetImportRequestSchema: GenMessage<GetImportRequest> = /*@__PURE__*/
-  messageDesc(file_transfer_v1_transfer, 7);
+  messageDesc(file_transfer_v1_transfer, 9);
 
 /**
  * @generated from message transfer.v1.GetImportResponse
@@ -250,7 +324,7 @@ export type GetImportResponse = Message<"transfer.v1.GetImportResponse"> & {
  * Use `create(GetImportResponseSchema)` to create a new message.
  */
 export const GetImportResponseSchema: GenMessage<GetImportResponse> = /*@__PURE__*/
-  messageDesc(file_transfer_v1_transfer, 8);
+  messageDesc(file_transfer_v1_transfer, 10);
 
 /**
  * @generated from enum transfer.v1.TransferFormat
@@ -359,6 +433,14 @@ export const TransferService: GenService<{
     methodKind: "unary";
     input: typeof GetExportRequestSchema;
     output: typeof GetExportResponseSchema;
+  },
+  /**
+   * @generated from rpc transfer.v1.TransferService.PreviewRestore
+   */
+  previewRestore: {
+    methodKind: "unary";
+    input: typeof PreviewRestoreRequestSchema;
+    output: typeof PreviewRestoreResponseSchema;
   },
   /**
    * @generated from rpc transfer.v1.TransferService.CreateImport

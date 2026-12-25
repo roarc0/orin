@@ -2,11 +2,13 @@ package api
 
 import (
 	"context"
+	"errors"
 
 	"connectrpc.com/connect"
 	transferv1 "github.com/roarc/orin/api/go/transfer/v1"
 	dbsqlc "github.com/roarc/orin/backend/internal/db/sqlc"
 	"github.com/roarc/orin/backend/internal/transfers"
+	"github.com/roarc/orin/backend/internal/transfers/exporters"
 	"github.com/roarc/orin/backend/internal/users"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
@@ -60,6 +62,26 @@ func (h *TransferHandler) GetExport(
 	return connect.NewResponse(&transferv1.GetExportResponse{Job: jobToProto(job)}), nil
 }
 
+// Preview only decodes the uploaded bytes. Confirmation validates them again
+// before opening a transaction, including for clients without a preview.
+func (h *TransferHandler) PreviewRestore(ctx context.Context, req *connect.Request[transferv1.PreviewRestoreRequest]) (*connect.Response[transferv1.PreviewRestoreResponse], error) {
+	if _, err := requirePrincipal(ctx); err != nil {
+		return nil, err
+	}
+	in, err := exporters.ImportNativeJSON(req.Msg.Data)
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInvalidArgument, err)
+	}
+	out := &transferv1.PreviewRestoreResponse{Version: in.Version, Notes: in.Totals.Notes, Cards: in.Totals.Cards, Reviews: in.Totals.Reviews, Retired: in.Totals.Retired}
+	if !in.ExportedAt.IsZero() {
+		out.ExportedAt = timestamppb.New(in.ExportedAt)
+	}
+	for _, d := range in.Decks {
+		out.DeckNames = append(out.DeckNames, d.Name)
+	}
+	return connect.NewResponse(out), nil
+}
+
 func (h *TransferHandler) CreateImport(
 	ctx context.Context,
 	req *connect.Request[transferv1.CreateImportRequest],
@@ -73,14 +95,19 @@ func (h *TransferHandler) CreateImport(
 		return nil, connect.NewError(connect.CodeInternal, err)
 	}
 	result, err := h.transfers.CreateImport(ctx, u.ID, req.Msg.Format.String(), req.Msg.Scope.String(), req.Msg.Data)
+	if errors.Is(err, exporters.ErrInvalidBackup) || errors.Is(err, exporters.ErrBackupVersion) {
+		return nil, connect.NewError(connect.CodeInvalidArgument, err)
+	}
 	if err != nil {
-		return nil, connect.NewError(connect.CodeInternal, err)
+		return nil, connect.NewError(connect.CodeInternal, errors.New("Import failed. Check the file and try again."))
 	}
 	return connect.NewResponse(&transferv1.CreateImportResponse{
-		Job:   jobToProto(result.Job),
-		Decks: result.Decks,
-		Notes: result.Notes,
-		Cards: result.Cards,
+		Job:     jobToProto(result.Job),
+		Decks:   result.Decks,
+		Notes:   result.Notes,
+		Cards:   result.Cards,
+		Reviews: result.Reviews,
+		Retired: result.Retired,
 	}), nil
 }
 

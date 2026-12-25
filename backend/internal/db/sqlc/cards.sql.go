@@ -13,20 +13,22 @@ import (
 )
 
 const createCard = `-- name: CreateCard :one
-INSERT INTO cards (public_id, note_id, template, due_at, interval_days, ease_factor, repetitions, lapses)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+INSERT INTO cards (public_id, note_id, template, due_at, interval_days, ease_factor, repetitions, lapses, last_reviewed_at, retired)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
 RETURNING id, public_id, note_id, template, due_at, interval_days, ease_factor, repetitions, lapses, last_reviewed_at, created_at, updated_at, retired
 `
 
 type CreateCardParams struct {
-	PublicID     string    `json:"public_id"`
-	NoteID       int64     `json:"note_id"`
-	Template     string    `json:"template"`
-	DueAt        time.Time `json:"due_at"`
-	IntervalDays float64   `json:"interval_days"`
-	EaseFactor   float64   `json:"ease_factor"`
-	Repetitions  int32     `json:"repetitions"`
-	Lapses       int32     `json:"lapses"`
+	PublicID       string       `json:"public_id"`
+	NoteID         int64        `json:"note_id"`
+	Template       string       `json:"template"`
+	DueAt          time.Time    `json:"due_at"`
+	IntervalDays   float64      `json:"interval_days"`
+	EaseFactor     float64      `json:"ease_factor"`
+	Repetitions    int32        `json:"repetitions"`
+	Lapses         int32        `json:"lapses"`
+	LastReviewedAt sql.NullTime `json:"last_reviewed_at"`
+	Retired        bool         `json:"retired"`
 }
 
 func (q *Queries) CreateCard(ctx context.Context, arg CreateCardParams) (Card, error) {
@@ -39,6 +41,8 @@ func (q *Queries) CreateCard(ctx context.Context, arg CreateCardParams) (Card, e
 		arg.EaseFactor,
 		arg.Repetitions,
 		arg.Lapses,
+		arg.LastReviewedAt,
+		arg.Retired,
 	)
 	var i Card
 	err := row.Scan(

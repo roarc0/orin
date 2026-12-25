@@ -6,10 +6,9 @@ Squirrel paths below are relative to `~/repos/squirrel`.
 
 ## Next up
 
-1. **Trustworthy backup and restore.** This has to work before any migration touches real data.
-2. **Account isolation.** Extend two-user tests to every transfer and review operation.
-3. **Two tabs, ⌘K and toasts.** Small, layout-only changes that simplify navigation and give every action the same feedback.
-4. **Agent approval inbox.** Highlight near-duplicates and pending changes from the deck list.
+1. **Account isolation.** Extend two-user tests to every transfer and review operation.
+2. **Two tabs, ⌘K and toasts.** Small, layout-only changes that simplify navigation and give every action the same feedback.
+3. **Agent approval inbox.** Highlight near-duplicates and pending changes from the deck list.
 
 ## Deck library
 
@@ -20,8 +19,9 @@ Squirrel paths below are relative to `~/repos/squirrel`.
 
 ## Import, export and backup
 
-- [ ] **Back up and restore the library.** Add both actions to the menu in the deck list header, using `TRANSFER_SCOPE_USER` with native JSON. Reopen each archive to verify it. Before writing anything, restore shows deck, note, card and review counts. It always creates new decks and never overwrites. Commit the import as a single unit, so a failed run leaves no partial decks. Use Squirrel's README recovery procedure as the model for verification.
-- [ ] **Lossless round trip.** Version the native format so it includes review logs and the last review time. Accept `.json` in the file picker, and reject unsupported versions before writing. Export cloze notes to `.apkg` as real cloze notes, and warn before any export that would lose content.
+- [x] **Back up and restore the library.** The deck list menu and Transfer page offer verified JSON downloads and a restore preview with names and counts. Restores create new decks in one transaction. Tested recovery, name collisions, account boundaries and rollback on a failed review insert.
+- [x] **Native JSON v2.** Preserve flags, active and retired cards, schedules, last review times and review logs. Accept v1 with a warning and reject unsupported versions before writing.
+- [ ] **Anki export fidelity.** Export cloze notes to `.apkg` as real cloze notes and warn about losses from the individual deck menu too.
 - [ ] **Richer Anki imports.** Preview deck names, sample prompts, duplicates and unsupported fields before writing. Keep safe formatting, images and audio. Show transfer history and progress.
 - [ ] **Scheduled backups.** Run a nightly `pg_dump` with retention (7 daily, 4 weekly), plus a monthly restore drill into a throwaway database that compares row counts. Show the last successful backup in the UI.
 - [ ] **Safe uploads.** Cap upload size, guard `.apkg` extraction against zip bombs and path traversal, and stream large files instead of buffering them in memory.

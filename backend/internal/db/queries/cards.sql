@@ -2,8 +2,8 @@
 INSERT INTO cards (public_id, note_id, template) VALUES ($1, $2, $3);
 
 -- name: CreateCard :one
-INSERT INTO cards (public_id, note_id, template, due_at, interval_days, ease_factor, repetitions, lapses)
-VALUES ($1, $2, $3, $4, sqlc.arg(interval_days), sqlc.arg(ease_factor), sqlc.arg(repetitions), sqlc.arg(lapses))
+INSERT INTO cards (public_id, note_id, template, due_at, interval_days, ease_factor, repetitions, lapses, last_reviewed_at, retired)
+VALUES ($1, $2, $3, $4, sqlc.arg(interval_days), sqlc.arg(ease_factor), sqlc.arg(repetitions), sqlc.arg(lapses), sqlc.arg(last_reviewed_at), sqlc.arg(retired))
 RETURNING *;
 
 -- name: GetCardsByNoteID :many
