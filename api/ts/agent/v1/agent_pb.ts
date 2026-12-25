@@ -10,7 +10,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file agent/v1/agent.proto.
  */
 export const file_agent_v1_agent: GenFile = /*@__PURE__*/
-  fileDesc("ChRhZ2VudC92MS9hZ2VudC5wcm90bxIIYWdlbnQudjEicgoFTW9kZWwSEAoIZW5kcG9pbnQYASABKAkSDAoEbmFtZRgCIAEoCRIOCgZzdGF0dXMYAyABKAkSDQoFbG9jYWwYBCABKAgSEQoJY2FuX3N0YXJ0GAUgASgIEhcKD3NlYXJjaF9wcm92aWRlchgGIAEoCSJ9CghEb2N1bWVudBIMCgRuYW1lGAEgASgJEgwKBHRleHQYAiABKAkSCgoCaWQYAyABKAkSEgoKY2hhcmFjdGVycxgEIAEoBRIQCghhbmFseXplZBgFIAEoCBIjCglzdW1tYXJpZXMYBiADKAsyEC5hZ2VudC52MS5Tb3VyY2UiNAoGU291cmNlEgwKBG5hbWUYASABKAkSDwoHc3VtbWFyeRgCIAEoCRILCgN1cmwYAyABKAkieAoJRHJhZnRDYXJkEg0KBWZyb250GAEgASgJEgwKBGJhY2sYAiABKAkSDgoGc291cmNlGAMgASgFEg8KB25vdGVfaWQYBCABKAkSFgoOb3JpZ2luYWxfZnJvbnQYBSABKAkSFQoNb3JpZ2luYWxfYmFjaxgGIAEoCSI2CgRUdXJuEg8KB3JlcXVlc3QYASABKAkSDQoFcmVwbHkYAiABKAkSDgoGam9iX2lkGAMgASgJIucCCgNKb2ISCgoCaWQYASABKAkSDQoFdGl0bGUYAiABKAkSDgoGc3RhdHVzGAMgASgJEgwKBHN0ZXAYBCABKAkSEQoJY29tcGxldGVkGAUgASgFEg0KBXRvdGFsGAYgASgFEg0KBWVycm9yGAcgASgJEg8KB2RlY2tfaWQYCCABKAkSDQoFbW9kZWwYCSABKAkSEgoKY3JlYXRlZF9hdBgKIAEoCRIhCgdzb3VyY2VzGAsgAygLMhAuYWdlbnQudjEuU291cmNlEiIKBWNhcmRzGAwgAygLMhMuYWdlbnQudjEuRHJhZnRDYXJkEg4KBnRhcmdldBgNIAEoBRIdCgV0dXJucxgOIAMoCzIOLmFnZW50LnYxLlR1cm4SDgoGbm90aWNlGA8gASgJEhMKC2Rlc3RpbmF0aW9uGBAgASgJEhgKEGRlc3RpbmF0aW9uX25hbWUYESABKAkSDQoFcXVlcnkYEiABKAkiEQoPR2V0TW9kZWxSZXF1ZXN0IhMKEVN0YXJ0TW9kZWxSZXF1ZXN0IocCChBDcmVhdGVKb2JSZXF1ZXN0Eg0KBXRpdGxlGAEgASgJEhQKDGluc3RydWN0aW9ucxgCIAEoCRIlCglkb2N1bWVudHMYAyADKAsyEi5hZ2VudC52MS5Eb2N1bWVudBIXCg9zZWFyY2hfcHJvdmlkZXIYBCABKAkSDgoGdGFyZ2V0GAUgASgFEhAKCGVuZHBvaW50GAYgASgJEg0KBW1vZGVsGAcgASgJEg4KBnByb21wdBgIIAEoCRITCgtkZXN0aW5hdGlvbhgJIAEoCRIRCglwYXJlbnRfaWQYCiABKAkSJQoIcHJldmlvdXMYCyADKAsyEy5hZ2VudC52MS5EcmFmdENhcmQiEQoPTGlzdEpvYnNSZXF1ZXN0Ii8KEExpc3RKb2JzUmVzcG9uc2USGwoEam9icxgBIAMoCzINLmFnZW50LnYxLkpvYiIbCg1HZXRKb2JSZXF1ZXN0EgoKAmlkGAEgASgJIh4KEENhbmNlbEpvYlJlcXVlc3QSCgoCaWQYASABKAkiHQoPUmV0cnlKb2JSZXF1ZXN0EgoKAmlkGAEgASgJIh4KEERlbGV0ZUpvYlJlcXVlc3QSCgoCaWQYASABKAkiEwoRRGVsZXRlSm9iUmVzcG9uc2UiUgoRUHVibGlzaEpvYlJlcXVlc3QSCgoCaWQYASABKAkSDQoFdGl0bGUYAiABKAkSIgoFY2FyZHMYAyADKAsyEy5hZ2VudC52MS5EcmFmdENhcmQiJQoSUHVibGlzaEpvYlJlc3BvbnNlEg8KB2RlY2tfaWQYASABKAkiFgoUTGlzdERvY3VtZW50c1JlcXVlc3QiPgoVTGlzdERvY3VtZW50c1Jlc3BvbnNlEiUKCWRvY3VtZW50cxgBIAMoCzISLmFnZW50LnYxLkRvY3VtZW50IiAKEkdldERvY3VtZW50UmVxdWVzdBIKCgJpZBgBIAEoCSIjChVEZWxldGVEb2N1bWVudFJlcXVlc3QSCgoCaWQYASABKAkiGAoWRGVsZXRlRG9jdW1lbnRSZXNwb25zZTKUBgoMQWdlbnRTZXJ2aWNlElAKDUxpc3REb2N1bWVudHMSHi5hZ2VudC52MS5MaXN0RG9jdW1lbnRzUmVxdWVzdBofLmFnZW50LnYxLkxpc3REb2N1bWVudHNSZXNwb25zZRI/CgtHZXREb2N1bWVudBIcLmFnZW50LnYxLkdldERvY3VtZW50UmVxdWVzdBoSLmFnZW50LnYxLkRvY3VtZW50ElMKDkRlbGV0ZURvY3VtZW50Eh8uYWdlbnQudjEuRGVsZXRlRG9jdW1lbnRSZXF1ZXN0GiAuYWdlbnQudjEuRGVsZXRlRG9jdW1lbnRSZXNwb25zZRI2CghHZXRNb2RlbBIZLmFnZW50LnYxLkdldE1vZGVsUmVxdWVzdBoPLmFnZW50LnYxLk1vZGVsEjoKClN0YXJ0TW9kZWwSGy5hZ2VudC52MS5TdGFydE1vZGVsUmVxdWVzdBoPLmFnZW50LnYxLk1vZGVsEjYKCUNyZWF0ZUpvYhIaLmFnZW50LnYxLkNyZWF0ZUpvYlJlcXVlc3QaDS5hZ2VudC52MS5Kb2ISQQoITGlzdEpvYnMSGS5hZ2VudC52MS5MaXN0Sm9ic1JlcXVlc3QaGi5hZ2VudC52MS5MaXN0Sm9ic1Jlc3BvbnNlEjAKBkdldEpvYhIXLmFnZW50LnYxLkdldEpvYlJlcXVlc3QaDS5hZ2VudC52MS5Kb2ISNgoJQ2FuY2VsSm9iEhouYWdlbnQudjEuQ2FuY2VsSm9iUmVxdWVzdBoNLmFnZW50LnYxLkpvYhI0CghSZXRyeUpvYhIZLmFnZW50LnYxLlJldHJ5Sm9iUmVxdWVzdBoNLmFnZW50LnYxLkpvYhJECglEZWxldGVKb2ISGi5hZ2VudC52MS5EZWxldGVKb2JSZXF1ZXN0GhsuYWdlbnQudjEuRGVsZXRlSm9iUmVzcG9uc2USRwoKUHVibGlzaEpvYhIbLmFnZW50LnYxLlB1Ymxpc2hKb2JSZXF1ZXN0GhwuYWdlbnQudjEuUHVibGlzaEpvYlJlc3BvbnNlQooBCgxjb20uYWdlbnQudjFCCkFnZW50UHJvdG9QAVotZ2l0aHViLmNvbS9yb2FyYy9vcmluL2FwaS9nby9hZ2VudC92MTthZ2VudHYxogIDQVhYqgIIQWdlbnQuVjHKAghBZ2VudFxWMeICFEFnZW50XFYxXEdQQk1ldGFkYXRh6gIJQWdlbnQ6OlYxYgZwcm90bzM");
+  fileDesc("ChRhZ2VudC92MS9hZ2VudC5wcm90bxIIYWdlbnQudjEicgoFTW9kZWwSEAoIZW5kcG9pbnQYASABKAkSDAoEbmFtZRgCIAEoCRIOCgZzdGF0dXMYAyABKAkSDQoFbG9jYWwYBCABKAgSEQoJY2FuX3N0YXJ0GAUgASgIEhcKD3NlYXJjaF9wcm92aWRlchgGIAEoCSJ9CghEb2N1bWVudBIMCgRuYW1lGAEgASgJEgwKBHRleHQYAiABKAkSCgoCaWQYAyABKAkSEgoKY2hhcmFjdGVycxgEIAEoBRIQCghhbmFseXplZBgFIAEoCBIjCglzdW1tYXJpZXMYBiADKAsyEC5hZ2VudC52MS5Tb3VyY2UiNAoGU291cmNlEgwKBG5hbWUYASABKAkSDwoHc3VtbWFyeRgCIAEoCRILCgN1cmwYAyABKAkiowEKCURyYWZ0Q2FyZBINCgVmcm9udBgBIAEoCRIMCgRiYWNrGAIgASgJEg4KBnNvdXJjZRgDIAEoBRIPCgdub3RlX2lkGAQgASgJEhYKDm9yaWdpbmFsX2Zyb250GAUgASgJEhUKDW9yaWdpbmFsX2JhY2sYBiABKAkSEAoIZGVjaXNpb24YByABKAkSFwoPYXBwbGllZF9ub3RlX2lkGAggASgJIjYKBFR1cm4SDwoHcmVxdWVzdBgBIAEoCRINCgVyZXBseRgCIAEoCRIOCgZqb2JfaWQYAyABKAkixQMKA0pvYhIKCgJpZBgBIAEoCRINCgV0aXRsZRgCIAEoCRIOCgZzdGF0dXMYAyABKAkSDAoEc3RlcBgEIAEoCRIRCgljb21wbGV0ZWQYBSABKAUSDQoFdG90YWwYBiABKAUSDQoFZXJyb3IYByABKAkSDwoHZGVja19pZBgIIAEoCRINCgVtb2RlbBgJIAEoCRISCgpjcmVhdGVkX2F0GAogASgJEiEKB3NvdXJjZXMYCyADKAsyEC5hZ2VudC52MS5Tb3VyY2USIgoFY2FyZHMYDCADKAsyEy5hZ2VudC52MS5EcmFmdENhcmQSDgoGdGFyZ2V0GA0gASgFEh0KBXR1cm5zGA4gAygLMg4uYWdlbnQudjEuVHVybhIOCgZub3RpY2UYDyABKAkSEwoLZGVzdGluYXRpb24YECABKAkSGAoQZGVzdGluYXRpb25fbmFtZRgRIAEoCRINCgVxdWVyeRgSIAEoCRIWCg5yZXZpZXdfdmVyc2lvbhgTIAEoBRITCgtkZXNjcmlwdGlvbhgUIAEoCRIdChVzdWdnZXN0ZWRfZGVzY3JpcHRpb24YFSABKAkSEAoIcmV2aWV3ZWQYFiABKAgiEQoPR2V0TW9kZWxSZXF1ZXN0IhMKEVN0YXJ0TW9kZWxSZXF1ZXN0Ip8CChBDcmVhdGVKb2JSZXF1ZXN0Eg0KBXRpdGxlGAEgASgJEhQKDGluc3RydWN0aW9ucxgCIAEoCRIlCglkb2N1bWVudHMYAyADKAsyEi5hZ2VudC52MS5Eb2N1bWVudBIXCg9zZWFyY2hfcHJvdmlkZXIYBCABKAkSDgoGdGFyZ2V0GAUgASgFEhAKCGVuZHBvaW50GAYgASgJEg0KBW1vZGVsGAcgASgJEg4KBnByb21wdBgIIAEoCRITCgtkZXN0aW5hdGlvbhgJIAEoCRIRCglwYXJlbnRfaWQYCiABKAkSJQoIcHJldmlvdXMYCyADKAsyEy5hZ2VudC52MS5EcmFmdENhcmQSFgoOcmV2aWV3X3ZlcnNpb24YDCABKAUiEQoPTGlzdEpvYnNSZXF1ZXN0Ii8KEExpc3RKb2JzUmVzcG9uc2USGwoEam9icxgBIAMoCzINLmFnZW50LnYxLkpvYiIbCg1HZXRKb2JSZXF1ZXN0EgoKAmlkGAEgASgJIh4KEENhbmNlbEpvYlJlcXVlc3QSCgoCaWQYASABKAkiHQoPUmV0cnlKb2JSZXF1ZXN0EgoKAmlkGAEgASgJIh4KEERlbGV0ZUpvYlJlcXVlc3QSCgoCaWQYASABKAkiEwoRRGVsZXRlSm9iUmVzcG9uc2UiUgoRUHVibGlzaEpvYlJlcXVlc3QSCgoCaWQYASABKAkSDQoFdGl0bGUYAiABKAkSIgoFY2FyZHMYAyADKAsyEy5hZ2VudC52MS5EcmFmdENhcmQiJQoSUHVibGlzaEpvYlJlc3BvbnNlEg8KB2RlY2tfaWQYASABKAkiTAoMQ2FyZERlY2lzaW9uEg4KBm51bWJlchgBIAEoBRIPCgdhcHByb3ZlGAIgASgIEg0KBWZyb250GAMgASgJEgwKBGJhY2sYBCABKAkimAEKEFJldmlld0pvYlJlcXVlc3QSCgoCaWQYASABKAkSFgoOcmV2aWV3X3ZlcnNpb24YAiABKAUSJwoHY2hhbmdlcxgDIAMoCzIWLmFnZW50LnYxLkNhcmREZWNpc2lvbhINCgV0aXRsZRgEIAEoCRIYCgtkZXNjcmlwdGlvbhgFIAEoCUgAiAEBQg4KDF9kZXNjcmlwdGlvbiIWChRMaXN0RG9jdW1lbnRzUmVxdWVzdCI+ChVMaXN0RG9jdW1lbnRzUmVzcG9uc2USJQoJZG9jdW1lbnRzGAEgAygLMhIuYWdlbnQudjEuRG9jdW1lbnQiIAoSR2V0RG9jdW1lbnRSZXF1ZXN0EgoKAmlkGAEgASgJIiMKFURlbGV0ZURvY3VtZW50UmVxdWVzdBIKCgJpZBgBIAEoCSIYChZEZWxldGVEb2N1bWVudFJlc3BvbnNlMswGCgxBZ2VudFNlcnZpY2USUAoNTGlzdERvY3VtZW50cxIeLmFnZW50LnYxLkxpc3REb2N1bWVudHNSZXF1ZXN0Gh8uYWdlbnQudjEuTGlzdERvY3VtZW50c1Jlc3BvbnNlEj8KC0dldERvY3VtZW50EhwuYWdlbnQudjEuR2V0RG9jdW1lbnRSZXF1ZXN0GhIuYWdlbnQudjEuRG9jdW1lbnQSUwoORGVsZXRlRG9jdW1lbnQSHy5hZ2VudC52MS5EZWxldGVEb2N1bWVudFJlcXVlc3QaIC5hZ2VudC52MS5EZWxldGVEb2N1bWVudFJlc3BvbnNlEjYKCEdldE1vZGVsEhkuYWdlbnQudjEuR2V0TW9kZWxSZXF1ZXN0Gg8uYWdlbnQudjEuTW9kZWwSOgoKU3RhcnRNb2RlbBIbLmFnZW50LnYxLlN0YXJ0TW9kZWxSZXF1ZXN0Gg8uYWdlbnQudjEuTW9kZWwSNgoJQ3JlYXRlSm9iEhouYWdlbnQudjEuQ3JlYXRlSm9iUmVxdWVzdBoNLmFnZW50LnYxLkpvYhJBCghMaXN0Sm9icxIZLmFnZW50LnYxLkxpc3RKb2JzUmVxdWVzdBoaLmFnZW50LnYxLkxpc3RKb2JzUmVzcG9uc2USMAoGR2V0Sm9iEhcuYWdlbnQudjEuR2V0Sm9iUmVxdWVzdBoNLmFnZW50LnYxLkpvYhI2CglDYW5jZWxKb2ISGi5hZ2VudC52MS5DYW5jZWxKb2JSZXF1ZXN0Gg0uYWdlbnQudjEuSm9iEjQKCFJldHJ5Sm9iEhkuYWdlbnQudjEuUmV0cnlKb2JSZXF1ZXN0Gg0uYWdlbnQudjEuSm9iEkQKCURlbGV0ZUpvYhIaLmFnZW50LnYxLkRlbGV0ZUpvYlJlcXVlc3QaGy5hZ2VudC52MS5EZWxldGVKb2JSZXNwb25zZRI2CglSZXZpZXdKb2ISGi5hZ2VudC52MS5SZXZpZXdKb2JSZXF1ZXN0Gg0uYWdlbnQudjEuSm9iEkcKClB1Ymxpc2hKb2ISGy5hZ2VudC52MS5QdWJsaXNoSm9iUmVxdWVzdBocLmFnZW50LnYxLlB1Ymxpc2hKb2JSZXNwb25zZUKKAQoMY29tLmFnZW50LnYxQgpBZ2VudFByb3RvUAFaLWdpdGh1Yi5jb20vcm9hcmMvb3Jpbi9hcGkvZ28vYWdlbnQvdjE7YWdlbnR2MaICA0FYWKoCCEFnZW50LlYxygIIQWdlbnRcVjHiAhRBZ2VudFxWMVxHUEJNZXRhZGF0YeoCCUFnZW50OjpWMWIGcHJvdG8z");
 
 /**
  * @generated from message agent.v1.Model
@@ -158,6 +158,16 @@ export type DraftCard = Message<"agent.v1.DraftCard"> & {
    * @generated from field: string original_back = 6;
    */
   originalBack: string;
+
+  /**
+   * @generated from field: string decision = 7;
+   */
+  decision: string;
+
+  /**
+   * @generated from field: string applied_note_id = 8;
+   */
+  appliedNoteId: string;
 };
 
 /**
@@ -287,6 +297,26 @@ export type Job = Message<"agent.v1.Job"> & {
    * @generated from field: string query = 18;
    */
   query: string;
+
+  /**
+   * @generated from field: int32 review_version = 19;
+   */
+  reviewVersion: number;
+
+  /**
+   * @generated from field: string description = 20;
+   */
+  description: string;
+
+  /**
+   * @generated from field: string suggested_description = 21;
+   */
+  suggestedDescription: string;
+
+  /**
+   * @generated from field: bool reviewed = 22;
+   */
+  reviewed: boolean;
 };
 
 /**
@@ -380,6 +410,11 @@ export type CreateJobRequest = Message<"agent.v1.CreateJobRequest"> & {
    * @generated from field: repeated agent.v1.DraftCard previous = 11;
    */
   previous: DraftCard[];
+
+  /**
+   * @generated from field: int32 review_version = 12;
+   */
+  reviewVersion: number;
 };
 
 /**
@@ -545,6 +580,77 @@ export const PublishJobResponseSchema: GenMessage<PublishJobResponse> = /*@__PUR
   messageDesc(file_agent_v1_agent, 17);
 
 /**
+ * @generated from message agent.v1.CardDecision
+ */
+export type CardDecision = Message<"agent.v1.CardDecision"> & {
+  /**
+   * One-based position in the append-only proposal.
+   *
+   * @generated from field: int32 number = 1;
+   */
+  number: number;
+
+  /**
+   * @generated from field: bool approve = 2;
+   */
+  approve: boolean;
+
+  /**
+   * @generated from field: string front = 3;
+   */
+  front: string;
+
+  /**
+   * @generated from field: string back = 4;
+   */
+  back: string;
+};
+
+/**
+ * Describes the message agent.v1.CardDecision.
+ * Use `create(CardDecisionSchema)` to create a new message.
+ */
+export const CardDecisionSchema: GenMessage<CardDecision> = /*@__PURE__*/
+  messageDesc(file_agent_v1_agent, 18);
+
+/**
+ * @generated from message agent.v1.ReviewJobRequest
+ */
+export type ReviewJobRequest = Message<"agent.v1.ReviewJobRequest"> & {
+  /**
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * @generated from field: int32 review_version = 2;
+   */
+  reviewVersion: number;
+
+  /**
+   * @generated from field: repeated agent.v1.CardDecision changes = 3;
+   */
+  changes: CardDecision[];
+
+  /**
+   * @generated from field: string title = 4;
+   */
+  title: string;
+
+  /**
+   * @generated from field: optional string description = 5;
+   */
+  description?: string | undefined;
+};
+
+/**
+ * Describes the message agent.v1.ReviewJobRequest.
+ * Use `create(ReviewJobRequestSchema)` to create a new message.
+ */
+export const ReviewJobRequestSchema: GenMessage<ReviewJobRequest> = /*@__PURE__*/
+  messageDesc(file_agent_v1_agent, 19);
+
+/**
  * @generated from message agent.v1.ListDocumentsRequest
  */
 export type ListDocumentsRequest = Message<"agent.v1.ListDocumentsRequest"> & {
@@ -555,7 +661,7 @@ export type ListDocumentsRequest = Message<"agent.v1.ListDocumentsRequest"> & {
  * Use `create(ListDocumentsRequestSchema)` to create a new message.
  */
 export const ListDocumentsRequestSchema: GenMessage<ListDocumentsRequest> = /*@__PURE__*/
-  messageDesc(file_agent_v1_agent, 18);
+  messageDesc(file_agent_v1_agent, 20);
 
 /**
  * @generated from message agent.v1.ListDocumentsResponse
@@ -572,7 +678,7 @@ export type ListDocumentsResponse = Message<"agent.v1.ListDocumentsResponse"> & 
  * Use `create(ListDocumentsResponseSchema)` to create a new message.
  */
 export const ListDocumentsResponseSchema: GenMessage<ListDocumentsResponse> = /*@__PURE__*/
-  messageDesc(file_agent_v1_agent, 19);
+  messageDesc(file_agent_v1_agent, 21);
 
 /**
  * @generated from message agent.v1.GetDocumentRequest
@@ -589,7 +695,7 @@ export type GetDocumentRequest = Message<"agent.v1.GetDocumentRequest"> & {
  * Use `create(GetDocumentRequestSchema)` to create a new message.
  */
 export const GetDocumentRequestSchema: GenMessage<GetDocumentRequest> = /*@__PURE__*/
-  messageDesc(file_agent_v1_agent, 20);
+  messageDesc(file_agent_v1_agent, 22);
 
 /**
  * @generated from message agent.v1.DeleteDocumentRequest
@@ -606,7 +712,7 @@ export type DeleteDocumentRequest = Message<"agent.v1.DeleteDocumentRequest"> & 
  * Use `create(DeleteDocumentRequestSchema)` to create a new message.
  */
 export const DeleteDocumentRequestSchema: GenMessage<DeleteDocumentRequest> = /*@__PURE__*/
-  messageDesc(file_agent_v1_agent, 21);
+  messageDesc(file_agent_v1_agent, 23);
 
 /**
  * @generated from message agent.v1.DeleteDocumentResponse
@@ -619,7 +725,7 @@ export type DeleteDocumentResponse = Message<"agent.v1.DeleteDocumentResponse"> 
  * Use `create(DeleteDocumentResponseSchema)` to create a new message.
  */
 export const DeleteDocumentResponseSchema: GenMessage<DeleteDocumentResponse> = /*@__PURE__*/
-  messageDesc(file_agent_v1_agent, 22);
+  messageDesc(file_agent_v1_agent, 24);
 
 /**
  * @generated from service agent.v1.AgentService
@@ -712,6 +818,14 @@ export const AgentService: GenService<{
     methodKind: "unary";
     input: typeof DeleteJobRequestSchema;
     output: typeof DeleteJobResponseSchema;
+  },
+  /**
+   * @generated from rpc agent.v1.AgentService.ReviewJob
+   */
+  reviewJob: {
+    methodKind: "unary";
+    input: typeof ReviewJobRequestSchema;
+    output: typeof JobSchema;
   },
   /**
    * @generated from rpc agent.v1.AgentService.PublishJob

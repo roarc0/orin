@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import { goto } from '$app/navigation';
   import { Code, ConnectError } from '@connectrpc/connect';
   import { agentClient } from '#lib/api/client.ts';
@@ -15,13 +15,24 @@
   const ready = $derived(model?.status === 'ready');
   let job = $state.raw<Job | null>(null);
   const reviewing = $derived(job && (job.cards.length > 0 || (isActive(job) && job.step === 'Writing cards')));
+  function reviewed(result: Job) {
+    if (!mounted) return;
+    if (!busy && (!job || job.reviewVersion < result.reviewVersion)) {
+      revision++;
+      clearTimeout(timer);
+      job = result;
+      if (isActive(result)) timer = setTimeout(update, 1000);
+    }
+    void refreshJobs();
+  }
   let busy = $state(false);
   let error = $state('');
   let conversationOpen = $state(false);
   let confirmDelete = $state(false);
   let timer: ReturnType<typeof setTimeout>;
+  const lastReply = $derived(job?.turns.at(-1)?.reply);
   function latest(el: HTMLElement) {
-    el.scrollTop = el.scrollHeight;
+    if (conversationOpen || !reviewing || lastReply) void tick().then(() => el.scrollTop = el.scrollHeight);
   }
   let mounted = false;
   let revision = 0;
@@ -71,10 +82,10 @@
   {#if job}
     <article class="min-w-0 space-y-3 lg:space-y-4">
     <div>
-      <p class="mb-1 text-xs lg:mb-2 font-semibold tracking-widest text-base-content/65 uppercase">{job.status === 'ready' ? 'Review draft' : job.status}</p>
+      <p class="mb-1 text-xs lg:mb-2 font-semibold tracking-widest text-base-content/65 uppercase">{job.status === 'ready' ? (job.reviewed ? 'Reviewed' : 'Review draft') : job.status}</p>
       <h2 class="text-xl font-semibold lg:text-2xl tracking-tight [overflow-wrap:anywhere]">{job.title}</h2>
       {#if job.destinationName}
-        <p class="mt-1 text-sm text-primary [overflow-wrap:anywhere]">For {job.destinationName}</p>
+        <p class="mt-1 text-sm text-primary [overflow-wrap:anywhere]"><a class="hover:underline" href="/decks/{job.destination}">Open {job.destinationName} ↗</a></p>
       {/if}
     </div>
     {#if job.turns.length}
@@ -134,13 +145,13 @@
       </details>
     {/if}
     </article>
-    {#if reviewing}
-      <Draft {job} {model} />
+    {#if reviewing || job.step === 'Writing cards' || (job.status === 'published' && job.deckId)}
+      <Draft {job} {model} {reviewed} reload={() => update()} />
     {/if}
     {#if !isActive(job)}
       <div class="border-t border-base-300 pt-3">
         {#if confirmDelete}
-          <p class="mb-2 text-sm">Delete this draft and its conversation? Saved documents, other versions and published decks will stay.</p>
+          <p class="mb-2 text-sm">Delete this draft? Cards already saved to a deck will stay. You’ll lose the option to reverse those decisions here.</p>
           <button class="btn btn-error btn-sm" disabled={busy} onclick={() => update('delete')}>Delete job</button>
           <button class="btn btn-ghost btn-sm" disabled={busy} onclick={() => confirmDelete = false}>Keep</button>
         {:else}

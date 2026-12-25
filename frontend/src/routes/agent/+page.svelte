@@ -106,7 +106,7 @@
           aria-current={job.id === id ? 'page' : undefined}>
           <p class="truncate text-sm font-semibold">{job.title}</p>
           <div class="mt-1 flex justify-between gap-2 text-xs text-base-content/75">
-            <span>{isActive(job) ? job.completed + ' of ' + job.total + ' steps' : job.status === 'ready' ? 'Ready to review' : job.status}</span>
+            <span>{isActive(job) ? job.completed + ' of ' + job.total + ' steps' : job.status === 'ready' ? (job.reviewed ? 'Reviewed' : 'Ready to review') : job.status}</span>
             <time datetime={job.createdAt}>{new Date(job.createdAt).toLocaleDateString(undefined,{month:'short',day:'numeric'})}</time>
           </div>
           {#if isActive(job)}

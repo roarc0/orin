@@ -16,12 +16,14 @@ const agentDeckNotes = `-- name: AgentDeckNotes :many
 SELECT n.public_id, COALESCE(n.fields->>'front','')::text AS front, COALESCE(n.fields->>'back','')::text AS back
 FROM notes n JOIN decks d ON n.deck_id=d.id JOIN card_types t ON t.id=n.card_type_id
 WHERE d.user_id=$1 AND d.public_id=$2 AND t.name='basic'
-ORDER BY n.updated_at DESC LIMIT 40
+ORDER BY jsonb_exists($3::jsonb, n.public_id) DESC, n.updated_at DESC, n.id DESC
+LIMIT (40 + jsonb_array_length($3::jsonb))
 `
 
 type AgentDeckNotesParams struct {
-	UserID   int64  `json:"user_id"`
-	PublicID string `json:"public_id"`
+	UserID   int64           `json:"user_id"`
+	PublicID string          `json:"public_id"`
+	Priority json.RawMessage `json:"priority"`
 }
 
 type AgentDeckNotesRow struct {
@@ -31,7 +33,7 @@ type AgentDeckNotesRow struct {
 }
 
 func (q *Queries) AgentDeckNotes(ctx context.Context, arg AgentDeckNotesParams) ([]AgentDeckNotesRow, error) {
-	rows, err := q.db.QueryContext(ctx, agentDeckNotes, arg.UserID, arg.PublicID)
+	rows, err := q.db.QueryContext(ctx, agentDeckNotes, arg.UserID, arg.PublicID, arg.Priority)
 	if err != nil {
 		return nil, err
 	}
@@ -56,7 +58,7 @@ func (q *Queries) AgentDeckNotes(ctx context.Context, arg AgentDeckNotesParams) 
 const agentFrontExists = `-- name: AgentFrontExists :one
 SELECT EXISTS(SELECT 1 FROM notes n JOIN decks d ON d.id=n.deck_id
 WHERE d.user_id=$1 AND d.public_id=$2 AND n.public_id<>$3
-AND lower(trim(n.fields->>'front'))=lower(trim($4::text)))
+AND lower(trim(regexp_replace(n.fields->>'front', '[[:space:]]+', ' ', 'g')))=lower(trim(regexp_replace($4::text, '[[:space:]]+', ' ', 'g'))))
 `
 
 type AgentFrontExistsParams struct {
@@ -111,7 +113,7 @@ func (q *Queries) ApplyAgentEdit(ctx context.Context, arg ApplyAgentEditParams) 
 
 const cancelAgentJob = `-- name: CancelAgentJob :one
 UPDATE agent_jobs SET status='cancelled', claim='', updated_at=NOW()
-WHERE id=$1 AND user_id=$2 AND status IN ('queued','running') RETURNING id, user_id, title, model, endpoint, target, status, step, completed, total, error, work, claim, deck_id, created_at, updated_at, parent_id
+WHERE id=$1 AND user_id=$2 AND status IN ('queued','running') RETURNING id, user_id, title, model, endpoint, target, status, step, completed, total, error, work, claim, deck_id, created_at, updated_at, parent_id, review
 `
 
 type CancelAgentJobParams struct {
@@ -140,6 +142,7 @@ func (q *Queries) CancelAgentJob(ctx context.Context, arg CancelAgentJobParams) 
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.ParentID,
+		&i.Review,
 	)
 	return i, err
 }
@@ -149,7 +152,7 @@ UPDATE agent_jobs SET status='running', claim=$1, updated_at=NOW()
 WHERE id = (SELECT id FROM agent_jobs
     WHERE status='queued' OR (status='running' AND updated_at < NOW() - INTERVAL '30 seconds')
     ORDER BY updated_at LIMIT 1 FOR UPDATE SKIP LOCKED)
-RETURNING id, user_id, title, model, endpoint, target, status, step, completed, total, error, work, claim, deck_id, created_at, updated_at, parent_id
+RETURNING id, user_id, title, model, endpoint, target, status, step, completed, total, error, work, claim, deck_id, created_at, updated_at, parent_id, review
 `
 
 func (q *Queries) ClaimAgentJob(ctx context.Context, claim string) (AgentJob, error) {
@@ -173,6 +176,7 @@ func (q *Queries) ClaimAgentJob(ctx context.Context, claim string) (AgentJob, er
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.ParentID,
+		&i.Review,
 	)
 	return i, err
 }
@@ -180,7 +184,7 @@ func (q *Queries) ClaimAgentJob(ctx context.Context, claim string) (AgentJob, er
 const createAgentJob = `-- name: CreateAgentJob :one
 INSERT INTO agent_jobs (id, user_id, title, model, endpoint, target, total, step, work, parent_id)
 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
-RETURNING id, user_id, title, model, endpoint, target, status, step, completed, total, error, work, claim, deck_id, created_at, updated_at, parent_id
+RETURNING id, user_id, title, model, endpoint, target, status, step, completed, total, error, work, claim, deck_id, created_at, updated_at, parent_id, review
 `
 
 type CreateAgentJobParams struct {
@@ -228,6 +232,7 @@ func (q *Queries) CreateAgentJob(ctx context.Context, arg CreateAgentJobParams) 
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.ParentID,
+		&i.Review,
 	)
 	return i, err
 }
@@ -267,7 +272,7 @@ func (q *Queries) DeleteDocument(ctx context.Context, arg DeleteDocumentParams) 
 }
 
 const getAgentJob = `-- name: GetAgentJob :one
-SELECT id, user_id, title, model, endpoint, target, status, step, completed, total, error, work, claim, deck_id, created_at, updated_at, parent_id FROM agent_jobs WHERE id = $1 AND user_id = $2
+SELECT id, user_id, title, model, endpoint, target, status, step, completed, total, error, work, claim, deck_id, created_at, updated_at, parent_id, review FROM agent_jobs WHERE id = $1 AND user_id = $2
 `
 
 type GetAgentJobParams struct {
@@ -296,6 +301,7 @@ func (q *Queries) GetAgentJob(ctx context.Context, arg GetAgentJobParams) (Agent
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.ParentID,
+		&i.Review,
 	)
 	return i, err
 }
@@ -341,7 +347,10 @@ func (q *Queries) HeartbeatAgentJob(ctx context.Context, arg HeartbeatAgentJobPa
 }
 
 const listAgentJobs = `-- name: ListAgentJobs :many
-SELECT id, title, status, step, completed, total, model, target, created_at, deck_id, error
+SELECT id, title, status, step, completed, total, model, target, created_at, deck_id, error,
+    CASE WHEN status='ready' AND jsonb_typeof(work->'Cards')='array'
+         THEN COALESCE((review->>'Count')::int,0) >= jsonb_array_length(work->'Cards')
+         ELSE FALSE END::boolean AS reviewed
 FROM agent_jobs j WHERE j.user_id = $1 AND NOT EXISTS (SELECT 1 FROM agent_jobs child WHERE child.parent_id=j.id AND child.user_id=j.user_id) ORDER BY created_at DESC
 `
 
@@ -357,6 +366,7 @@ type ListAgentJobsRow struct {
 	CreatedAt time.Time      `json:"created_at"`
 	DeckID    sql.NullString `json:"deck_id"`
 	Error     string         `json:"error"`
+	Reviewed  bool           `json:"reviewed"`
 }
 
 func (q *Queries) ListAgentJobs(ctx context.Context, userID int64) ([]ListAgentJobsRow, error) {
@@ -380,6 +390,7 @@ func (q *Queries) ListAgentJobs(ctx context.Context, userID int64) ([]ListAgentJ
 			&i.CreatedAt,
 			&i.DeckID,
 			&i.Error,
+			&i.Reviewed,
 		); err != nil {
 			return nil, err
 		}
@@ -436,7 +447,7 @@ func (q *Queries) ListDocuments(ctx context.Context, userID int64) ([]ListDocume
 }
 
 const lockAgentJob = `-- name: LockAgentJob :one
-SELECT id, user_id, title, model, endpoint, target, status, step, completed, total, error, work, claim, deck_id, created_at, updated_at, parent_id FROM agent_jobs WHERE id=$1 AND user_id=$2 FOR UPDATE
+SELECT id, user_id, title, model, endpoint, target, status, step, completed, total, error, work, claim, deck_id, created_at, updated_at, parent_id, review FROM agent_jobs WHERE id=$1 AND user_id=$2 FOR UPDATE
 `
 
 type LockAgentJobParams struct {
@@ -465,6 +476,7 @@ func (q *Queries) LockAgentJob(ctx context.Context, arg LockAgentJobParams) (Age
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.ParentID,
+		&i.Review,
 	)
 	return i, err
 }
@@ -495,7 +507,7 @@ func (q *Queries) PublishAgentJob(ctx context.Context, arg PublishAgentJobParams
 
 const retryAgentJob = `-- name: RetryAgentJob :one
 UPDATE agent_jobs SET status='queued', error='', updated_at=NOW()
-WHERE id=$1 AND user_id=$2 AND status IN ('failed','cancelled') RETURNING id, user_id, title, model, endpoint, target, status, step, completed, total, error, work, claim, deck_id, created_at, updated_at, parent_id
+WHERE id=$1 AND user_id=$2 AND status IN ('failed','cancelled') RETURNING id, user_id, title, model, endpoint, target, status, step, completed, total, error, work, claim, deck_id, created_at, updated_at, parent_id, review
 `
 
 type RetryAgentJobParams struct {
@@ -524,6 +536,7 @@ func (q *Queries) RetryAgentJob(ctx context.Context, arg RetryAgentJobParams) (A
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.ParentID,
+		&i.Review,
 	)
 	return i, err
 }
@@ -545,6 +558,49 @@ func (q *Queries) SaveAgentCards(ctx context.Context, arg SaveAgentCardsParams) 
 		return 0, err
 	}
 	return result.RowsAffected()
+}
+
+const saveAgentReview = `-- name: SaveAgentReview :one
+UPDATE agent_jobs SET review=$3, deck_id=$4
+WHERE id=$1 AND user_id=$2 RETURNING id, user_id, title, model, endpoint, target, status, step, completed, total, error, work, claim, deck_id, created_at, updated_at, parent_id, review
+`
+
+type SaveAgentReviewParams struct {
+	ID     string          `json:"id"`
+	UserID int64           `json:"user_id"`
+	Review json.RawMessage `json:"review"`
+	DeckID sql.NullString  `json:"deck_id"`
+}
+
+func (q *Queries) SaveAgentReview(ctx context.Context, arg SaveAgentReviewParams) (AgentJob, error) {
+	row := q.db.QueryRowContext(ctx, saveAgentReview,
+		arg.ID,
+		arg.UserID,
+		arg.Review,
+		arg.DeckID,
+	)
+	var i AgentJob
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.Title,
+		&i.Model,
+		&i.Endpoint,
+		&i.Target,
+		&i.Status,
+		&i.Step,
+		&i.Completed,
+		&i.Total,
+		&i.Error,
+		&i.Work,
+		&i.Claim,
+		&i.DeckID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.ParentID,
+		&i.Review,
+	)
+	return i, err
 }
 
 const saveAgentStep = `-- name: SaveAgentStep :execrows

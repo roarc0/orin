@@ -30,7 +30,7 @@
   const dueDecks = $derived(decks.filter(d => d.dueCount));
   const due = $derived(decks.reduce((sum, d) => sum + d.dueCount, 0));
   const cards = $derived(decks.reduce((sum, d) => sum + d.cardCount, 0));
-  const draft = $derived(activity.jobs.find(isActive) ?? activity.jobs.find(job => job.status === 'ready'));
+  const draft = $derived(activity.jobs.find(isActive) ?? activity.jobs.find(job => job.status === 'ready' && !job.reviewed));
   const title = $derived({ create: 'Add deck', edit: 'Rename and style', delete: 'Delete deck?' }[mode]);
 
   async function open(next: typeof mode, deck: Deck | null = null) {

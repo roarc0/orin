@@ -39,7 +39,7 @@ Press **F** or choose **Flag for edit** to keep studying and fix the note later.
 
 ## Deck builder
 
-Open **Agent** and describe what you want in one request. Include a count if you care about size. The model plans up to 100 cards. Choose a destination, or use **Improve with AI** on a deck. With a local model, mentioning one deck by name can preselect it. Check the destination before sending. The model can see up to 40 recent basic cards from that deck.
+Open **Agent** and describe what you want in one request. Include a count if you care about size. The model plans up to 100 cards. Choose a destination, or use **Improve with AI** on a deck. With a local model, mentioning one deck by name can preselect it. Check the destination before sending. The model gets the deck name and description, up to 40 recent basic cards and the card targets from the previous draft. It uses those examples to match the deck’s level and style. Orin checks the whole deck for matching fronts during generation and again at approval, ignoring case and repeated whitespace. Reworded duplicates can still slip through.
 
 **Attach** accepts up to eight text-based PDFs, TXT, Markdown or CSV files per request, 20 MB per file and 240,000 extracted characters in total. Scans need OCR first. Orin stores extracted text and reusable section summaries in your account’s **Documents** library. The original file stays in the browser. Deleting a document leaves material already copied to jobs and decks in place.
 
@@ -47,9 +47,11 @@ Open **Agent** and describe what you want in one request. Include a count if you
 
 Orin saves completed steps in PostgreSQL. Reopen jobs from **Decks** or **Agent → History**. After a server restart, the interrupted step can resume after its 30-second lease expires. Cancelled and failed jobs keep progress for manual retry. Changing the model or endpoint pauses existing work until you restore the original settings and retry.
 
-As cards arrive, open a row to edit it. Use the check mark to approve or the cross to reject. Press the same control again to undo. **Approve all** and **Reject all** affect every card generated so far. Later arrivals start pending. Streaming models show individual cards, while providers returning one response show a batch at a time. Decisions and edits survive reloads in the same tab.
+Open a row to edit it. **Approve** saves that card immediately, even while the model is writing the rest. The first approval creates a new deck if needed. You can edit the name and suggested description before that first approval. To change an existing deck’s description, review the suggestion and choose **Update description**. Streaming models show individual cards. Other providers may return a batch at a time.
 
-When generation finishes, **Create deck** or **Apply changes** saves only approved cards. You can also send a follow-up to revise the approved cards. With no approvals, the follow-up uses all cards except rejected ones. Earlier versions remain accessible through the conversation. New cards start due and edits retain their schedule. Approval is atomic and refuses changes to a card edited since the proposal. Published jobs retain the conversation. Delete individual versions to remove them from history.
+**Reject** removes a saved addition or restores the original version of an edited note. Orin refuses to remove studied or flagged additions and blocks undo if the card text changed elsewhere. **Approve all** and **Reject all** change the whole current proposal in one transaction. Cards that arrive later start pending. Decisions are stored in your account. Unsaved text edits stay in the current tab.
+
+After generation, use **Send follow-up** to ask for more cards or revise a specific number. Saved cards remain in the deck until you approve the proposed edits. Edits preserve scheduling. Earlier versions are linked in the conversation. Deleting a job keeps saved cards and removes the ability to reverse its changes from that job.
 
 ### Model setup
 

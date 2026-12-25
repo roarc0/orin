@@ -35,6 +35,8 @@ message DraftCard {
   string note_id = 4;
   string original_front = 5;
   string original_back = 6;
+  string decision = 7;
+  string applied_note_id = 8;
 }
 
 message Turn {
@@ -62,6 +64,10 @@ message Job {
   string destination = 16;
   string destination_name = 17;
   string query = 18;
+  int32 review_version = 19;
+  string description = 20;
+  string suggested_description = 21;
+  bool reviewed = 22;
 }
 message GetModelRequest {}
 message StartModelRequest {}
@@ -77,6 +83,7 @@ message CreateJobRequest {
   string destination = 9;
   string parent_id = 10;
   repeated DraftCard previous = 11;
+  int32 review_version = 12;
 }
 message ListJobsRequest {}
 message ListJobsResponse { repeated Job jobs = 1; }
@@ -91,6 +98,21 @@ message PublishJobRequest {
   repeated DraftCard cards = 3;
 }
 message PublishJobResponse { string deck_id = 1; }
+
+message CardDecision {
+  // One-based position in the append-only proposal.
+  int32 number = 1;
+  bool approve = 2;
+  string front = 3;
+  string back = 4;
+}
+message ReviewJobRequest {
+  string id = 1;
+  int32 review_version = 2;
+  repeated CardDecision changes = 3;
+  string title = 4;
+  optional string description = 5;
+}
 
 message ListDocumentsRequest {}
 message ListDocumentsResponse { repeated Document documents = 1; }
@@ -110,5 +132,6 @@ service AgentService {
   rpc CancelJob(CancelJobRequest) returns (Job);
   rpc RetryJob(RetryJobRequest) returns (Job);
   rpc DeleteJob(DeleteJobRequest) returns (DeleteJobResponse);
+  rpc ReviewJob(ReviewJobRequest) returns (Job);
   rpc PublishJob(PublishJobRequest) returns (PublishJobResponse);
 }

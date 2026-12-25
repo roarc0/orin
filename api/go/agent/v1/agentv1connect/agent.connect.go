@@ -58,6 +58,8 @@ const (
 	AgentServiceRetryJobProcedure = "/agent.v1.AgentService/RetryJob"
 	// AgentServiceDeleteJobProcedure is the fully-qualified name of the AgentService's DeleteJob RPC.
 	AgentServiceDeleteJobProcedure = "/agent.v1.AgentService/DeleteJob"
+	// AgentServiceReviewJobProcedure is the fully-qualified name of the AgentService's ReviewJob RPC.
+	AgentServiceReviewJobProcedure = "/agent.v1.AgentService/ReviewJob"
 	// AgentServicePublishJobProcedure is the fully-qualified name of the AgentService's PublishJob RPC.
 	AgentServicePublishJobProcedure = "/agent.v1.AgentService/PublishJob"
 )
@@ -75,6 +77,7 @@ type AgentServiceClient interface {
 	CancelJob(context.Context, *connect.Request[v1.CancelJobRequest]) (*connect.Response[v1.Job], error)
 	RetryJob(context.Context, *connect.Request[v1.RetryJobRequest]) (*connect.Response[v1.Job], error)
 	DeleteJob(context.Context, *connect.Request[v1.DeleteJobRequest]) (*connect.Response[v1.DeleteJobResponse], error)
+	ReviewJob(context.Context, *connect.Request[v1.ReviewJobRequest]) (*connect.Response[v1.Job], error)
 	PublishJob(context.Context, *connect.Request[v1.PublishJobRequest]) (*connect.Response[v1.PublishJobResponse], error)
 }
 
@@ -155,6 +158,12 @@ func NewAgentServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			connect.WithSchema(agentServiceMethods.ByName("DeleteJob")),
 			connect.WithClientOptions(opts...),
 		),
+		reviewJob: connect.NewClient[v1.ReviewJobRequest, v1.Job](
+			httpClient,
+			baseURL+AgentServiceReviewJobProcedure,
+			connect.WithSchema(agentServiceMethods.ByName("ReviewJob")),
+			connect.WithClientOptions(opts...),
+		),
 		publishJob: connect.NewClient[v1.PublishJobRequest, v1.PublishJobResponse](
 			httpClient,
 			baseURL+AgentServicePublishJobProcedure,
@@ -177,6 +186,7 @@ type agentServiceClient struct {
 	cancelJob      *connect.Client[v1.CancelJobRequest, v1.Job]
 	retryJob       *connect.Client[v1.RetryJobRequest, v1.Job]
 	deleteJob      *connect.Client[v1.DeleteJobRequest, v1.DeleteJobResponse]
+	reviewJob      *connect.Client[v1.ReviewJobRequest, v1.Job]
 	publishJob     *connect.Client[v1.PublishJobRequest, v1.PublishJobResponse]
 }
 
@@ -235,6 +245,11 @@ func (c *agentServiceClient) DeleteJob(ctx context.Context, req *connect.Request
 	return c.deleteJob.CallUnary(ctx, req)
 }
 
+// ReviewJob calls agent.v1.AgentService.ReviewJob.
+func (c *agentServiceClient) ReviewJob(ctx context.Context, req *connect.Request[v1.ReviewJobRequest]) (*connect.Response[v1.Job], error) {
+	return c.reviewJob.CallUnary(ctx, req)
+}
+
 // PublishJob calls agent.v1.AgentService.PublishJob.
 func (c *agentServiceClient) PublishJob(ctx context.Context, req *connect.Request[v1.PublishJobRequest]) (*connect.Response[v1.PublishJobResponse], error) {
 	return c.publishJob.CallUnary(ctx, req)
@@ -253,6 +268,7 @@ type AgentServiceHandler interface {
 	CancelJob(context.Context, *connect.Request[v1.CancelJobRequest]) (*connect.Response[v1.Job], error)
 	RetryJob(context.Context, *connect.Request[v1.RetryJobRequest]) (*connect.Response[v1.Job], error)
 	DeleteJob(context.Context, *connect.Request[v1.DeleteJobRequest]) (*connect.Response[v1.DeleteJobResponse], error)
+	ReviewJob(context.Context, *connect.Request[v1.ReviewJobRequest]) (*connect.Response[v1.Job], error)
 	PublishJob(context.Context, *connect.Request[v1.PublishJobRequest]) (*connect.Response[v1.PublishJobResponse], error)
 }
 
@@ -329,6 +345,12 @@ func NewAgentServiceHandler(svc AgentServiceHandler, opts ...connect.HandlerOpti
 		connect.WithSchema(agentServiceMethods.ByName("DeleteJob")),
 		connect.WithHandlerOptions(opts...),
 	)
+	agentServiceReviewJobHandler := connect.NewUnaryHandler(
+		AgentServiceReviewJobProcedure,
+		svc.ReviewJob,
+		connect.WithSchema(agentServiceMethods.ByName("ReviewJob")),
+		connect.WithHandlerOptions(opts...),
+	)
 	agentServicePublishJobHandler := connect.NewUnaryHandler(
 		AgentServicePublishJobProcedure,
 		svc.PublishJob,
@@ -359,6 +381,8 @@ func NewAgentServiceHandler(svc AgentServiceHandler, opts ...connect.HandlerOpti
 			agentServiceRetryJobHandler.ServeHTTP(w, r)
 		case AgentServiceDeleteJobProcedure:
 			agentServiceDeleteJobHandler.ServeHTTP(w, r)
+		case AgentServiceReviewJobProcedure:
+			agentServiceReviewJobHandler.ServeHTTP(w, r)
 		case AgentServicePublishJobProcedure:
 			agentServicePublishJobHandler.ServeHTTP(w, r)
 		default:
@@ -412,6 +436,10 @@ func (UnimplementedAgentServiceHandler) RetryJob(context.Context, *connect.Reque
 
 func (UnimplementedAgentServiceHandler) DeleteJob(context.Context, *connect.Request[v1.DeleteJobRequest]) (*connect.Response[v1.DeleteJobResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("agent.v1.AgentService.DeleteJob is not implemented"))
+}
+
+func (UnimplementedAgentServiceHandler) ReviewJob(context.Context, *connect.Request[v1.ReviewJobRequest]) (*connect.Response[v1.Job], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("agent.v1.AgentService.ReviewJob is not implemented"))
 }
 
 func (UnimplementedAgentServiceHandler) PublishJob(context.Context, *connect.Request[v1.PublishJobRequest]) (*connect.Response[v1.PublishJobResponse], error) {

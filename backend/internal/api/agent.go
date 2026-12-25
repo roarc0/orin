@@ -35,6 +35,10 @@ func agentResponse[T any](msg *T, err error) (*connect.Response[T], error) {
 		return connect.NewResponse(msg), nil
 	case errors.Is(err, sql.ErrNoRows):
 		return nil, connect.NewError(connect.CodeNotFound, errors.New("Job unavailable or already changed."))
+	case errors.Is(err, agent.ErrVersion):
+		return nil, connect.NewError(connect.CodeAborted, err)
+	case errors.Is(err, agent.ErrStudied), errors.Is(err, agent.ErrDescription):
+		return nil, connect.NewError(connect.CodeFailedPrecondition, err)
 	case errors.Is(err, agent.ErrDuplicate), errors.Is(err, agent.ErrStale), errors.Is(err, agent.ErrInvalid), errors.Is(err, agent.ErrChanged), errors.Is(err, agent.ErrDraft):
 		return nil, connect.NewError(connect.CodeInvalidArgument, err)
 	default:
@@ -106,6 +110,14 @@ func (h *AgentHandler) DeleteJob(ctx context.Context, req *connect.Request[pb.De
 		return nil, err
 	}
 	return agentResponse(&pb.DeleteJobResponse{}, h.service.Delete(ctx, uid, req.Msg.Id))
+}
+
+func (h *AgentHandler) ReviewJob(ctx context.Context, req *connect.Request[pb.ReviewJobRequest]) (*connect.Response[pb.Job], error) {
+	uid, err := h.owner(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return agentResponse(h.service.Review(ctx, uid, req.Msg))
 }
 
 func (h *AgentHandler) PublishJob(ctx context.Context, req *connect.Request[pb.PublishJobRequest]) (*connect.Response[pb.PublishJobResponse], error) {

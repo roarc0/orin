@@ -4,7 +4,10 @@ VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
 RETURNING *;
 
 -- name: ListAgentJobs :many
-SELECT id, title, status, step, completed, total, model, target, created_at, deck_id, error
+SELECT id, title, status, step, completed, total, model, target, created_at, deck_id, error,
+    CASE WHEN status='ready' AND jsonb_typeof(work->'Cards')='array'
+         THEN COALESCE((review->>'Count')::int,0) >= jsonb_array_length(work->'Cards')
+         ELSE FALSE END::boolean AS reviewed
 FROM agent_jobs j WHERE j.user_id = $1 AND NOT EXISTS (SELECT 1 FROM agent_jobs child WHERE child.parent_id=j.id AND child.user_id=j.user_id) ORDER BY created_at DESC;
 
 -- name: GetAgentJob :one
@@ -42,6 +45,10 @@ WHERE id=$1 AND claim=$2 AND status='running';
 -- name: LockAgentJob :one
 SELECT * FROM agent_jobs WHERE id=$1 AND user_id=$2 FOR UPDATE;
 
+-- name: SaveAgentReview :one
+UPDATE agent_jobs SET review=$3, deck_id=$4
+WHERE id=$1 AND user_id=$2 RETURNING *;
+
 -- name: PublishAgentJob :exec
 UPDATE agent_jobs SET status='published', deck_id=$3, title=$4, work=$5, updated_at=NOW()
 WHERE id=$1 AND user_id=$2;
@@ -68,7 +75,8 @@ DELETE FROM agent_documents WHERE id=$1 AND user_id=$2;
 SELECT n.public_id, COALESCE(n.fields->>'front','')::text AS front, COALESCE(n.fields->>'back','')::text AS back
 FROM notes n JOIN decks d ON n.deck_id=d.id JOIN card_types t ON t.id=n.card_type_id
 WHERE d.user_id=$1 AND d.public_id=$2 AND t.name='basic'
-ORDER BY n.updated_at DESC LIMIT 40;
+ORDER BY jsonb_exists(sqlc.arg(priority)::jsonb, n.public_id) DESC, n.updated_at DESC, n.id DESC
+LIMIT (40 + jsonb_array_length(sqlc.arg(priority)::jsonb));
 
 -- name: ApplyAgentEdit :execrows
 UPDATE notes n SET fields = n.fields || sqlc.arg(changes)::jsonb, updated_at=NOW()
@@ -79,4 +87,4 @@ AND n.public_id=$3 AND n.fields->>'front'=sqlc.arg(original_front)::text AND n.f
 -- name: AgentFrontExists :one
 SELECT EXISTS(SELECT 1 FROM notes n JOIN decks d ON d.id=n.deck_id
 WHERE d.user_id=$1 AND d.public_id=$2 AND n.public_id<>$3
-AND lower(trim(n.fields->>'front'))=lower(trim(sqlc.arg(front)::text)));
+AND lower(trim(regexp_replace(n.fields->>'front', '[[:space:]]+', ' ', 'g')))=lower(trim(regexp_replace(sqlc.arg(front)::text, '[[:space:]]+', ' ', 'g'))));

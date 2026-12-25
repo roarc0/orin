@@ -16,11 +16,11 @@ import (
 	"github.com/rs/xid"
 )
 
-var ErrDuplicate = errors.New("A question already exists in this deck. Edit or deselect it before saving.")
-var ErrStale = errors.New("An original card changed or was removed. Deselect that edit or request a fresh draft.")
+var ErrDuplicate = errors.New("This question already exists in the deck. Change the front or skip this proposal.")
+var ErrStale = errors.New("This card changed or was removed. Check the deck before requesting a new edit.")
 var ErrInvalid = errors.New("Check the request and source limits.")
 var ErrChanged = errors.New("The provider changed. Refresh before sending your material.")
-var ErrDraft = errors.New("Select distinct cards with a question and answer, and give the deck a title.")
+var ErrDraft = errors.New("Check the deck name and fill both sides of each card.")
 
 type Service struct {
 	conn     *sql.DB
@@ -79,12 +79,23 @@ func (s *Service) Create(ctx context.Context, uid int64, req *pb.CreateJobReques
 		if prev.Endpoint != req.Endpoint || prev.Model != req.Model {
 			return nil, ErrChanged
 		}
-		if prev.Status != "ready" || !w.Planning || len(req.Previous) > int(prev.Target) || len(req.Documents) > 0 || w.Search != "" {
+		interrupted := (prev.Status == "failed" || prev.Status == "cancelled") && prev.Step == "Writing cards"
+		if (prev.Status != "ready" && prev.Status != "published" && !interrupted) || !w.Planning || len(req.Previous) > int(prev.Target) || len(req.Documents) > 0 || w.Search != "" {
 			return nil, ErrInvalid
 		}
 		var prior work
 		if err = json.Unmarshal(prev.Work, &prior); err != nil {
 			return nil, err
+		}
+		parent, err := detail(prev, nil)
+		if err != nil {
+			return nil, err
+		}
+		if parent.ReviewVersion != req.ReviewVersion {
+			return nil, ErrVersion
+		}
+		if prev.Status == "published" && !prev.DeckID.Valid {
+			return nil, ErrStale
 		}
 		w.Turns = prior.Turns
 		w.LanguagePractice = prior.LanguagePractice
@@ -93,17 +104,24 @@ func (s *Service) Create(ctx context.Context, uid int64, req *pb.CreateJobReques
 		if len(w.Turns) == 0 {
 			w.Turns = []*pb.Turn{{Request: prev.Title, JobId: prev.ID}}
 		}
-		w.Destination = prior.Destination
+		w.Destination = parent.Destination
+		if prev.DeckID.Valid {
+			w.Destination = prev.DeckID.String
+		}
 		w.Sources = prior.Sources
-		w.Previous = prior.Cards
-		if len(req.Previous) > 0 {
-			w.Previous = nil
-			for _, c := range req.Previous {
-				if !validCard(strings.TrimSpace(c.GetFront()), strings.TrimSpace(c.GetBack())) {
+		for i, c := range parent.Cards {
+			if c.Decision == "rejected" {
+				w.Rejected = append(w.Rejected, clip(c.Front, 100))
+				continue
+			}
+			if len(req.Previous) == len(parent.Cards) {
+				c.Front, c.Back = strings.TrimSpace(req.Previous[i].GetFront()), strings.TrimSpace(req.Previous[i].GetBack())
+				if !validCard(c.Front, c.Back) {
 					return nil, ErrDraft
 				}
-				w.Previous = append(w.Previous, &pb.DraftCard{Front: c.Front, Back: c.Back})
 			}
+			w.PreviousNumbers = append(w.PreviousNumbers, i+1)
+			w.Previous = append(w.Previous, c)
 		}
 	}
 	if w.Destination != "" {
@@ -111,8 +129,15 @@ func (s *Service) Create(ctx context.Context, uid int64, req *pb.CreateJobReques
 		if err != nil {
 			return nil, err
 		}
-		w.DestinationName = d.Name
-		existing, err := q.AgentDeckNotes(ctx, db.AgentDeckNotesParams{UserID: uid, PublicID: w.Destination})
+		w.DestinationName, w.Description = d.Name, d.Description
+		priority := []string{}
+		for _, c := range w.Previous {
+			if id := targetNote(c); id != "" {
+				priority = append(priority, id)
+			}
+		}
+		ids, _ := json.Marshal(priority)
+		existing, err := q.AgentDeckNotes(ctx, db.AgentDeckNotesParams{UserID: uid, PublicID: w.Destination, Priority: ids})
 		if err != nil {
 			return nil, err
 		}
@@ -158,9 +183,15 @@ func detail(row db.AgentJob, err error) (*pb.Job, error) {
 	if err = json.Unmarshal(row.Work, &w); err != nil {
 		return nil, err
 	}
-	return &pb.Job{Id: row.ID, Title: row.Title, Status: row.Status, Step: row.Step,
+	j := &pb.Job{Id: row.ID, Title: row.Title, Status: row.Status, Step: row.Step,
 		Completed: row.Completed, Total: row.Total, Target: row.Target, Model: row.Model, Error: row.Error,
-		DeckId: row.DeckID.String, CreatedAt: row.CreatedAt.Format(time.RFC3339), Sources: w.Sources, Cards: w.Cards, Turns: w.Turns, Notice: w.Notice, Destination: w.Destination, DestinationName: w.DestinationName, Query: w.Query}, nil
+		DeckId: row.DeckID.String, CreatedAt: row.CreatedAt.Format(time.RFC3339), Sources: w.Sources, Cards: w.Cards, Turns: w.Turns, Notice: w.Notice, Destination: w.Destination, DestinationName: w.DestinationName, Query: w.Query, Description: w.Description, SuggestedDescription: w.SuggestedDescription}
+	var r review
+	if err = json.Unmarshal(row.Review, &r); err != nil {
+		return nil, err
+	}
+	r.overlay(j)
+	return j, nil
 }
 
 func (s *Service) List(ctx context.Context, uid int64) (*pb.ListJobsResponse, error) {
@@ -171,7 +202,7 @@ func (s *Service) List(ctx context.Context, uid int64) (*pb.ListJobsResponse, er
 	out := &pb.ListJobsResponse{}
 	for _, row := range rows {
 		out.Jobs = append(out.Jobs, &pb.Job{Id: row.ID, Title: row.Title, Status: row.Status, Step: row.Step, Completed: row.Completed,
-			Total: row.Total, Target: row.Target, Model: row.Model, Error: row.Error, DeckId: row.DeckID.String, CreatedAt: row.CreatedAt.Format(time.RFC3339)})
+			Total: row.Total, Target: row.Target, Model: row.Model, Error: row.Error, DeckId: row.DeckID.String, Reviewed: row.Reviewed, CreatedAt: row.CreatedAt.Format(time.RFC3339)})
 	}
 	return out, nil
 }
@@ -210,6 +241,13 @@ func (s *Service) Publish(ctx context.Context, uid int64, req *pb.PublishJobRequ
 	}
 	if j.Status == "published" && j.DeckID.Valid {
 		return &pb.PublishJobResponse{DeckId: j.DeckID.String}, nil
+	}
+	var decisions review
+	if err = json.Unmarshal(j.Review, &decisions); err != nil {
+		return nil, err
+	}
+	if decisions.Version != 0 {
+		return nil, ErrVersion
 	}
 	title := strings.TrimSpace(req.Title)
 	if j.Status != "ready" || !validTitle(title) || len(req.Cards) == 0 || len(req.Cards) > int(j.Target) {
@@ -253,12 +291,8 @@ func (s *Service) Publish(ctx context.Context, uid int64, req *pb.PublishJobRequ
 			}
 		}
 		if w.Destination != "" {
-			exists, err := q.AgentFrontExists(ctx, db.AgentFrontExistsParams{UserID: uid, PublicID: deckID, PublicID_2: card.NoteId, Front: front})
-			if err != nil {
+			if err := checkFront(ctx, q, uid, deckID, card.NoteId, front); err != nil {
 				return nil, err
-			}
-			if exists {
-				return nil, ErrDuplicate
 			}
 		}
 		if card.NoteId != "" {

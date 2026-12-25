@@ -258,6 +258,8 @@ type DraftCard struct {
 	NoteId        string `protobuf:"bytes,4,opt,name=note_id,json=noteId,proto3" json:"note_id,omitempty"`
 	OriginalFront string `protobuf:"bytes,5,opt,name=original_front,json=originalFront,proto3" json:"original_front,omitempty"`
 	OriginalBack  string `protobuf:"bytes,6,opt,name=original_back,json=originalBack,proto3" json:"original_back,omitempty"`
+	Decision      string `protobuf:"bytes,7,opt,name=decision,proto3" json:"decision,omitempty"`
+	AppliedNoteId string `protobuf:"bytes,8,opt,name=applied_note_id,json=appliedNoteId,proto3" json:"applied_note_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -334,6 +336,20 @@ func (x *DraftCard) GetOriginalBack() string {
 	return ""
 }
 
+func (x *DraftCard) GetDecision() string {
+	if x != nil {
+		return x.Decision
+	}
+	return ""
+}
+
+func (x *DraftCard) GetAppliedNoteId() string {
+	if x != nil {
+		return x.AppliedNoteId
+	}
+	return ""
+}
+
 type Turn struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Request       string                 `protobuf:"bytes,1,opt,name=request,proto3" json:"request,omitempty"`
@@ -395,27 +411,31 @@ func (x *Turn) GetJobId() string {
 }
 
 type Job struct {
-	state           protoimpl.MessageState `protogen:"open.v1"`
-	Id              string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	Title           string                 `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
-	Status          string                 `protobuf:"bytes,3,opt,name=status,proto3" json:"status,omitempty"`
-	Step            string                 `protobuf:"bytes,4,opt,name=step,proto3" json:"step,omitempty"`
-	Completed       int32                  `protobuf:"varint,5,opt,name=completed,proto3" json:"completed,omitempty"`
-	Total           int32                  `protobuf:"varint,6,opt,name=total,proto3" json:"total,omitempty"`
-	Error           string                 `protobuf:"bytes,7,opt,name=error,proto3" json:"error,omitempty"`
-	DeckId          string                 `protobuf:"bytes,8,opt,name=deck_id,json=deckId,proto3" json:"deck_id,omitempty"`
-	Model           string                 `protobuf:"bytes,9,opt,name=model,proto3" json:"model,omitempty"`
-	CreatedAt       string                 `protobuf:"bytes,10,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
-	Sources         []*Source              `protobuf:"bytes,11,rep,name=sources,proto3" json:"sources,omitempty"`
-	Cards           []*DraftCard           `protobuf:"bytes,12,rep,name=cards,proto3" json:"cards,omitempty"`
-	Target          int32                  `protobuf:"varint,13,opt,name=target,proto3" json:"target,omitempty"`
-	Turns           []*Turn                `protobuf:"bytes,14,rep,name=turns,proto3" json:"turns,omitempty"`
-	Notice          string                 `protobuf:"bytes,15,opt,name=notice,proto3" json:"notice,omitempty"`
-	Destination     string                 `protobuf:"bytes,16,opt,name=destination,proto3" json:"destination,omitempty"`
-	DestinationName string                 `protobuf:"bytes,17,opt,name=destination_name,json=destinationName,proto3" json:"destination_name,omitempty"`
-	Query           string                 `protobuf:"bytes,18,opt,name=query,proto3" json:"query,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	state                protoimpl.MessageState `protogen:"open.v1"`
+	Id                   string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Title                string                 `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
+	Status               string                 `protobuf:"bytes,3,opt,name=status,proto3" json:"status,omitempty"`
+	Step                 string                 `protobuf:"bytes,4,opt,name=step,proto3" json:"step,omitempty"`
+	Completed            int32                  `protobuf:"varint,5,opt,name=completed,proto3" json:"completed,omitempty"`
+	Total                int32                  `protobuf:"varint,6,opt,name=total,proto3" json:"total,omitempty"`
+	Error                string                 `protobuf:"bytes,7,opt,name=error,proto3" json:"error,omitempty"`
+	DeckId               string                 `protobuf:"bytes,8,opt,name=deck_id,json=deckId,proto3" json:"deck_id,omitempty"`
+	Model                string                 `protobuf:"bytes,9,opt,name=model,proto3" json:"model,omitempty"`
+	CreatedAt            string                 `protobuf:"bytes,10,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	Sources              []*Source              `protobuf:"bytes,11,rep,name=sources,proto3" json:"sources,omitempty"`
+	Cards                []*DraftCard           `protobuf:"bytes,12,rep,name=cards,proto3" json:"cards,omitempty"`
+	Target               int32                  `protobuf:"varint,13,opt,name=target,proto3" json:"target,omitempty"`
+	Turns                []*Turn                `protobuf:"bytes,14,rep,name=turns,proto3" json:"turns,omitempty"`
+	Notice               string                 `protobuf:"bytes,15,opt,name=notice,proto3" json:"notice,omitempty"`
+	Destination          string                 `protobuf:"bytes,16,opt,name=destination,proto3" json:"destination,omitempty"`
+	DestinationName      string                 `protobuf:"bytes,17,opt,name=destination_name,json=destinationName,proto3" json:"destination_name,omitempty"`
+	Query                string                 `protobuf:"bytes,18,opt,name=query,proto3" json:"query,omitempty"`
+	ReviewVersion        int32                  `protobuf:"varint,19,opt,name=review_version,json=reviewVersion,proto3" json:"review_version,omitempty"`
+	Description          string                 `protobuf:"bytes,20,opt,name=description,proto3" json:"description,omitempty"`
+	SuggestedDescription string                 `protobuf:"bytes,21,opt,name=suggested_description,json=suggestedDescription,proto3" json:"suggested_description,omitempty"`
+	Reviewed             bool                   `protobuf:"varint,22,opt,name=reviewed,proto3" json:"reviewed,omitempty"`
+	unknownFields        protoimpl.UnknownFields
+	sizeCache            protoimpl.SizeCache
 }
 
 func (x *Job) Reset() {
@@ -574,6 +594,34 @@ func (x *Job) GetQuery() string {
 	return ""
 }
 
+func (x *Job) GetReviewVersion() int32 {
+	if x != nil {
+		return x.ReviewVersion
+	}
+	return 0
+}
+
+func (x *Job) GetDescription() string {
+	if x != nil {
+		return x.Description
+	}
+	return ""
+}
+
+func (x *Job) GetSuggestedDescription() string {
+	if x != nil {
+		return x.SuggestedDescription
+	}
+	return ""
+}
+
+func (x *Job) GetReviewed() bool {
+	if x != nil {
+		return x.Reviewed
+	}
+	return false
+}
+
 type GetModelRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -659,6 +707,7 @@ type CreateJobRequest struct {
 	Destination    string                 `protobuf:"bytes,9,opt,name=destination,proto3" json:"destination,omitempty"`
 	ParentId       string                 `protobuf:"bytes,10,opt,name=parent_id,json=parentId,proto3" json:"parent_id,omitempty"`
 	Previous       []*DraftCard           `protobuf:"bytes,11,rep,name=previous,proto3" json:"previous,omitempty"`
+	ReviewVersion  int32                  `protobuf:"varint,12,opt,name=review_version,json=reviewVersion,proto3" json:"review_version,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -768,6 +817,13 @@ func (x *CreateJobRequest) GetPrevious() []*DraftCard {
 		return x.Previous
 	}
 	return nil
+}
+
+func (x *CreateJobRequest) GetReviewVersion() int32 {
+	if x != nil {
+		return x.ReviewVersion
+	}
+	return 0
 }
 
 type ListJobsRequest struct {
@@ -1166,6 +1222,151 @@ func (x *PublishJobResponse) GetDeckId() string {
 	return ""
 }
 
+type CardDecision struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// One-based position in the append-only proposal.
+	Number        int32  `protobuf:"varint,1,opt,name=number,proto3" json:"number,omitempty"`
+	Approve       bool   `protobuf:"varint,2,opt,name=approve,proto3" json:"approve,omitempty"`
+	Front         string `protobuf:"bytes,3,opt,name=front,proto3" json:"front,omitempty"`
+	Back          string `protobuf:"bytes,4,opt,name=back,proto3" json:"back,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CardDecision) Reset() {
+	*x = CardDecision{}
+	mi := &file_agent_v1_agent_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CardDecision) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CardDecision) ProtoMessage() {}
+
+func (x *CardDecision) ProtoReflect() protoreflect.Message {
+	mi := &file_agent_v1_agent_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CardDecision.ProtoReflect.Descriptor instead.
+func (*CardDecision) Descriptor() ([]byte, []int) {
+	return file_agent_v1_agent_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *CardDecision) GetNumber() int32 {
+	if x != nil {
+		return x.Number
+	}
+	return 0
+}
+
+func (x *CardDecision) GetApprove() bool {
+	if x != nil {
+		return x.Approve
+	}
+	return false
+}
+
+func (x *CardDecision) GetFront() string {
+	if x != nil {
+		return x.Front
+	}
+	return ""
+}
+
+func (x *CardDecision) GetBack() string {
+	if x != nil {
+		return x.Back
+	}
+	return ""
+}
+
+type ReviewJobRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	ReviewVersion int32                  `protobuf:"varint,2,opt,name=review_version,json=reviewVersion,proto3" json:"review_version,omitempty"`
+	Changes       []*CardDecision        `protobuf:"bytes,3,rep,name=changes,proto3" json:"changes,omitempty"`
+	Title         string                 `protobuf:"bytes,4,opt,name=title,proto3" json:"title,omitempty"`
+	Description   *string                `protobuf:"bytes,5,opt,name=description,proto3,oneof" json:"description,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ReviewJobRequest) Reset() {
+	*x = ReviewJobRequest{}
+	mi := &file_agent_v1_agent_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReviewJobRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReviewJobRequest) ProtoMessage() {}
+
+func (x *ReviewJobRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_agent_v1_agent_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReviewJobRequest.ProtoReflect.Descriptor instead.
+func (*ReviewJobRequest) Descriptor() ([]byte, []int) {
+	return file_agent_v1_agent_proto_rawDescGZIP(), []int{19}
+}
+
+func (x *ReviewJobRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *ReviewJobRequest) GetReviewVersion() int32 {
+	if x != nil {
+		return x.ReviewVersion
+	}
+	return 0
+}
+
+func (x *ReviewJobRequest) GetChanges() []*CardDecision {
+	if x != nil {
+		return x.Changes
+	}
+	return nil
+}
+
+func (x *ReviewJobRequest) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
+func (x *ReviewJobRequest) GetDescription() string {
+	if x != nil && x.Description != nil {
+		return *x.Description
+	}
+	return ""
+}
+
 type ListDocumentsRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -1174,7 +1375,7 @@ type ListDocumentsRequest struct {
 
 func (x *ListDocumentsRequest) Reset() {
 	*x = ListDocumentsRequest{}
-	mi := &file_agent_v1_agent_proto_msgTypes[18]
+	mi := &file_agent_v1_agent_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1186,7 +1387,7 @@ func (x *ListDocumentsRequest) String() string {
 func (*ListDocumentsRequest) ProtoMessage() {}
 
 func (x *ListDocumentsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_agent_v1_agent_proto_msgTypes[18]
+	mi := &file_agent_v1_agent_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1199,7 +1400,7 @@ func (x *ListDocumentsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListDocumentsRequest.ProtoReflect.Descriptor instead.
 func (*ListDocumentsRequest) Descriptor() ([]byte, []int) {
-	return file_agent_v1_agent_proto_rawDescGZIP(), []int{18}
+	return file_agent_v1_agent_proto_rawDescGZIP(), []int{20}
 }
 
 type ListDocumentsResponse struct {
@@ -1211,7 +1412,7 @@ type ListDocumentsResponse struct {
 
 func (x *ListDocumentsResponse) Reset() {
 	*x = ListDocumentsResponse{}
-	mi := &file_agent_v1_agent_proto_msgTypes[19]
+	mi := &file_agent_v1_agent_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1223,7 +1424,7 @@ func (x *ListDocumentsResponse) String() string {
 func (*ListDocumentsResponse) ProtoMessage() {}
 
 func (x *ListDocumentsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_agent_v1_agent_proto_msgTypes[19]
+	mi := &file_agent_v1_agent_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1236,7 +1437,7 @@ func (x *ListDocumentsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListDocumentsResponse.ProtoReflect.Descriptor instead.
 func (*ListDocumentsResponse) Descriptor() ([]byte, []int) {
-	return file_agent_v1_agent_proto_rawDescGZIP(), []int{19}
+	return file_agent_v1_agent_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *ListDocumentsResponse) GetDocuments() []*Document {
@@ -1255,7 +1456,7 @@ type GetDocumentRequest struct {
 
 func (x *GetDocumentRequest) Reset() {
 	*x = GetDocumentRequest{}
-	mi := &file_agent_v1_agent_proto_msgTypes[20]
+	mi := &file_agent_v1_agent_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1267,7 +1468,7 @@ func (x *GetDocumentRequest) String() string {
 func (*GetDocumentRequest) ProtoMessage() {}
 
 func (x *GetDocumentRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_agent_v1_agent_proto_msgTypes[20]
+	mi := &file_agent_v1_agent_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1280,7 +1481,7 @@ func (x *GetDocumentRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetDocumentRequest.ProtoReflect.Descriptor instead.
 func (*GetDocumentRequest) Descriptor() ([]byte, []int) {
-	return file_agent_v1_agent_proto_rawDescGZIP(), []int{20}
+	return file_agent_v1_agent_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *GetDocumentRequest) GetId() string {
@@ -1299,7 +1500,7 @@ type DeleteDocumentRequest struct {
 
 func (x *DeleteDocumentRequest) Reset() {
 	*x = DeleteDocumentRequest{}
-	mi := &file_agent_v1_agent_proto_msgTypes[21]
+	mi := &file_agent_v1_agent_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1311,7 +1512,7 @@ func (x *DeleteDocumentRequest) String() string {
 func (*DeleteDocumentRequest) ProtoMessage() {}
 
 func (x *DeleteDocumentRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_agent_v1_agent_proto_msgTypes[21]
+	mi := &file_agent_v1_agent_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1324,7 +1525,7 @@ func (x *DeleteDocumentRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteDocumentRequest.ProtoReflect.Descriptor instead.
 func (*DeleteDocumentRequest) Descriptor() ([]byte, []int) {
-	return file_agent_v1_agent_proto_rawDescGZIP(), []int{21}
+	return file_agent_v1_agent_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *DeleteDocumentRequest) GetId() string {
@@ -1342,7 +1543,7 @@ type DeleteDocumentResponse struct {
 
 func (x *DeleteDocumentResponse) Reset() {
 	*x = DeleteDocumentResponse{}
-	mi := &file_agent_v1_agent_proto_msgTypes[22]
+	mi := &file_agent_v1_agent_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1354,7 +1555,7 @@ func (x *DeleteDocumentResponse) String() string {
 func (*DeleteDocumentResponse) ProtoMessage() {}
 
 func (x *DeleteDocumentResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_agent_v1_agent_proto_msgTypes[22]
+	mi := &file_agent_v1_agent_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1367,7 +1568,7 @@ func (x *DeleteDocumentResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteDocumentResponse.ProtoReflect.Descriptor instead.
 func (*DeleteDocumentResponse) Descriptor() ([]byte, []int) {
-	return file_agent_v1_agent_proto_rawDescGZIP(), []int{22}
+	return file_agent_v1_agent_proto_rawDescGZIP(), []int{24}
 }
 
 var File_agent_v1_agent_proto protoreflect.FileDescriptor
@@ -1394,18 +1595,20 @@ const file_agent_v1_agent_proto_rawDesc = "" +
 	"\x06Source\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x18\n" +
 	"\asummary\x18\x02 \x01(\tR\asummary\x12\x10\n" +
-	"\x03url\x18\x03 \x01(\tR\x03url\"\xb2\x01\n" +
+	"\x03url\x18\x03 \x01(\tR\x03url\"\xf6\x01\n" +
 	"\tDraftCard\x12\x14\n" +
 	"\x05front\x18\x01 \x01(\tR\x05front\x12\x12\n" +
 	"\x04back\x18\x02 \x01(\tR\x04back\x12\x16\n" +
 	"\x06source\x18\x03 \x01(\x05R\x06source\x12\x17\n" +
 	"\anote_id\x18\x04 \x01(\tR\x06noteId\x12%\n" +
 	"\x0eoriginal_front\x18\x05 \x01(\tR\roriginalFront\x12#\n" +
-	"\roriginal_back\x18\x06 \x01(\tR\foriginalBack\"M\n" +
+	"\roriginal_back\x18\x06 \x01(\tR\foriginalBack\x12\x1a\n" +
+	"\bdecision\x18\a \x01(\tR\bdecision\x12&\n" +
+	"\x0fapplied_note_id\x18\b \x01(\tR\rappliedNoteId\"M\n" +
 	"\x04Turn\x12\x18\n" +
 	"\arequest\x18\x01 \x01(\tR\arequest\x12\x14\n" +
 	"\x05reply\x18\x02 \x01(\tR\x05reply\x12\x15\n" +
-	"\x06job_id\x18\x03 \x01(\tR\x05jobId\"\xff\x03\n" +
+	"\x06job_id\x18\x03 \x01(\tR\x05jobId\"\x99\x05\n" +
 	"\x03Job\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12\x16\n" +
@@ -1426,9 +1629,13 @@ const file_agent_v1_agent_proto_rawDesc = "" +
 	"\x06notice\x18\x0f \x01(\tR\x06notice\x12 \n" +
 	"\vdestination\x18\x10 \x01(\tR\vdestination\x12)\n" +
 	"\x10destination_name\x18\x11 \x01(\tR\x0fdestinationName\x12\x14\n" +
-	"\x05query\x18\x12 \x01(\tR\x05query\"\x11\n" +
+	"\x05query\x18\x12 \x01(\tR\x05query\x12%\n" +
+	"\x0ereview_version\x18\x13 \x01(\x05R\rreviewVersion\x12 \n" +
+	"\vdescription\x18\x14 \x01(\tR\vdescription\x123\n" +
+	"\x15suggested_description\x18\x15 \x01(\tR\x14suggestedDescription\x12\x1a\n" +
+	"\breviewed\x18\x16 \x01(\bR\breviewed\"\x11\n" +
 	"\x0fGetModelRequest\"\x13\n" +
-	"\x11StartModelRequest\"\xf9\x02\n" +
+	"\x11StartModelRequest\"\xa0\x03\n" +
 	"\x10CreateJobRequest\x12\x14\n" +
 	"\x05title\x18\x01 \x01(\tR\x05title\x12\"\n" +
 	"\finstructions\x18\x02 \x01(\tR\finstructions\x120\n" +
@@ -1441,7 +1648,8 @@ const file_agent_v1_agent_proto_rawDesc = "" +
 	"\vdestination\x18\t \x01(\tR\vdestination\x12\x1b\n" +
 	"\tparent_id\x18\n" +
 	" \x01(\tR\bparentId\x12/\n" +
-	"\bprevious\x18\v \x03(\v2\x13.agent.v1.DraftCardR\bprevious\"\x11\n" +
+	"\bprevious\x18\v \x03(\v2\x13.agent.v1.DraftCardR\bprevious\x12%\n" +
+	"\x0ereview_version\x18\f \x01(\x05R\rreviewVersion\"\x11\n" +
 	"\x0fListJobsRequest\"5\n" +
 	"\x10ListJobsResponse\x12!\n" +
 	"\x04jobs\x18\x01 \x03(\v2\r.agent.v1.JobR\x04jobs\"\x1f\n" +
@@ -1459,7 +1667,19 @@ const file_agent_v1_agent_proto_rawDesc = "" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12)\n" +
 	"\x05cards\x18\x03 \x03(\v2\x13.agent.v1.DraftCardR\x05cards\"-\n" +
 	"\x12PublishJobResponse\x12\x17\n" +
-	"\adeck_id\x18\x01 \x01(\tR\x06deckId\"\x16\n" +
+	"\adeck_id\x18\x01 \x01(\tR\x06deckId\"j\n" +
+	"\fCardDecision\x12\x16\n" +
+	"\x06number\x18\x01 \x01(\x05R\x06number\x12\x18\n" +
+	"\aapprove\x18\x02 \x01(\bR\aapprove\x12\x14\n" +
+	"\x05front\x18\x03 \x01(\tR\x05front\x12\x12\n" +
+	"\x04back\x18\x04 \x01(\tR\x04back\"\xc8\x01\n" +
+	"\x10ReviewJobRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12%\n" +
+	"\x0ereview_version\x18\x02 \x01(\x05R\rreviewVersion\x120\n" +
+	"\achanges\x18\x03 \x03(\v2\x16.agent.v1.CardDecisionR\achanges\x12\x14\n" +
+	"\x05title\x18\x04 \x01(\tR\x05title\x12%\n" +
+	"\vdescription\x18\x05 \x01(\tH\x00R\vdescription\x88\x01\x01B\x0e\n" +
+	"\f_description\"\x16\n" +
 	"\x14ListDocumentsRequest\"I\n" +
 	"\x15ListDocumentsResponse\x120\n" +
 	"\tdocuments\x18\x01 \x03(\v2\x12.agent.v1.DocumentR\tdocuments\"$\n" +
@@ -1467,7 +1687,7 @@ const file_agent_v1_agent_proto_rawDesc = "" +
 	"\x02id\x18\x01 \x01(\tR\x02id\"'\n" +
 	"\x15DeleteDocumentRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\"\x18\n" +
-	"\x16DeleteDocumentResponse2\x94\x06\n" +
+	"\x16DeleteDocumentResponse2\xcc\x06\n" +
 	"\fAgentService\x12P\n" +
 	"\rListDocuments\x12\x1e.agent.v1.ListDocumentsRequest\x1a\x1f.agent.v1.ListDocumentsResponse\x12?\n" +
 	"\vGetDocument\x12\x1c.agent.v1.GetDocumentRequest\x1a\x12.agent.v1.Document\x12S\n" +
@@ -1480,7 +1700,8 @@ const file_agent_v1_agent_proto_rawDesc = "" +
 	"\x06GetJob\x12\x17.agent.v1.GetJobRequest\x1a\r.agent.v1.Job\x126\n" +
 	"\tCancelJob\x12\x1a.agent.v1.CancelJobRequest\x1a\r.agent.v1.Job\x124\n" +
 	"\bRetryJob\x12\x19.agent.v1.RetryJobRequest\x1a\r.agent.v1.Job\x12D\n" +
-	"\tDeleteJob\x12\x1a.agent.v1.DeleteJobRequest\x1a\x1b.agent.v1.DeleteJobResponse\x12G\n" +
+	"\tDeleteJob\x12\x1a.agent.v1.DeleteJobRequest\x1a\x1b.agent.v1.DeleteJobResponse\x126\n" +
+	"\tReviewJob\x12\x1a.agent.v1.ReviewJobRequest\x1a\r.agent.v1.Job\x12G\n" +
 	"\n" +
 	"PublishJob\x12\x1b.agent.v1.PublishJobRequest\x1a\x1c.agent.v1.PublishJobResponseB\x8a\x01\n" +
 	"\fcom.agent.v1B\n" +
@@ -1498,7 +1719,7 @@ func file_agent_v1_agent_proto_rawDescGZIP() []byte {
 	return file_agent_v1_agent_proto_rawDescData
 }
 
-var file_agent_v1_agent_proto_msgTypes = make([]protoimpl.MessageInfo, 23)
+var file_agent_v1_agent_proto_msgTypes = make([]protoimpl.MessageInfo, 25)
 var file_agent_v1_agent_proto_goTypes = []any{
 	(*Model)(nil),                  // 0: agent.v1.Model
 	(*Document)(nil),               // 1: agent.v1.Document
@@ -1518,11 +1739,13 @@ var file_agent_v1_agent_proto_goTypes = []any{
 	(*DeleteJobResponse)(nil),      // 15: agent.v1.DeleteJobResponse
 	(*PublishJobRequest)(nil),      // 16: agent.v1.PublishJobRequest
 	(*PublishJobResponse)(nil),     // 17: agent.v1.PublishJobResponse
-	(*ListDocumentsRequest)(nil),   // 18: agent.v1.ListDocumentsRequest
-	(*ListDocumentsResponse)(nil),  // 19: agent.v1.ListDocumentsResponse
-	(*GetDocumentRequest)(nil),     // 20: agent.v1.GetDocumentRequest
-	(*DeleteDocumentRequest)(nil),  // 21: agent.v1.DeleteDocumentRequest
-	(*DeleteDocumentResponse)(nil), // 22: agent.v1.DeleteDocumentResponse
+	(*CardDecision)(nil),           // 18: agent.v1.CardDecision
+	(*ReviewJobRequest)(nil),       // 19: agent.v1.ReviewJobRequest
+	(*ListDocumentsRequest)(nil),   // 20: agent.v1.ListDocumentsRequest
+	(*ListDocumentsResponse)(nil),  // 21: agent.v1.ListDocumentsResponse
+	(*GetDocumentRequest)(nil),     // 22: agent.v1.GetDocumentRequest
+	(*DeleteDocumentRequest)(nil),  // 23: agent.v1.DeleteDocumentRequest
+	(*DeleteDocumentResponse)(nil), // 24: agent.v1.DeleteDocumentResponse
 }
 var file_agent_v1_agent_proto_depIdxs = []int32{
 	2,  // 0: agent.v1.Document.summaries:type_name -> agent.v1.Source
@@ -1533,36 +1756,39 @@ var file_agent_v1_agent_proto_depIdxs = []int32{
 	3,  // 5: agent.v1.CreateJobRequest.previous:type_name -> agent.v1.DraftCard
 	5,  // 6: agent.v1.ListJobsResponse.jobs:type_name -> agent.v1.Job
 	3,  // 7: agent.v1.PublishJobRequest.cards:type_name -> agent.v1.DraftCard
-	1,  // 8: agent.v1.ListDocumentsResponse.documents:type_name -> agent.v1.Document
-	18, // 9: agent.v1.AgentService.ListDocuments:input_type -> agent.v1.ListDocumentsRequest
-	20, // 10: agent.v1.AgentService.GetDocument:input_type -> agent.v1.GetDocumentRequest
-	21, // 11: agent.v1.AgentService.DeleteDocument:input_type -> agent.v1.DeleteDocumentRequest
-	6,  // 12: agent.v1.AgentService.GetModel:input_type -> agent.v1.GetModelRequest
-	7,  // 13: agent.v1.AgentService.StartModel:input_type -> agent.v1.StartModelRequest
-	8,  // 14: agent.v1.AgentService.CreateJob:input_type -> agent.v1.CreateJobRequest
-	9,  // 15: agent.v1.AgentService.ListJobs:input_type -> agent.v1.ListJobsRequest
-	11, // 16: agent.v1.AgentService.GetJob:input_type -> agent.v1.GetJobRequest
-	12, // 17: agent.v1.AgentService.CancelJob:input_type -> agent.v1.CancelJobRequest
-	13, // 18: agent.v1.AgentService.RetryJob:input_type -> agent.v1.RetryJobRequest
-	14, // 19: agent.v1.AgentService.DeleteJob:input_type -> agent.v1.DeleteJobRequest
-	16, // 20: agent.v1.AgentService.PublishJob:input_type -> agent.v1.PublishJobRequest
-	19, // 21: agent.v1.AgentService.ListDocuments:output_type -> agent.v1.ListDocumentsResponse
-	1,  // 22: agent.v1.AgentService.GetDocument:output_type -> agent.v1.Document
-	22, // 23: agent.v1.AgentService.DeleteDocument:output_type -> agent.v1.DeleteDocumentResponse
-	0,  // 24: agent.v1.AgentService.GetModel:output_type -> agent.v1.Model
-	0,  // 25: agent.v1.AgentService.StartModel:output_type -> agent.v1.Model
-	5,  // 26: agent.v1.AgentService.CreateJob:output_type -> agent.v1.Job
-	10, // 27: agent.v1.AgentService.ListJobs:output_type -> agent.v1.ListJobsResponse
-	5,  // 28: agent.v1.AgentService.GetJob:output_type -> agent.v1.Job
-	5,  // 29: agent.v1.AgentService.CancelJob:output_type -> agent.v1.Job
-	5,  // 30: agent.v1.AgentService.RetryJob:output_type -> agent.v1.Job
-	15, // 31: agent.v1.AgentService.DeleteJob:output_type -> agent.v1.DeleteJobResponse
-	17, // 32: agent.v1.AgentService.PublishJob:output_type -> agent.v1.PublishJobResponse
-	21, // [21:33] is the sub-list for method output_type
-	9,  // [9:21] is the sub-list for method input_type
-	9,  // [9:9] is the sub-list for extension type_name
-	9,  // [9:9] is the sub-list for extension extendee
-	0,  // [0:9] is the sub-list for field type_name
+	18, // 8: agent.v1.ReviewJobRequest.changes:type_name -> agent.v1.CardDecision
+	1,  // 9: agent.v1.ListDocumentsResponse.documents:type_name -> agent.v1.Document
+	20, // 10: agent.v1.AgentService.ListDocuments:input_type -> agent.v1.ListDocumentsRequest
+	22, // 11: agent.v1.AgentService.GetDocument:input_type -> agent.v1.GetDocumentRequest
+	23, // 12: agent.v1.AgentService.DeleteDocument:input_type -> agent.v1.DeleteDocumentRequest
+	6,  // 13: agent.v1.AgentService.GetModel:input_type -> agent.v1.GetModelRequest
+	7,  // 14: agent.v1.AgentService.StartModel:input_type -> agent.v1.StartModelRequest
+	8,  // 15: agent.v1.AgentService.CreateJob:input_type -> agent.v1.CreateJobRequest
+	9,  // 16: agent.v1.AgentService.ListJobs:input_type -> agent.v1.ListJobsRequest
+	11, // 17: agent.v1.AgentService.GetJob:input_type -> agent.v1.GetJobRequest
+	12, // 18: agent.v1.AgentService.CancelJob:input_type -> agent.v1.CancelJobRequest
+	13, // 19: agent.v1.AgentService.RetryJob:input_type -> agent.v1.RetryJobRequest
+	14, // 20: agent.v1.AgentService.DeleteJob:input_type -> agent.v1.DeleteJobRequest
+	19, // 21: agent.v1.AgentService.ReviewJob:input_type -> agent.v1.ReviewJobRequest
+	16, // 22: agent.v1.AgentService.PublishJob:input_type -> agent.v1.PublishJobRequest
+	21, // 23: agent.v1.AgentService.ListDocuments:output_type -> agent.v1.ListDocumentsResponse
+	1,  // 24: agent.v1.AgentService.GetDocument:output_type -> agent.v1.Document
+	24, // 25: agent.v1.AgentService.DeleteDocument:output_type -> agent.v1.DeleteDocumentResponse
+	0,  // 26: agent.v1.AgentService.GetModel:output_type -> agent.v1.Model
+	0,  // 27: agent.v1.AgentService.StartModel:output_type -> agent.v1.Model
+	5,  // 28: agent.v1.AgentService.CreateJob:output_type -> agent.v1.Job
+	10, // 29: agent.v1.AgentService.ListJobs:output_type -> agent.v1.ListJobsResponse
+	5,  // 30: agent.v1.AgentService.GetJob:output_type -> agent.v1.Job
+	5,  // 31: agent.v1.AgentService.CancelJob:output_type -> agent.v1.Job
+	5,  // 32: agent.v1.AgentService.RetryJob:output_type -> agent.v1.Job
+	15, // 33: agent.v1.AgentService.DeleteJob:output_type -> agent.v1.DeleteJobResponse
+	5,  // 34: agent.v1.AgentService.ReviewJob:output_type -> agent.v1.Job
+	17, // 35: agent.v1.AgentService.PublishJob:output_type -> agent.v1.PublishJobResponse
+	23, // [23:36] is the sub-list for method output_type
+	10, // [10:23] is the sub-list for method input_type
+	10, // [10:10] is the sub-list for extension type_name
+	10, // [10:10] is the sub-list for extension extendee
+	0,  // [0:10] is the sub-list for field type_name
 }
 
 func init() { file_agent_v1_agent_proto_init() }
@@ -1570,13 +1796,14 @@ func file_agent_v1_agent_proto_init() {
 	if File_agent_v1_agent_proto != nil {
 		return
 	}
+	file_agent_v1_agent_proto_msgTypes[19].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_agent_v1_agent_proto_rawDesc), len(file_agent_v1_agent_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   23,
+			NumMessages:   25,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
