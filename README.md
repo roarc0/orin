@@ -31,6 +31,10 @@ This command moves the local decks with their notes, schedules, review history, 
 
 Use the deck menu to pin a deck, archive it or make a copy with a fresh schedule. Archived decks stay in backups and leave the daily queue. **Rename and style** also lets you assign comma-separated topics and set **New cards / day**. Leave it empty for unlimited, or use zero to pause introductions. A first logged review spends one slot, including Again. Undo returns it. The limit resets at midnight in the time zone saved with the setting. Practice stays available.
 
+Choose **Topics** to assign a topic to several decks, rename it or pick its color. Select multiple topics to see decks matching any of them. **Study selected topics** starts a short due session. **Save filter** remembers the current search, topics, sort order and archive view in your account.
+
+Move a deck or note to Trash and use **Undo** within ten seconds. Later, restore a deck from **Decks → Trash** or a note from **Browse → Trash**. Restore the deck first if both are in Trash. Schedules and review history survive. Trash has no automatic expiry.
+
 The daily ring tracks your daily goal. Without a goal it compares today's reviews with reviews plus cards due now. The time estimate assumes 15 seconds per card. **Learning** covers previously studied cards with fewer than two consecutive successful reviews. **Mature** measures the share with a successful review and an interval of at least 21 days. Topic filters narrow the library list. The daily session covers all active decks.
 
 On a deck page, choose **Paste a batch** and copy up to 200 tab-separated question and answer pairs (256 KiB total). Preview checks the deck and the pasted rows for matching questions, ignoring case, extra whitespace and supported text formatting. Adding saves the ready rows together and keeps skipped rows in the dialog for correction. Use the regular editor for cloze notes.
@@ -38,6 +42,8 @@ On a deck page, choose **Paste a batch** and copy up to 200 tab-separated questi
 Choose **Flagged** on the deck page to narrow the list. Open a note and use the drawer arrows to browse the results. Save or cancel edits before moving to another note.
 
 ## Daily review
+
+**Coach picks** offers up to ten practice cards across active decks. It checks the last four scheduled ratings in the past 30 days, weighting recent misses and Again more heavily. Two consecutive Good or Easy ratings clear the recommendation. Practice leaves your schedule and recommendations unchanged.
 
 Open **Decks** or **Review** to study due cards across your decks. With more than ten due, choose **Study 10** for a short session or **Review all** to work through the queue. Previously studied cards come first. To focus on one subject, use **Study** on its deck.
 
@@ -101,6 +107,14 @@ Choose **Restore backup** and check the deck names and counts before confirming.
 
 Orin v2 includes deck styles, notes, flags, suspension, active and retired cards, schedules and review history. Older v1 files lack flags, last review times and review history. The backup excludes trash, account settings, undo state, agent jobs and source documents. Use a PostgreSQL backup for full server recovery.
 
+### Automatic server backups
+
+The bundled Compose stack starts a backup service with `just dev`. It takes one snapshot per UTC day while running and catches up on startup. Each dump must restore into an isolated PostgreSQL instance and match the snapshot counts for decks, notes, cards and reviews before rotation. **Transfer** shows the last verification time and warns after 48 hours.
+
+The `backups` Docker volume keeps seven daily and four weekly snapshots. These unencrypted files include all accounts, sessions, trash and documents. Restrict access and keep a separate protected copy off the machine. Removing Compose volumes destroys local backups.
+
+To recover, list snapshots with `docker compose exec backups ls /var/lib/postgresql/data/orin-backups`. Use `docker compose cp` to copy a chosen dump to a private directory. Restore into an empty, isolated PostgreSQL 16 database with `pg_restore --exit-on-error --no-owner --no-acl -d orin_recovery snapshot.dump`. Verify the restored data before switching servers.
+
 ## Deck builder
 
 From a deck, choose **Audit deck** and confirm the model before starting. Orin checks the deck for repeated prompts and sends note text in batches to the configured model. Review suggested corrections, possible gaps and uncertain claims. Audit findings are suggestions and may be incorrect. Check dated facts against your sources. Only basic text cards support direct corrections. Approve or reject individual proposals or review up to 100 at once.
@@ -109,9 +123,15 @@ Orin syncs the unsent text of a new request opened from **Agent**, along with ed
 
 Open **Agent** and describe what you want in one request. Include a count if you care about size. The model plans up to 100 cards. Choose a destination, or use **Improve with AI** on a deck. With a local model, mentioning one deck by name can preselect it. Check the destination before sending. The model gets the deck name and description, up to 40 recent basic cards and the card targets from the previous draft. It uses those examples to match the deck’s level and style. Orin checks the whole deck for matching fronts during generation and again at approval, ignoring case and repeated whitespace. Reworded duplicates can still slip through.
 
+Select **Plan first** to review up to 12 topics, reorder them or edit the public search query before research begins. Clear the query to skip the search. On an existing deck, **Propose new cards only** prevents edits. Approving the plan starts the background job. You still approve each proposed change.
+
+Choose a difficulty or leave it automatic. **Cloze** proposes new notes with one Anki `{{c1::answer}}` blank and an explanation on the back. The normal editor still supports multiple blanks.
+
 **Attach** accepts up to eight text-based PDFs, TXT, Markdown or CSV files per request, 20 MB per file and 240,000 extracted characters in total. Scans need OCR first. Orin stores extracted text and reusable section summaries in your account’s **Documents** library. The original file stays in the browser. Deleting a document leaves material already copied to jobs and decks in place.
 
-**Web** is opt-in and separate from documents. The model turns your request into a short query for English Wikipedia, or Google via Serper if you set `ORIN_SERPER_API_KEY`. Avoid private information in web requests. Orin shows the query and snippets, and flags missing results. Check generated answers even when links are available.
+Open **Original passage** in a document proposal to check the extracted section. On saved cards, reveal the answer and expand **Source** for the passage or web snippet. Multi-page PDFs show the section’s page range. A reference identifies the material used and does not guarantee factual support. Source excerpts are part of the note and can appear in downloaded Orin backups.
+
+**Web** is opt-in. Combine it with documents using **Plan first**. The model turns your request into a short query for English Wikipedia, or Google via Serper if you set `ORIN_SERPER_API_KEY`. Avoid private information in web requests. Orin shows the query and snippets, and flags missing results. Check generated answers even when links are available.
 
 Orin saves completed steps in PostgreSQL. Reopen jobs from **Decks** or **Agent → Conversations**. Search earlier messages, replies or deck names and filter running jobs or pending approvals. Find reusable documents by filename below the request box. After a server restart, the interrupted step can resume after its 30-second lease expires. Cancelled and failed jobs keep progress for manual retry. Changing the model or endpoint pauses existing work until you restore the original settings and retry.
 

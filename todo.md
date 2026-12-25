@@ -14,8 +14,8 @@ Squirrel paths below are relative to `~/repos/squirrel`.
 - [x] **Color, icon, rename and export from the list.** The ⋮ menu on each deck card offers **Rename and style**, **Export for Anki** and **Export Orin backup**. Colors are daisyUI theme tokens and icons come from a server-checked Lucide allowlist. Both survive native JSON round trips, and renames that leave them unset keep the current style.
 - [x] **Organize.** Pin, archive, duplicate with fresh schedules, search and sort by name, last studied or due count. Switch between a grid and a compact list. A mature card has reached an interval of at least 21 days.
 - [x] **Topic groups.** Assign comma-separated topics in the deck editor. Filter by topic and collapse groups. Native backups preserve topics, pins, archive state and limits.
-- [ ] **Topic management.** Add bulk assignment, account-wide rename and color controls, multi-topic selection and study sessions scoped to selected topics.
-- [ ] **Undo instead of confirm.** Delete and archive happen at once and show an **Undo** toast for 10 seconds. Back this with a soft delete that is purged later, so a misclick never loses a deck.
+- [x] **Topic management.** Assign topics in bulk, rename and color them, save account filters and study across selected topics.
+- [x] **Undo instead of confirm.** Share a ten-second Undo notice for deck archive, deck trash and note trash. Restore later from Trash with scheduling history intact.
 
 ## Import, export and backup
 
@@ -25,7 +25,7 @@ Squirrel paths below are relative to `~/repos/squirrel`.
 - [ ] **Anki transfer preview.** Show unsupported fields, templates, media and scheduling losses for individual deck exports.
 - [x] **Richer Anki imports.** Preview names, samples, duplicates and conversion warnings. Merge into a deck or create separate decks. Read legacy and compressed media manifests and round-trip supported images and audio.
 - [ ] **Transfer history.** Show progress and past results.
-- [ ] **Scheduled backups.** Run a nightly `pg_dump` with retention (7 daily, 4 weekly), plus a monthly restore drill into a throwaway database that compares row counts. Show the last successful backup in the UI.
+- [x] **Scheduled backups.** Verify each daily server backup by restoring and counting rows. Keep seven daily and four weekly snapshots and display the verification time in Transfer.
 - [ ] **Safe uploads.** Cap upload size, guard `.apkg` extraction against zip bombs and path traversal, and stream large files instead of buffering them in memory.
 - [x] **Paste a batch.** Paste tab-separated question and answer pairs. Preview them, highlight duplicates, save valid rows in one operation and keep bad rows for fixing.
 
@@ -48,7 +48,7 @@ Squirrel paths below are relative to `~/repos/squirrel`.
 - [x] **Agent workspace.** Search requests and replies, filter active jobs and pending approvals, reuse documents and summaries, and review live proposals beside the conversation. Follow-ups keep earlier turns.
 - [x] **Tutor handoff.** Open a saved Agent conversation with the selected card and optional recent discussion. Review proposals without leaving study.
 - [x] **Deck audit.** Inspect each batch for ambiguity, answer leaks, repeated prompts, gaps and uncertain facts. Show reasons and allow individual or bulk review.
-- [ ] **Full Agent mode.** Let the learner edit a task plan and choose allowed operations before a longer run.
+- [x] **Full Agent mode.** Choose Plan first, edit the outline and search query, combine sources, restrict edits and approve proposals as they arrive.
 - [x] **Draft sync.** Save a new request’s text, unsent follow-ups, rejection feedback, deck details and edited proposals per account. Keep uploaded files local until submission.
 - [x] **Requests and revisions.** Use a single request to plan the size and topic. Reuse saved documents and summaries. Review the conversation beside proposed additions or edits to an existing deck. Keep the original schedule and reject stale edits. Carry approved note IDs through follow-ups, propose deck descriptions and check normalized fronts across the deck.
 - [x] **Live review.** Preview complete cards as they arrive. Edit, approve or reject individually or in bulk. Save each approval immediately and reverse the addition or edit on rejection. Bulk changes are atomic. New arrivals start pending. Test partial responses, cancellation, double approval and account isolation.
@@ -56,13 +56,15 @@ Squirrel paths below are relative to `~/repos/squirrel`.
 - [x] **Language practice.** Keep translations, pronunciation and examples on the back. Separate model examples into front and back fields and split arrow pairs before duplicate checks.
 - [x] **Explain this card.** Ask about a revealed card or the last miss. Get examples, mnemonics and explanations. Review proposed rewrites, splits and related cards in place or through the Agent inbox.
 - [ ] **Measure.** Run a representative textbook and track coverage, unsupported answers, time per section and retries. Never log source text.
-- [ ] **Later.** OCR, office documents, excerpt citations, cloze drafts, difficulty control and regeneration of weak cards.
+- [x] **Grounded drafts.** Show document passages, PDF page ranges and web snippets behind revealed answers. Offer Anki cloze drafts and difficulty levels.
+- [ ] **Later.** OCR, office documents, sentence-level highlighting and regeneration of weak cards.
 
 ## Study
 
 - [x] **Fast rating.** On the keyboard, Space reveals, 1–4 rates, U undoes and E edits, with a `?` overlay listing the keys. Disable shortcuts while an editor has focus. Add tap-to-reveal alongside mobile swipes.
 - [x] **New-card limits.** Set a daily limit of new cards per deck, so a large import does not flood one day. Show remaining new cards next to due cards.
 - [x] **Stats and forecast.** Study activity, streaks, 30-day recall and a seven-day forecast by deck, with drill-down to difficult notes. Local days exclude practice and undone ratings.
+- [x] **Coach picks.** Recommend practice across decks and topics using recent scheduled ratings.
 - [x] **Leech rescue.** List cards with repeated lapses, and offer to split, rewrite (optionally with the agent) or pause each one.
 - [x] **Card browser and quick search.** Use ⌘K to search both sides, decks and jobs. Filter by schedule, type, status or repeated fronts. Edit in a drawer and undo bulk moves, replacements, flags, suspension and trash.
 - [x] **Study tools.** Standard review, reverse sides, listening, typing and local read-aloud with per-deck voice overrides. Keep the same underlying notes. Display formatting and tutor edits during review.
@@ -76,7 +78,7 @@ Squirrel paths below are relative to `~/repos/squirrel`.
 
 - [x] **Command palette.** Jump to decks and study sessions, search cards, create decks, start audits and reach account settings. Transfer lives in the account menu.
 - [ ] **Two tabs.** Evaluate whether Decks and Agent alone work better than the current direct Review and Stats links.
-- [ ] **Toasts.** One shared store for saved, exported, failed and **Undo** messages, announced to screen readers. Replace the `alert()` in `EditableText`. This backs the undo and optimistic-edit items below.
+- [ ] **Toasts.** Extend shared feedback to saves, exports and failures across screens. Deck and note actions already share Undo, and inline editing keeps failed drafts.
 - [ ] **Optimistic edits.** Renames, flags and ratings update immediately and roll back with a toast if the save fails.
 - [x] **Reuse the browser editor.** Bring the card browser’s drawer to deck pages, including support for changing cloze numbers and navigating flagged notes.
 - [x] **Activity tray.** Show running jobs, progress and pending approvals in the header.
