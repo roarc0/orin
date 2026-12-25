@@ -33,13 +33,19 @@ Use the deck menu to pin a deck, archive it or make a copy with a fresh schedule
 
 The daily ring tracks your daily goal. Without a goal it compares today's reviews with reviews plus cards due now. The time estimate assumes 15 seconds per card. **Learning** covers previously studied cards with fewer than two consecutive successful reviews. **Mature** measures the share with a successful review and an interval of at least 21 days. Topic filters narrow the library list. The daily session covers all active decks.
 
+On a deck page, choose **Paste a batch** and copy up to 200 tab-separated question and answer pairs (256 KiB total). Preview checks the deck and the pasted rows for matching questions, ignoring case, extra whitespace and supported text formatting. Adding saves the ready rows together and keeps skipped rows in the dialog for correction. Use the regular editor for cloze notes.
+
+Choose **Flagged** on the deck page to narrow the list. Open a note and use the drawer arrows to browse the results. Save or cancel edits before moving to another note.
+
 ## Daily review
 
 Open **Decks** or **Review** to study due cards across your decks. With more than ten due, choose **Study 10** for a short session or **Review all** to work through the queue. Previously studied cards come first. To focus on one subject, use **Study** on its deck.
 
-Press Space to reveal an answer and 1–4 to rate it from Again to Easy. Each rating shows the interval calculated for that card. After rating, select **Undo** or press **Z** to change the last rating, including on the summary screen. This restores the original schedule and brings the answer back. A newer rating in another tab replaces the previous undo.
+Tap a card or press **Space** to reveal an answer. Press **1–4** to rate it from Again to Easy. Each rating shows the interval calculated for that card. After rating, select **Undo** or press **U** or **Z** to change the last rating, including on the summary screen. This restores the original schedule and brings the answer back. A newer rating in another tab replaces the previous undo.
 
 Every revealed card asks for a rating, including in practice and when retrying missed cards. In those rounds your ratings only affect the session summary and which cards you can retry. Your schedule and review history stay unchanged.
+
+Use **?** for shortcuts and **E** or the pencil to edit a note in place. The editor shows both sides. Closing it returns you to the same side of the current card. While editing a cloze note in review, keep the active blank number. Changes apply to queued siblings too.
 
 Press **F** or choose **Flag for edit** to keep studying and fix the note later. Flagged notes appear in the session summary and on **Review**. Saving an edit clears the flag. All blanks on a note share the same flag.
 

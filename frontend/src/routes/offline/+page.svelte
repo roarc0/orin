@@ -128,7 +128,7 @@
     </div>
     {#if pack.skipped}<p class="text-sm">{pack.skipped} already rated, rescheduled or unavailable. No duplicate ratings applied.</p>{/if}
     {#if card}
-      <section {@attach swipe(revealed,grade)} class="surface grid min-h-[45dvh] content-center rounded-3xl p-6 text-center [overflow-wrap:anywhere]">
+      <section {@attach swipe(revealed,grade,()=>revealed=true)} class="surface grid min-h-[45dvh] content-center rounded-3xl p-6 text-center [overflow-wrap:anywhere]">
         {#key card.id}
           <StudyPrompt front={front ?? ''} back={card.fields.back || card.fields.field_2 || ''} active={ids.includes(index)?index:ids[0]} mode="standard" bind:revealed deckId={card.deckId} bind:rate/>
         {/key}

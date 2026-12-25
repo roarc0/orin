@@ -1,11 +1,18 @@
 import { Rating } from '$api/review/v1/review_pb.js';
 
-export function swipe(revealed:boolean, grade:(r:Rating)=>void) {
+export function swipe(revealed:boolean, grade:(r:Rating)=>void, reveal:()=>void) {
   return (node:HTMLElement) => {
-    if (!revealed) return;
+    const interactive='button,input,select,textarea,a,audio,dialog,summary,table,label,[contenteditable]';
+    if (!revealed) {
+      function tap(e:MouseEvent) {
+        if (e.detail===1 && !(e.target as Element).closest(interactive) && !window.getSelection()?.toString()) reveal();
+      }
+      node.addEventListener('click',tap);
+      return ()=>node.removeEventListener('click',tap);
+    }
     let origin:Touch|undefined;
     function start(e:TouchEvent) {
-      origin = e.touches.length===1 && !(e.target as Element).closest('button,input,select,a,audio,dialog,summary,table,[contenteditable]') ? e.touches[0] : undefined;
+      origin = e.touches.length===1 && !(e.target as Element).closest(interactive) ? e.touches[0] : undefined;
     }
     function end(e:TouchEvent) {
       if (!origin || e.touches.length || window.getSelection()?.toString()) return;

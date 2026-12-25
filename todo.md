@@ -27,7 +27,7 @@ Squirrel paths below are relative to `~/repos/squirrel`.
 - [ ] **Transfer history.** Show progress and past results.
 - [ ] **Scheduled backups.** Run a nightly `pg_dump` with retention (7 daily, 4 weekly), plus a monthly restore drill into a throwaway database that compares row counts. Show the last successful backup in the UI.
 - [ ] **Safe uploads.** Cap upload size, guard `.apkg` extraction against zip bombs and path traversal, and stream large files instead of buffering them in memory.
-- [ ] **Paste a batch.** Paste tab-separated question and answer pairs. Preview them, highlight duplicates, save valid rows in one operation and keep bad rows for fixing.
+- [x] **Paste a batch.** Paste tab-separated question and answer pairs. Preview them, highlight duplicates, save valid rows in one operation and keep bad rows for fixing.
 
 ## Accounts (Google)
 
@@ -60,7 +60,7 @@ Squirrel paths below are relative to `~/repos/squirrel`.
 
 ## Study
 
-- [ ] **Fast rating.** On the keyboard, Space reveals, 1–4 rates, U undoes and E edits, with a `?` overlay listing the keys. Disable shortcuts while an editor has focus. Add tap-to-reveal alongside mobile swipes.
+- [x] **Fast rating.** On the keyboard, Space reveals, 1–4 rates, U undoes and E edits, with a `?` overlay listing the keys. Disable shortcuts while an editor has focus. Add tap-to-reveal alongside mobile swipes.
 - [x] **New-card limits.** Set a daily limit of new cards per deck, so a large import does not flood one day. Show remaining new cards next to due cards.
 - [x] **Stats and forecast.** Study activity, streaks, 30-day recall and a seven-day forecast by deck, with drill-down to difficult notes. Local days exclude practice and undone ratings.
 - [x] **Leech rescue.** List cards with repeated lapses, and offer to split, rewrite (optionally with the agent) or pause each one.
@@ -78,7 +78,7 @@ Squirrel paths below are relative to `~/repos/squirrel`.
 - [ ] **Two tabs.** Evaluate whether Decks and Agent alone work better than the current direct Review and Stats links.
 - [ ] **Toasts.** One shared store for saved, exported, failed and **Undo** messages, announced to screen readers. Replace the `alert()` in `EditableText`. This backs the undo and optimistic-edit items below.
 - [ ] **Optimistic edits.** Renames, flags and ratings update immediately and roll back with a toast if the save fails.
-- [ ] **Reuse the browser editor.** Bring the card browser’s drawer to deck pages, including support for changing cloze numbers and navigating flagged notes.
+- [x] **Reuse the browser editor.** Bring the card browser’s drawer to deck pages, including support for changing cloze numbers and navigating flagged notes.
 - [x] **Activity tray.** Show running jobs, progress and pending approvals in the header.
 - [x] **Study screen.** A thin progress bar for cards left, and an end-of-session summary (reviewed, missed, still due) with **Retry missed** and **Study 10 more**.
 - [x] **Mobile study.** Start Study 10 directly from the phone bar. Account, theme and transfer are in the header menu.

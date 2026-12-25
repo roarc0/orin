@@ -10,6 +10,7 @@
   import EditableText from '#lib/components/EditableText.svelte';
   import EmptyState from '#lib/components/EmptyState.svelte';
   import NoteComposer from '#lib/components/NoteComposer.svelte';
+  import PasteNotes from '#lib/components/PasteNotes.svelte';
   import NotesTable from '#lib/components/NotesTable.svelte';
   import type { PageData } from './$types';
 
@@ -24,10 +25,16 @@
   let saving = $state(false);
 
   let search = $state('');
+  let flaggedOnly=$state(false);
   const term = $derived(search.trim().toLowerCase());
-  const visibleNotes = $derived(!term ? data.notes : data.notes.filter(note =>
-    Object.values(note.fields).some(value => plain(value).toLowerCase().includes(term))
+  const visibleNotes = $derived(data.notes.filter(note => (!flaggedOnly || note.flagged) &&
+    (!term || Object.values(note.fields).some(value => plain(value).toLowerCase().includes(term)))
   ));
+
+  async function refreshNotes(){
+    refreshFailed=false;
+    await invalidateAll().catch(()=>{refreshFailed=true});
+  }
 
   async function addNote(type: 'basic' | 'cloze', front: string, back: string) {
     adding = true;
@@ -37,8 +44,7 @@
         cardTypeId: type === 'cloze' ? CLOZE_TYPE_ID : BASIC_TYPE_ID,
         fields: type === 'cloze' ? { text: front, back } : { front, back },
       });
-      refreshFailed = false;
-      await invalidateAll().catch(() => { refreshFailed = true; });
+      await refreshNotes();
     } finally {
       adding = false;
     }
@@ -118,7 +124,12 @@
   </p>
 
   <section class="space-y-3">
-    <h2 class="text-lg font-semibold">Add note</h2>
+    <div class="flex items-center justify-between gap-2">
+      <h2 class="text-lg font-semibold">Add note</h2>
+      {#if data.deck && !data.deck.archived}
+        {#key data.deck.id}<PasteNotes deckId={data.deck.id} onsaved={refreshNotes}/>{/key}
+      {/if}
+    </div>
     {#if refreshFailed}
       <p role="alert">Saved. <button class="link" onclick={() => location.reload()}>Reload the list</button></p>
     {/if}
@@ -126,8 +137,11 @@
   </section>
 
   <section class="space-y-3">
-    <div class="flex items-center justify-between gap-3">
-      <h2 class="text-lg font-semibold">Notes</h2>
+    <div class="flex flex-wrap items-center gap-3">
+      <h2 class="mr-auto text-lg font-semibold">Notes</h2>
+      {#if flaggedOnly || data.notes.some(n=>n.flagged)}
+        <button class="btn btn-sm btn-soft aria-pressed:btn-primary" aria-pressed={flaggedOnly} onclick={()=>flaggedOnly=!flaggedOnly}>Flagged · {data.notes.filter(n=>n.flagged).length}</button>
+      {/if}
       {#if data.notes.length}
         <input type="search" class="input input-sm w-48" placeholder="Search notes" aria-label="Search notes" bind:value={search} />
       {/if}
@@ -147,10 +161,9 @@
 </div>
 
 {#if editingNote}
-  <NoteEditor note={editingNote} oncancel={() => editingNote = null} onsaved={() => {
+  <NoteEditor note={editingNote} notes={visibleNotes} onselect={n=>editingNote=n} oncancel={() => editingNote = null} onsaved={() => {
     editingNote = null;
-    refreshFailed = false;
-    void invalidateAll().catch(() => { refreshFailed = true; });
+    void refreshNotes();
   }} />
 {/if}
 

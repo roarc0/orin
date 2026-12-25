@@ -94,5 +94,5 @@
 {/if}
 
 {#if editing}
-  <NoteEditor note={editing} oncancel={() => editing = null} onsaved={resolve} />
+  <NoteEditor note={editing} {notes} onselect={n=>editing=n} oncancel={() => editing = null} onsaved={resolve} />
 {/if}

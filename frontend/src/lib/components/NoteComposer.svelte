@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Code, ConnectError } from '@connectrpc/connect';
   import CardText from '#lib/components/CardText.svelte';
   import { tick, untrack } from 'svelte';
   import { plain } from '#lib/format.ts';
@@ -11,10 +12,14 @@
     onsubmit,
     adding = false,
     edit,
+    dirty=$bindable(false),
+    active,
     oncancel,
   }: {
     onsubmit: (type: 'basic' | 'cloze', front: string, back: string) => Promise<void>;
     adding?: boolean;
+    dirty?:boolean;
+    active?:number;
     edit?: { front: string; back: string; cloze: boolean };
     oncancel?: () => void;
   } = $props();
@@ -29,7 +34,9 @@
   let saved = $state('');
   const isCloze = $derived(edit?.cloze ?? front.includes('{{c'));
   const ids = $derived(isCloze ? clozeIds(front) : []);
-  const canSubmit = $derived(!frontUploading && !backUploading && plain(front) && (isCloze ? ids.length : plain(back)));
+  $effect(()=>{dirty=!!edit && (front!==(edit.front??'') || back!==(edit.back??'') || frontUploading || backUploading)});
+  const removedActive=$derived(active!==undefined && !ids.includes(active));
+  const canSubmit = $derived(!removedActive && !frontUploading && !backUploading && plain(front) && (isCloze ? ids.length : plain(back)));
 
   async function submit() {
     if (!canSubmit || adding) return;
@@ -41,8 +48,8 @@
       front = back = '';
       await tick();
       frontEl?.focus();
-    } catch {
-      error = 'Could not confirm the save. Your draft is still here.';
+    } catch (e) {
+      error = e instanceof ConnectError && e.code===Code.Aborted ? 'This note changed elsewhere. Copy your edits and reopen it before saving.' : 'Could not confirm the save. Your draft is still here.';
     }
   }
 </script>
@@ -58,7 +65,7 @@
     <div class="mt-4 grid gap-3 rounded-xl bg-base-200 p-4 text-sm sm:grid-cols-2">
       <div class="min-w-0">
         <p class="mb-1 text-xs font-semibold opacity-65">Question preview</p>
-        <div class="whitespace-pre-wrap [overflow-wrap:anywhere]" dir="auto">{#if isCloze}<ClozePrompt text={front} active={ids[0]}/>{:else}<CardText text={front}/>{/if}</div>
+        <div class="whitespace-pre-wrap [overflow-wrap:anywhere]" dir="auto">{#if isCloze}<ClozePrompt text={front} active={active??ids[0]}/>{:else}<CardText text={front}/>{/if}</div>
       </div>
       <div class="min-w-0">
         <p class="mb-1 text-xs font-semibold opacity-65">Answer preview</p>
@@ -81,6 +88,8 @@
         <span class="text-error">{error}</span>
       {:else if isCloze && !ids.length}
         Complete each hidden part, for example {`{{c1::Rome}}`}.
+      {:else if removedActive}
+        Keep blank c{active} while reviewing this card. Remove it from the deck editor instead.
       {:else if saved}
         <span class="font-semibold text-primary">{saved}</span>
       {:else if !edit || isCloze}

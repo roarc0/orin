@@ -1,13 +1,14 @@
 <script lang="ts">
   import CardTutor from '#lib/components/CardTutor.svelte';
   import CardText from '#lib/components/CardText.svelte';
-  import { tick, untrack, onMount } from 'svelte';
+  import { untrack, onMount } from 'svelte';
   import { page } from '$app/state';
   import { timestampDate, timestampFromDate } from '@bufbuild/protobuf/wkt';
   import { ConnectError } from '@connectrpc/connect';
   import type { Note, NoteChange, NoteHit } from '$api/note/v1/note_pb.js';
   import { noteClient } from '#lib/api/client.ts';
   import { activity } from '#lib/agent.svelte.ts';
+  import NoteDrawer from '#lib/components/NoteDrawer.svelte';
   import NoteComposer from '#lib/components/NoteComposer.svelte';
   import ClozePrompt from '#lib/components/ClozePrompt.svelte';
   import Search from '@lucide/svelte/icons/search';
@@ -42,7 +43,6 @@
   let reload = $state(0);
   let selected = $state<string[]>([]);
   let search: HTMLInputElement;
-  let editor: HTMLDialogElement;
   let editing = $state(-1);
   let dirty = $state(false);
   let action = $state('');
@@ -117,19 +117,16 @@
       const result = await noteClient.batch({changes:items});
       undo = reverting ? [] : result.undo;
       message = reverting ? 'Change undone.' : items.length+(items.length===1?' note updated.':' notes updated.');
-      if (editor.open) editor.close();
+      closeEditor();
       reload++;
     } catch(e) {
       error = e instanceof ConnectError ? e.rawMessage : 'Could not confirm changes. Refresh before retrying.';
     } finally { saving=false; }
   }
 
-  async function open(i:number) {
-    if (!hits[i] || saving || dirty) return;
-    editing=i;
-    await tick();
-    if (!editor.open) editor.showModal();
-    editor.querySelector<HTMLElement>('[contenteditable]')?.focus();
+  function closeEditor(){editing=-1;dirty=false}
+  function open(i:number) {
+    if (hits[i] && !saving && !dirty) editing=i;
   }
   function navigate(e:KeyboardEvent,i:number) {
     if (e.key==='ArrowDown'||e.key==='ArrowUp') {
@@ -270,17 +267,10 @@
   {/if}
 </div>
 
-<dialog bind:this={editor} class="modal justify-items-end" aria-label="Note details" onclose={()=>{editing=-1;dirty=false;}} oncancel={e=>saving&&e.preventDefault()}>
-  {#if hits[editing]}
+{#if hits[editing]}
     {const h = $derived(hits[editing])}
     {const n = $derived(h.note!)}
-    <div class="modal-box flex h-dvh max-h-dvh w-full max-w-xl flex-col gap-5 rounded-none p-5 sm:p-7">
-      <div class="flex items-center gap-1">
-        <h2 class="mr-auto text-lg font-semibold">{n.trashed?'Deleted note':'Edit note'}</h2>
-        <button class="btn btn-sm btn-ghost btn-square" disabled={dirty||saving||!editing} onclick={()=>open(editing-1)} aria-label="Previous note"><Left size={17}/></button>
-        <button class="btn btn-sm btn-ghost btn-square" disabled={dirty||saving||editing===hits.length-1} onclick={()=>open(editing+1)} aria-label="Next note"><Right size={17}/></button>
-        <button class="btn btn-ghost btn-square btn-sm" disabled={saving} aria-label="Close" onclick={()=>editor.close()}><X size={18}/></button>
-      </div>
+    <NoteDrawer title={n.trashed?'Deleted note':'Edit note'} {dirty} {saving} index={editing} count={hits.length} onmove={open} oncancel={closeEditor}>
       <div class="rounded-xl bg-base-200 p-4 text-sm">
         <p class="truncate font-semibold">{names.get(n.deckId)} · {n.cardTypeId}</p>
         <p class="mt-1 text-base-content/75">Due {date(h)} · {h.intervalDays.toFixed(1)} days · Ease {h.ease.toFixed(2)} · {h.lapses} lapses</p>
@@ -293,10 +283,8 @@
       {:else}
         {#if n.cardTypeId==='cloze'}<p class="text-xs">Keep the same blank numbers here. Open the deck to add or remove blanks.</p>{/if}
         {#key n.id}
-          <div oninput={()=>dirty=true}>
-            <NoteComposer edit={{front:front(n),back:back(n),cloze:n.cardTypeId==='cloze'}} adding={saving} oncancel={()=>editor.close()}
+          <NoteComposer bind:dirty edit={{front:front(n),back:back(n),cloze:n.cardTypeId==='cloze'}} adding={saving} oncancel={closeEditor}
               onsubmit={async(_,a,b)=>{await apply([{...base(n),front:a,...(b!==back(n)?{back:b}:{})}]);}}/>
-          </div>
         {/key}
         <div class="flex flex-wrap gap-2">
           <button class="btn btn-sm btn-soft" disabled={saving||dirty} onclick={()=>apply([{...base(n),flagged:!n.flagged}])}>{n.flagged?'Remove flag':'Flag'}</button>
@@ -304,6 +292,5 @@
           <button class="btn btn-ghost btn-sm text-error" disabled={saving||dirty} onclick={()=>apply([{...base(n),trashed:true}])}>Move to trash</button>
         </div>
       {/if}
-    </div>
-  {/if}
-</dialog>
+    </NoteDrawer>
+{/if}

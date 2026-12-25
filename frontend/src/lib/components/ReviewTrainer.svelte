@@ -5,6 +5,9 @@
   import Undo from '@lucide/svelte/icons/undo';
   import ArrowLeft from '@lucide/svelte/icons/arrow-left';
   import CheckCircle2 from '@lucide/svelte/icons/circle-check';
+  import NoteEditor from './NoteEditor.svelte';
+  import Pencil from '@lucide/svelte/icons/pencil';
+  import Keyboard from '@lucide/svelte/icons/keyboard';
   import Flag from '@lucide/svelte/icons/flag';
   import CardTutor from './CardTutor.svelte';
   import FlaggedNotes from './FlaggedNotes.svelte';
@@ -21,6 +24,8 @@
   import RatingBar from './RatingBar.svelte';
   import { swipe } from '#lib/swipe.ts';
   const owner=$derived(page.data.user!.id);
+  let editing=$state.raw<Note>();
+  let help:HTMLDialogElement;
   let mode=$state('standard');
   let rate=$state(1);
   let offset=$state('');
@@ -146,7 +151,7 @@
       void loadCards();
     });
     const timer = setInterval(() => {
-      if (card && !loading && !saving && !document.hidden) elapsed++;
+      if (card && !loading && !saving && !editing && !help.open && !document.hidden) elapsed++;
     },1000);
     return () => {disposed=true;clearInterval(timer)};
   });
@@ -219,13 +224,28 @@
     if (last) last = {...last, card:update(last.card)};
   }
 
+  async function editCard() {
+    if(!card || saving || flagging || editing) return;
+    saving=true;
+    flagError='';
+    try {
+      const {note}=await noteClient.getNote({id:card.noteId});
+      if(!note || note.suspended || note.deckId!==card.deckId) throw Error();
+      editing=note;
+    } catch {
+      flagError='Could not open this note. Check your connection or reload the session.';
+    } finally {saving=false}
+  }
+
   function updateReviewedNote(note: Note) {
+    editing=undefined;
     const ids = clozeIds(note.fields.text || note.fields.front || note.fields.field_1 || '');
     function updated(c: ReviewCard) {
       if (c.noteId !== note.id) return c;
       if (c.cardType === 'cloze' && !ids.includes(Number(c.template.split('_')[1] ?? 1))) return null;
       return { ...c, fields: note.fields, flagged: false };
     }
+    cards = cards.flatMap(c => updated(c) ?? []);
     missed = missed.flatMap(c => updated(c) ?? []);
     if (last) {
       const current = updated(last.card);
@@ -305,16 +325,25 @@
   }
 
   function shortcut(e: KeyboardEvent) {
-    if (document.querySelector('dialog[open]') || loading || saving || e.altKey || e.shiftKey) return;
+    if (document.querySelector('dialog[open]') || loading || saving || e.isComposing || e.altKey) return;
     if (e.target instanceof Element && e.target.closest('input, textarea, select, [contenteditable], dialog, a')) return;
-    if (last && e.key.toLowerCase() === 'z') {
+    if (e.key==='?' && !e.ctrlKey && !e.metaKey) {
+      e.preventDefault();
+      if(!e.repeat) help.showModal();
+      return;
+    }
+    if(e.shiftKey) return;
+    if (last && (e.key.toLowerCase() === 'z' || (!e.ctrlKey && !e.metaKey && e.key.toLowerCase()==='u'))) {
       e.preventDefault();
       if (!e.repeat) void undo();
       return;
     }
     if (!card || e.ctrlKey || e.metaKey) return;
-    if (e.repeat && (e.code === 'Space' || /^[1-4f]$/i.test(e.key))) return e.preventDefault();
-    if (e.key.toLowerCase() === 'f') {
+    if (e.repeat && (e.code === 'Space' || /^[1-4fe]$/i.test(e.key))) return e.preventDefault();
+    if(e.key.toLowerCase()==='e') {
+      e.preventDefault();
+      void editCard();
+    } else if (e.key.toLowerCase() === 'f') {
       e.preventDefault();
       void toggleFlag();
     } else if (e.code === 'Space' && !(e.target instanceof HTMLButtonElement)) {
@@ -328,6 +357,18 @@
 </script>
 
 <svelte:window onkeydown={shortcut} />
+
+<dialog class="modal" bind:this={help} aria-label="Review shortcuts">
+  <div class="modal-box max-w-sm">
+    <h2 class="text-xl font-semibold">Review shortcuts</h2>
+    <dl class="my-4 divide-y divide-base-300">
+      {#each [['Space','Show answer'],['1 – 4','Again · Hard · Good · Easy'],['E','Edit note'],['F','Toggle flag'],['U / Z','Undo last scheduled rating'],['?','Show shortcuts']] as [key,label]}
+        <div class="flex items-center justify-between gap-3 py-2 text-sm"><dt>{label}</dt><dd><kbd class="kbd kbd-sm">{key}</kbd></dd></div>
+      {/each}
+    </dl>
+    <form method="dialog" class="text-right"><button class="btn btn-primary btn-sm">Close</button></form>
+  </div>
+</dialog>
 
 {#snippet previousRating()}
   {#if last}
@@ -379,7 +420,10 @@
       <div class="h-full bg-primary motion-safe:transition-all" style:width={(duration && !retrying ? 100*(1-left/duration) : 100*completed/total) + '%'}></div>
     </div>
     <div class="mb-3 flex items-center justify-between gap-2">
-      <span class="text-xs text-base-content/65" title="Study progress in this account">{sync.status}</span>
+      <div class="flex items-center gap-2">
+        <button class="btn btn-square btn-ghost btn-sm" aria-label="Review shortcuts" title="Shortcuts (?)" aria-keyshortcuts="?" onclick={()=>help.showModal()}><Keyboard size={18}/></button>
+        <span class="text-xs text-base-content/65" title="Study progress in this account">{sync.status}</span>
+      </div>
       <select class="select select-sm w-auto border-base-300 bg-base-100" aria-label="Study mode" bind:value={mode} disabled={saving} onchange={()=>{revealed=false;typed=''}}>
         <option value="standard">Standard review</option>
         <option value="reverse">Reverse sides</option>
@@ -387,11 +431,18 @@
         <option value="write">Type answer</option>
       </select>
     </div>
-    <div {@attach swipe(revealed, advance)} class="surface flex min-h-[min(48dvh,26rem)] flex-col rounded-3xl p-6 text-center sm:p-10">
+    {#if editing}
+      <NoteEditor note={editing} active={editing.cardTypeId==='cloze'?index:undefined} oncancel={()=>editing=undefined} onsaved={updateReviewedNote}/>
+    {/if}
+    <div {@attach swipe(revealed, advance, ()=>revealed=true)} class="surface flex min-h-[min(48dvh,26rem)] flex-col rounded-3xl p-6 text-center sm:p-10">
       <div class="flex items-center justify-between gap-2">
         <p class="truncate text-left text-xs font-semibold tracking-widest text-primary uppercase">
           {deck ? (practiceRound ? 'Practice' : 'Scheduled review') : names.get(card.deckId) ?? 'Daily review'}
         </p>
+        <div class="flex shrink-0 gap-1">
+        <button class="btn btn-ghost btn-sm" aria-label="Edit note" title="Edit note (E)" aria-keyshortcuts="E" disabled={saving||flagging} onclick={editCard}>
+          <Pencil size={15}/><span class="max-sm:sr-only">Edit</span>
+        </button>
         <button class={['btn btn-sm shrink-0', card.flagged ? 'btn-primary btn-soft' : 'btn-ghost']}
           aria-pressed={card.flagged} aria-keyshortcuts="F" title="Flag this note to edit after review (F)"
           disabled={saving || flagging} onclick={toggleFlag}>
@@ -399,6 +450,7 @@
           <span class="max-sm:sr-only">{card.flagged ? 'Flagged' : 'Flag for edit'}</span>
           <kbd aria-hidden="true" class="hidden rounded border border-current/30 px-1.5 sm:block">F</kbd>
         </button>
+        </div>
       </div>
       {#if practiceRound}
         <p class="mt-1 text-sm text-base-content/65">Practice ratings count for this round only.</p>
