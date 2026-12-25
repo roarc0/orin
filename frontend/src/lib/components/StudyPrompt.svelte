@@ -58,7 +58,6 @@
   {/if}
   {#if layout}
     <div in:fade={{duration:motion()}} role="status" class="mt-4 border-t border-base-300 pt-3">
-      {#if direction==='listen'}<TemplateFace {layout} values={fields} direction="reverse" {deckId} bind:rate/>{/if}
       <TemplateFace {layout} values={fields} {direction} {deckId} answer bind:rate/>
     </div>
   {:else if back || active}

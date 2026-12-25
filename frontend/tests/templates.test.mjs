@@ -9,6 +9,7 @@ test('directions only reveal answer fields after recall',()=>{
    assert.deepEqual(visibleFields(l,direction,false).map(f=>f.key),keys);
    assert.ok(visibleFields(l,direction,true).some(f=>f.key==='x2'));
  }
+ assert.deepEqual(visibleFields(l,'listen',true).map(f=>f.key),['back','front','x2','x3']);
  assert.ok(layoutOf(JSON.stringify(l)));
  for(const field of [{key:'back',label:'duplicate'},{key:'x5',label:'Unsafe',color:'url(a)'},{key:'x4',label:'{{script}}'}]){
   assert.equal(layoutOf(JSON.stringify({...l,fields:[...l.fields,field]})),undefined);

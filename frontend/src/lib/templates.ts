@@ -29,8 +29,8 @@ export function library(payload?:string):Layout[]{
   return [];
 }
 export function visibleFields(l:Layout,direction:string,revealed:boolean){
-  if(direction==='listen' && !revealed)return [];
-  if(direction==='reverse'||direction==='listen')return l.fields.filter(f=>revealed?f.key!=='back':f.key==='back');
+  if(direction==='listen')return revealed?[...l.fields.filter(f=>f.key==='back'),...l.fields.filter(f=>f.key!=='back')]:[];
+  if(direction==='reverse')return l.fields.filter(f=>revealed?f.key!=='back':f.key==='back');
   return l.fields.filter(f=>!!f.cue!==revealed);
 }
 export function directions(l:Layout){
