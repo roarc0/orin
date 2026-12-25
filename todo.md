@@ -1,42 +1,72 @@
 # Orin roadmap
 
-## Now — build a deck with Agent
+Done so far: one-click study from each deck, the daily **Study 10** session, practice mode that leaves schedules alone, flagging notes during review, scheduler interval previews, undo of the latest rating, and the 355 repaired Anki due dates. The [product audit](docs/product-improvements.md) has the reasoning behind these.
 
-- [ ] Share the existing Gemma 4 process through its OpenAI-compatible endpoint. Verify the model ID, show availability, and support starting a local GGUF independently when the port is free. Never replace or stop Squirrel’s model.
-- [ ] Accept a topic, pasted material and multiple PDFs or text files. Keep web research separate and explicit. Show where the material will go before sending it.
-- [ ] Split long inputs into sections, summarize each, generate cards in batches, remove duplicates and show the source material used. Treat document and search text as data. Give the model no write tools.
-- [ ] Keep jobs and partial results in PostgreSQL under the signed-in user. Restore progress across navigation, reload and server restarts. Allow cancellation, retry and deletion.
-- [ ] Review, edit and select draft answers before creating a deck in one transaction. Test cross-account access and double submission.
-- [ ] Later, add OCR for scans, richer office documents, excerpt-level citations, cloze drafts, a difficulty control and targeted regeneration of weak cards.
-- [ ] Measure long jobs with a representative textbook. Track coverage, unsupported answers, time per section, queue wait and retries without logging the source text.
+Squirrel paths below are relative to `~/repos/squirrel`.
 
-## Multi-account plan
+## Next up
 
-1. **Identity.** Keep the existing internal user ID as the owner. Today development injects one principal and deployment trusts proxy headers. Choose a trusted sign-in boundary, strip incoming identity headers at the proxy, validate issuer and subject, and test expired sessions and sign-out. Do not merge accounts by email.
-2. **Migration.** Back up first. Let the original owner explicitly claim a development library once. Rehearse on a copy and compare note, card, review and job counts. A new identity starts empty.
-3. **Account switcher.** Show the active account and its own preferences. On a switch cancel requests, close draft editors, clear cached data and reload the library. Background work stays with the initiating account.
-4. **Isolation.** Exercise two users against every read and write, including import, export, undo, job progress, source summaries and publishing. Filter by owner on the server. Keep model start and credential changes restricted to operators.
-5. **Limits and privacy.** Add fair per-user queue budgets, job retention settings, account export and deletion with cascade tests. Share inference capacity only. Do not share context, jobs, files, search history or credentials.
+1. **Deck library quick wins.** Rename, export, color and icon. The backend already supports most of this, so it is mostly UI work.
+2. **Trustworthy backup and restore.** This has to work before any migration touches real data.
+3. **Google accounts.** Agent jobs and per-user preferences need a real owner first.
+4. **Agent deck builder.** Build it on top of accounts and the job checkpoints.
 
-## Study experience
+## Deck library
 
-- [x] Repair the 355 legacy Anki due dates from the original package, show scheduler intervals and undo the most recent rating.
-- [ ] Study statistics, streaks and a retention heatmap. Start with daily reviews, time zone boundaries, first-attempt recall and per-deck summaries. Distinguish missing history from zero activity and exclude undone ratings and practice.
-- [ ] Richer Anki imports with safe formatting, images and audio. Show transfer history, progress, unsupported content and recovery options.
-- [ ] Advanced card browser with search, filters by type and due date, interval, ease and lapse columns, and reversible bulk actions.
-- [ ] Support card templates beyond basic and cloze. Preserve imported fields on edit and export.
-- [ ] Installable offline study with a local queue, conflict handling and idempotent review sync.
-- [ ] Evaluate FSRS against the current scheduler with an opt-in simulation and a rollback path.
+- [ ] **Color and icon.** Add nullable `color` and `icon` columns to `decks` in a new migration, and expose them on `Deck`, `CreateDeckRequest` and `UpdateDeckRequest`. Store a palette token such as `rose` instead of a hex value, so the color follows the daisyUI theme. Check the Lucide icon name against an allowlist on the server. When unset, fall back to `layers` with a neutral tint. Both fields must survive export and import.
+- [ ] **Rename from the list.** Add **Rename** to the ⋮ menu in `DeckCard`, editing inline with `EditableText` and saving through `UpdateDeck`. Enter saves and Escape cancels. Reject blank names, and restore the old name if the save fails.
+- [ ] **Export from the list.** Add **Export** to the ⋮ menu. It calls `CreateExport` with `TRANSFER_SCOPE_DECK` and the deck ID, then downloads `<deck name>.apkg`. Show progress on the card and disable the action while the export runs.
+- [ ] **Organize.** Add duplicate (notes only, with a fresh schedule), archive (hidden from the list and from due counts) and pin to top. Add sorting by due count, name or last studied, plus a name filter. Keep the sort and filter in the URL.
+- [ ] **Undo instead of confirm.** Delete and archive happen at once and show an **Undo** toast for 10 seconds. Back this with a soft delete that is purged later, so a misclick never loses a deck.
 
-## Patterns worth bringing over from Squirrel
+## Import, export and backup
 
-| Idea | Reference in the sibling checkout | Orin application |
-| --- | --- | --- |
-| Local model lifecycle | backend/internal/localai | Probe before launch, show mismatch and keep a healthy server alive across app restarts. |
-| Agent workspace | ui/src/views/agent, backend/internal/store/chat_store.go | Keep source selectors, history and draft controls together. Restore a job from its URL. |
-| Narrow context | backend/internal/service/topic_service.go and internal/mcp | Send only the selected source excerpts. Require explicit permission for search. Keep library writes outside the model. |
-| Refresh queue | backend/internal/service/continuous_refresh.go and refresh persistence tests | Checkpoint completed work, show progress and recover interrupted jobs without duplicating output. |
-| Feature ownership | AGENTS.md feature map, ui/src/pages.ts | Keep feature-specific code and tests together, lazy-load heavy readers, share transport and domain operations. |
-| Guardrails | justfile, scripts and UI smoke tests | Add one verification command, disposable seeded databases, mobile and dark-mode screenshots, bundle budgets and a fake provider. |
-| Recovery | README recovery procedure | Make backup verification and isolated restore drills repeatable before data changes. |
-| Navigation | ui/src/hooks/useWorkspaceRoute.ts | Add quick search for decks, notes and recent jobs with keyboard navigation. |
+- [ ] **Back up and restore the library.** Add both actions to the menu in the deck list header, using `TRANSFER_SCOPE_USER` with native JSON. Reopen each archive to verify it. Before writing anything, restore shows deck, note, card and review counts. It always creates new decks and never overwrites. Commit the import as a single unit, so a failed run leaves no partial decks. Use Squirrel's README recovery procedure as the model for verification.
+- [ ] **Lossless round trip.** Version the native format so it includes review logs and the last review time. Accept `.json` in the file picker, and reject unsupported versions before writing. Export cloze notes to `.apkg` as real cloze notes, and warn before any export that would lose content.
+- [ ] **Richer Anki imports.** Preview deck names, sample prompts, duplicates and unsupported fields before writing. Keep safe formatting, images and audio. Show transfer history and progress.
+- [ ] **Scheduled backups.** Run a nightly `pg_dump` with retention (7 daily, 4 weekly), plus a monthly restore drill into a throwaway database that compares row counts. Show the last successful backup in the UI.
+- [ ] **Safe uploads.** Cap upload size, guard `.apkg` extraction against zip bombs and path traversal, and stream large files instead of buffering them in memory.
+- [ ] **Paste a batch.** Paste tab-separated question and answer pairs. Preview them, highlight duplicates, save valid rows in one operation and keep bad rows for fixing.
+
+## Accounts (Google)
+
+1. **Sign-in.** Use Google OAuth with `openid email profile`, keyed by the Google `sub`, never by email. Squirrel's `backend/internal/auth` (state check, HMAC-signed session cookie, `/me`) and `ui/src/views/LoginView.tsx` are working templates. Strip incoming identity headers at the proxy. Test expired sessions and sign-out.
+2. **Claim existing data.** After a verified backup, the owner claims the development library once, in a single transaction that rolls back on conflict, like Squirrel's `-claim-local-data`. Rehearse on a copy and compare counts. New identities start empty.
+3. **Switch accounts.** Show the active account. Move the theme and other preferences from localStorage onto the account (see Squirrel's `ui/src/utils/userTheme.ts`). On a switch, cancel requests, close open editors and clear cached data. Background jobs stay with the account that started them.
+4. **Isolation.** Filter by owner on the server. Test two users against every read and write, including import, export, undo, jobs and publishing. Only operators can start the model or change credentials.
+5. **Privacy and limits.** Add per-user queue budgets, job retention, and account export and deletion, with cascade tests. Users share inference capacity and nothing else.
+
+## Agent deck builder
+
+- [ ] **Model.** Connect to the running Gemma 4 through its OpenAI-compatible endpoint, verify the model ID and show whether it is available. If the port is free, start a local GGUF instead. Never stop or replace Squirrel's model. Reference: Squirrel's `backend/internal/localai`.
+- [ ] **Sources.** Accept a topic, pasted text and multiple PDFs or text files. Web research is a separate, explicit step. Show what will be sent before sending it. Send only the selected excerpts. The model gets no write tools, and document text is treated as data. Reference: Squirrel's `service/topic_service.go` and `internal/mcp`.
+- [ ] **Generation.** Split long inputs into sections and summarize each one. Generate cards in batches, remove duplicates and link each card to its source excerpt.
+- [ ] **Durable jobs.** Store jobs and partial results in PostgreSQL under the owner. Checkpoint each section so progress survives reloads and server restarts. Support cancel, retry and delete, and reopen a job from its URL. Reference: Squirrel's `service/continuous_refresh.go`.
+- [ ] **Approve proposed entries.** Agent output is only ever a proposal. Proposals for a new deck, or for additions to an existing one, wait in a **To review** inbox with a badge on the deck. Each entry shows the card preview, its source excerpt and any near-duplicate already in the deck. Approve, edit and approve, or reject one entry at a time, or approve all at once. Shortcuts: A approves, R rejects, E edits. Approved entries are written in one transaction and enter the schedule as new cards. Rejections, with an optional reason, feed into the next generation run. Nothing reaches the library without approval. Test double approval and cross-account access.
+- [ ] **Explain this card.** During review, ask the model about the current card only, without history or other decks. After a miss, offer a rewrite, which goes through the same approval as other proposals. This pairs with leech rescue.
+- [ ] **Measure.** Run a representative textbook and track coverage, unsupported answers, time per section and retries. Never log source text.
+- [ ] **Later.** OCR, office documents, excerpt citations, cloze drafts, difficulty control and regeneration of weak cards.
+
+## Study
+
+- [ ] **Fast rating.** On the keyboard, Space reveals, 1–4 rates, U undoes and E edits, with a `?` overlay listing the keys. Disable shortcuts while an editor has focus. On phones, tap to reveal and swipe left for **Again** and right for **Good**, with large rating buttons within thumb reach.
+- [ ] **New-card limits.** Set a daily limit of new cards per deck, so a large import does not flood one day. Show remaining new cards next to due cards.
+- [ ] **Stats and forecast.** Show daily reviews, streaks, a retention heatmap and a seven-day due forecast, with per-deck summaries. Respect time zone boundaries, exclude practice and undone ratings, and distinguish missing history from zero activity.
+- [ ] **Leech rescue.** List cards with repeated lapses, and offer to split, rewrite (optionally with the agent) or pause each one.
+- [ ] **Card browser and quick search.** Search both sides and filter by type, due date, interval, ease and lapses, with reversible bulk actions and server-side pagination. Add ⌘K quick search across decks, notes and jobs, as in Squirrel's `ui/src/components/QuickSearchModal.tsx`.
+- [ ] **Templates.** Support note types beyond basic and cloze, and keep imported fields intact on edit and export.
+- [ ] **Later.** Offline installable study with idempotent sync, and an opt-in FSRS simulation with a rollback path.
+
+## Experience polish
+
+- [ ] **Consistent states.** Use the same skeleton, empty state and retry-on-error pattern on every page, never a blank screen or a silent zero.
+- [ ] **Optimistic edits.** Renames, flags and ratings update immediately and roll back with a toast if the save fails.
+- [ ] **Pick up where you left off.** Reopening the app resumes an unfinished session, with the same card and the remaining queue.
+- [ ] **Accessible by default.** Visible focus rings, labeled icon buttons and reduced motion when the OS asks for it. Check contrast for every theme.
+
+## Engineering
+
+- [ ] **Single verification command.** One `just verify` that runs tests against a disposable seeded database, a fake model provider, phone and dark-mode screenshots, and a bundle budget. Reference: Squirrel's `justfile` and UI smoke tests.
+- [ ] **Feature map.** Document which UI, RPC, storage and tests own each feature, as in Squirrel's `AGENTS.md`. Lazy-load heavy views.
+- [ ] **Useful telemetry.** Build on the existing OpenTelemetry setup with a small dashboard of RPC latency and errors, import and export durations, and job queue depth. Alert when the nightly backup fails. Never include note text in spans.
+- [ ] **CI for core flows.** Run the first-card, cloze, queue and transfer checks on PostgreSQL. Smoke-test the packaged app, including a direct refresh on a deck URL.
