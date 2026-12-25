@@ -23,3 +23,22 @@ test('writing comparison ignores case and normalization, shows insertions',()=>{
   assert.deepEqual(compare('cat','chat').filter(r=>r.kind!=='same'),[{kind:'missing',text:'h'}]);
   assert.equal(compare('a'.repeat(500),'abc'),null);
 });
+
+import { speechLanguage, autoVoice, spokenText } from '../src/lib/practice.ts';
+test('the first line governs pronunciation even if the detector prefers the gloss',()=>{
+  const text=sides('Hi','<b>שלום</b>\nExample: Hello, how are you?');
+  assert.equal(text.spoken,'שלום');
+  assert.equal(speechLanguage(text.spoken,'en','en-US'),'he');
+  assert.equal(speechLanguage('日本語です','en','en-US'),'ja');
+  assert.equal(speechLanguage('Дякую','uk','en-US'),'uk');
+  assert.equal(speechLanguage('Come stai?','it','en-US'),'it');
+  assert.equal(sides('Term','Part one\nPart two').spoken,'Part one\nPart two');
+  assert.equal(spokenText('[image] Name? [audio]'),'Name?');
+});
+test('use a matching local voice, respect regional preference and avoid an unrelated default',()=>{
+  const local=(lang,def=false)=>({name:lang,lang,localService:true,default:def});
+  const voices=[local('en-AU'),local('en_US',true),local('iw_IL'),{...local('it-IT'),localService:false}];
+  assert.equal(autoVoice(voices,'he','en-US').lang,'iw_IL');
+  assert.equal(autoVoice(voices,'en','en-US').lang,'en_US');
+  assert.equal(autoVoice(voices,'it','en-US'),undefined);
+});

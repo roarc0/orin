@@ -12,8 +12,36 @@ export function scriptLanguage(text:string) {
   return scripts.find(([re])=>re.test(text))?.[1];
 }
 
-// Only use detection already installed in the browser. Shared scripts need a manual override.
+function locale(tag:string) {
+  try {return new Intl.Locale(tag.replaceAll('_','-')).maximize()}
+  catch {return undefined}
+}
+
+// A detector can refine the shared script (e.g. Ukrainian), but an English gloss
+// must not select a Latin voice for a non-Latin term.
+export function speechLanguage(text:string, guess:string, fallback:string) {
+  const hint=scriptLanguage(text.split('\n')[0]);
+  const detected=guess && guess!=='und' ? locale(guess) : undefined;
+  if (hint && (!detected || locale(hint)?.script!==detected.script)) return hint;
+  return detected?.language ?? locale(fallback)?.language ?? '';
+}
+
+export function autoVoice<T extends Pick<SpeechSynthesisVoice,'lang'|'default'|'localService'|'name'>>(voices:T[],lang:string,preferred:string) {
+  if(!lang) return;
+  const matches=voices.filter(v=>v.localService && locale(v.lang)?.language===lang);
+  const target=locale(preferred);
+  const region=target?.language===lang ? target.region : locale(lang)?.region;
+  const regional=matches.filter(v=>locale(v.lang)?.region===region);
+  const options=regional.length?regional:matches;
+  return options.find(v=>v.default) ?? options.find(v=>/premium|enhanced/i.test(v.name)) ?? options[0];
+}
+
+export const spokenText=(s:string)=>s.replace(/\[(?:image|audio)\]/gi,' ').trim();
+
+// Only use detection already installed in the browser.
 export async function language(text:string) {
+  const sample=text.split('\n')[0].trim();
+  const fallback=navigator.language;
   const api=(globalThis as typeof globalThis & {LanguageDetector?:{
     availability():Promise<string>;
     create():Promise<{detect:(s:string)=>Promise<{detectedLanguage:string;confidence:number}[]>;destroy:()=>void}>;
@@ -22,12 +50,12 @@ export async function language(text:string) {
     if (api && await api.availability()==='available') {
       const detector=await api.create();
       try {
-        const [match]=await detector.detect(text);
-        if(match?.confidence>=0.7 && match.detectedLanguage!=='und') return match.detectedLanguage.split('-')[0];
+        const [match]=await detector.detect(sample);
+        if(match?.confidence>=0.7 && match.detectedLanguage!=='und') return speechLanguage(sample,match.detectedLanguage,fallback);
       } finally { detector.destroy(); }
     }
   } catch { /* Optional on-device detection. */ }
-  return scriptLanguage(text) ?? navigator.language.split('-')[0];
+  return speechLanguage(sample,'',fallback);
 }
 
 export function sides(front:string, back:string, active?:number) {
@@ -42,7 +70,8 @@ export function sides(front:string, back:string, active?:number) {
   const first=inline && !marked ? lines[0].slice(0,inline.index) : lines[0];
   const rest=lines.slice(marked?second+1:1).join('\n').trim();
   const answer=active?parts.filter(p=>p.hidden).map(p=>plain(p.text)).join(' '):plain(first);
-  return {cue:plain(cue),answer,reading,first,rest,spoken:reading?answer:plain(back)};
+  const mixed=scriptLanguage(answer)!==scriptLanguage(plain(rest));
+  return {cue:plain(cue),answer,reading,first,rest,spoken:reading || (rest && mixed) ? answer : plain(back)};
 }
 
 export function compare(typed:string, expected:string) {
