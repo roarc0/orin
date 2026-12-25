@@ -53,6 +53,21 @@ func TestImmediateReview(t *testing.T) {
 	}
 	w := work{SuggestedDescription: "Everyday phrases", Cards: []*pb.DraftCard{{Front: "Good morning", Back: "A"}}}
 	seed(job, w, "running")
+	checkInbox := func(id, deck string, pending int32) {
+		t.Helper()
+		list, err := s.List(ctx, uid)
+		if err != nil || len(list.Jobs) != 1 {
+			t.Fatal("expected only the latest revision", list, err)
+		}
+		got := list.Jobs[0]
+		if got.Id != id || got.Pending != pending || got.Destination != deck || (deck != "" && got.DestinationName != "Language") {
+			t.Fatal("incorrect inbox summary", got)
+		}
+	}
+	checkInbox(job.Id, "", 1)
+	if foreign, err := s.List(ctx, -1); err != nil || len(foreign.Jobs) != 0 {
+		t.Fatal("foreign inbox", foreign, err)
+	}
 	one := &pb.CardDecision{Number: 1, Approve: true, Front: "Good morning", Back: "A"}
 	req := &pb.ReviewJobRequest{Id: job.Id, Changes: []*pb.CardDecision{one}}
 	if _, err := s.Review(ctx, -1, req); !errors.Is(err, sql.ErrNoRows) {
@@ -71,7 +86,8 @@ func TestImmediateReview(t *testing.T) {
 	w.Cards = append(w.Cards, &pb.DraftCard{Front: "Another", Back: "B"})
 	seed(job, w, "ready")
 	job, err = s.Get(ctx, uid, job.Id)
-	if err != nil || job.Cards[0].AppliedNoteId != id || job.Cards[1].Decision != "" {
+	checkInbox(job.Id, job.Destination, 1)
+	if err != nil || job.Pending != 1 || job.Cards[0].AppliedNoteId != id || job.Cards[1].Decision != "" {
 		t.Fatal(job, err)
 	}
 	two := &pb.CardDecision{Number: 2, Approve: true, Front: " GOOD   morning ", Back: "B"}
@@ -93,6 +109,7 @@ func TestImmediateReview(t *testing.T) {
 	}
 	two.Approve = false
 	job = reviewJob(job, two)
+	checkInbox(job.Id, job.Destination, 0)
 	checkCount(ctx, t, conn, uid, 1, 1)
 	child, err := s.Create(ctx, uid, &pb.CreateJobRequest{ParentId: job.Id, ReviewVersion: job.ReviewVersion, Prompt: "Change the first answer", Model: "test"})
 	if err != nil || child.Destination != job.Destination || child.Description != job.Description {
@@ -105,6 +122,7 @@ func TestImmediateReview(t *testing.T) {
 	}
 	revision.Cards = []*pb.DraftCard{{Front: "Morning", Back: "C", NoteId: id, OriginalFront: one.Front, OriginalBack: one.Back}}
 	seed(child, revision, "ready")
+	checkInbox(child.Id, job.Destination, 1)
 	description := "Greetings"
 	child, err = s.Review(ctx, uid, &pb.ReviewJobRequest{Id: child.Id, Description: &description, Changes: []*pb.CardDecision{{Number: 1, Approve: true, Front: "Morning", Back: "C"}}})
 	if err != nil || child.Description != description || child.Cards[0].AppliedNoteId != id {

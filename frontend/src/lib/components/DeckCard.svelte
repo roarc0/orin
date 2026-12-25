@@ -1,6 +1,7 @@
 <script lang="ts">
   import MoreVertical from '@lucide/svelte/icons/ellipsis-vertical';
   import Pencil from '@lucide/svelte/icons/pencil';
+  import Inbox from '@lucide/svelte/icons/inbox';
   import Download from '@lucide/svelte/icons/download';
   import Trash2 from '@lucide/svelte/icons/trash';
   import ArrowRight from '@lucide/svelte/icons/arrow-right';
@@ -9,6 +10,7 @@
   import { transferClient } from '#lib/api/client.ts';
   import { deckIcon, deckTint } from '#lib/deckAppearance.ts';
   import { saveFile } from '#lib/download.ts';
+  import { inbox, pendingCount } from '#lib/agent.svelte.ts';
 
   let { deck, onedit, ondelete }: {
     deck: Deck;
@@ -19,6 +21,7 @@
   let exporting = $state(false);
   let exportError = $state('');
   const Icon = $derived(deckIcon(deck.icon));
+  const drafts = $derived(inbox(deck.id));
 
   function closeMenu() {
     (document.activeElement as HTMLElement | null)?.blur();
@@ -82,6 +85,12 @@
       {deck.cardCount} {deck.cardCount === 1 ? 'card' : 'cards'}{deck.description && deck.description !== 'Imported from external source' ? ' · ' + deck.description : ''}
     </p>
     {#if exportError}<p role="alert" class="mt-1 text-sm text-error">{exportError}</p>{/if}
+    {#if drafts.length}
+      <a class="mt-2 inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary hover:underline"
+        href="/agent?inbox={deck.id}{drafts.length === 1 ? '&job=' + drafts[0].id : ''}">
+        <Inbox size={14} /> {pendingCount(drafts)} pending
+      </a>
+    {/if}
   </div>
   <div class="flex items-center gap-2">
     {#if deck.cardCount}

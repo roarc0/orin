@@ -131,7 +131,7 @@
       {/if}
     {/if}
     {#if job.sources.length}
-      <details class="rounded-xl border border-base-300 p-2 text-sm lg:p-4">
+      <details class="rounded-xl text-sm lg:border lg:border-base-300 lg:p-4">
         <summary class="cursor-pointer font-semibold">Sources and summaries ({job.sources.length})</summary>
         {#each job.sources as source, i}
           <div class="mt-4 [overflow-wrap:anywhere]">

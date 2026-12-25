@@ -434,6 +434,7 @@ type Job struct {
 	Description          string                 `protobuf:"bytes,20,opt,name=description,proto3" json:"description,omitempty"`
 	SuggestedDescription string                 `protobuf:"bytes,21,opt,name=suggested_description,json=suggestedDescription,proto3" json:"suggested_description,omitempty"`
 	Reviewed             bool                   `protobuf:"varint,22,opt,name=reviewed,proto3" json:"reviewed,omitempty"`
+	Pending              int32                  `protobuf:"varint,23,opt,name=pending,proto3" json:"pending,omitempty"`
 	unknownFields        protoimpl.UnknownFields
 	sizeCache            protoimpl.SizeCache
 }
@@ -620,6 +621,13 @@ func (x *Job) GetReviewed() bool {
 		return x.Reviewed
 	}
 	return false
+}
+
+func (x *Job) GetPending() int32 {
+	if x != nil {
+		return x.Pending
+	}
+	return 0
 }
 
 type GetModelRequest struct {
@@ -1608,7 +1616,7 @@ const file_agent_v1_agent_proto_rawDesc = "" +
 	"\x04Turn\x12\x18\n" +
 	"\arequest\x18\x01 \x01(\tR\arequest\x12\x14\n" +
 	"\x05reply\x18\x02 \x01(\tR\x05reply\x12\x15\n" +
-	"\x06job_id\x18\x03 \x01(\tR\x05jobId\"\x99\x05\n" +
+	"\x06job_id\x18\x03 \x01(\tR\x05jobId\"\xb3\x05\n" +
 	"\x03Job\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12\x16\n" +
@@ -1633,7 +1641,8 @@ const file_agent_v1_agent_proto_rawDesc = "" +
 	"\x0ereview_version\x18\x13 \x01(\x05R\rreviewVersion\x12 \n" +
 	"\vdescription\x18\x14 \x01(\tR\vdescription\x123\n" +
 	"\x15suggested_description\x18\x15 \x01(\tR\x14suggestedDescription\x12\x1a\n" +
-	"\breviewed\x18\x16 \x01(\bR\breviewed\"\x11\n" +
+	"\breviewed\x18\x16 \x01(\bR\breviewed\x12\x18\n" +
+	"\apending\x18\x17 \x01(\x05R\apending\"\x11\n" +
 	"\x0fGetModelRequest\"\x13\n" +
 	"\x11StartModelRequest\"\xa0\x03\n" +
 	"\x10CreateJobRequest\x12\x14\n" +
@@ -1703,9 +1712,7 @@ const file_agent_v1_agent_proto_rawDesc = "" +
 	"\tDeleteJob\x12\x1a.agent.v1.DeleteJobRequest\x1a\x1b.agent.v1.DeleteJobResponse\x126\n" +
 	"\tReviewJob\x12\x1a.agent.v1.ReviewJobRequest\x1a\r.agent.v1.Job\x12G\n" +
 	"\n" +
-	"PublishJob\x12\x1b.agent.v1.PublishJobRequest\x1a\x1c.agent.v1.PublishJobResponseB\x8a\x01\n" +
-	"\fcom.agent.v1B\n" +
-	"AgentProtoP\x01Z-github.com/roarc/orin/api/go/agent/v1;agentv1\xa2\x02\x03AXX\xaa\x02\bAgent.V1\xca\x02\bAgent\\V1\xe2\x02\x14Agent\\V1\\GPBMetadata\xea\x02\tAgent::V1b\x06proto3"
+	"PublishJob\x12\x1b.agent.v1.PublishJobRequest\x1a\x1c.agent.v1.PublishJobResponseB/Z-github.com/roarc/orin/api/go/agent/v1;agentv1b\x06proto3"
 
 var (
 	file_agent_v1_agent_proto_rawDescOnce sync.Once

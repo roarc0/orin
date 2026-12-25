@@ -3,7 +3,9 @@
   import { page } from '$app/state';
   import { agentClient } from '#lib/api/client.ts';
   import type { Model } from '$api/agent/v1/agent_pb.js';
-  import { activity, isActive, refreshJobs } from '#lib/agent.svelte.ts';
+  import { activity, inbox, isActive, pendingCount, refreshJobs } from '#lib/agent.svelte.ts';
+  import Inbox from '@lucide/svelte/icons/inbox';
+  import ArrowRight from '@lucide/svelte/icons/arrow-right';
   import Plus from '@lucide/svelte/icons/plus';
   import Cpu from '@lucide/svelte/icons/cpu';
   import RefreshCw from '@lucide/svelte/icons/refresh-cw';
@@ -12,6 +14,10 @@
   import JobDetail from './JobDetail.svelte';
 
   const id = $derived(page.url.searchParams.get('job'));
+  const scope = $derived(page.url.searchParams.get('inbox'));
+  const queue = $derived(inbox(scope || 'all'));
+  const next = $derived(queue.find(j => j.id !== id));
+  const count = $derived(pendingCount(inbox()));
   let model = $state.raw<Model | null>(null);
   let checking = $state(false);
   let disconnected = $state(false);
@@ -46,16 +52,50 @@
   });
 </script>
 
-<svelte:head><title>Deck builder | Orin</title></svelte:head>
+<svelte:head><title>{scope ? 'Agent inbox' : 'Deck builder'} | Orin</title></svelte:head>
 
 <header class="mb-4 flex flex-wrap items-center justify-between gap-3 lg:mb-6">
-  <div>
-    <h1 class="text-xl font-semibold tracking-tight sm:text-3xl">Deck builder</h1>
-    <p class={["mt-1 text-base-content/70", { "max-lg:hidden":id }]}>Create a deck or improve one you already study.</p>
+  <div class={scope && id ? 'max-sm:sr-only' : ''}>
+    <h1 class="text-xl font-semibold tracking-tight sm:text-3xl">{scope ? 'Agent inbox' : 'Deck builder'}</h1>
+    {#if !scope}
+      <p class={["mt-1 text-base-content/70", { "max-lg:hidden":id }]}>Create a deck or improve one you already study.</p>
+    {:else if !id && queue.length}
+      <p class="mt-1 text-sm text-base-content/70">{pendingCount(queue)} pending across {queue.length} {queue.length === 1 ? 'draft' : 'drafts'}</p>
+    {/if}
   </div>
-  {#if id}<a class="btn btn-primary btn-sm sm:btn-md" href="/agent"><Plus size={16} /> New request</a>{/if}
+  <div class="flex flex-wrap gap-2">
+    {#if (scope !== 'all' || id) && (count || scope)}
+      <a class="btn btn-soft btn-sm sm:btn-md" href="/agent?inbox=all"><Inbox size={16} /> {scope ? 'All pending' : 'Inbox'} ({count})</a>
+    {/if}
+    {#if scope && id && next}
+      <a class="btn btn-primary btn-sm sm:btn-md" href="/agent?inbox={encodeURIComponent(scope)}&job={next.id}">Next draft <ArrowRight size={16}/></a>
+    {:else if id || scope}
+      <a class="btn btn-primary btn-sm sm:btn-md" href="/agent"><Plus size={16} /> New request</a>
+    {/if}
+  </div>
 </header>
 
+{#if scope && !id}
+  <section class="surface divide-y divide-base-300 rounded-2xl shadow-none" aria-label="Drafts awaiting review">
+    {#if activity.failed}
+      <p class="p-5" role="alert">Inbox unavailable. <button class="link" onclick={refreshJobs}>Retry</button></p>
+    {:else if activity.loading}
+      <span class="loading loading-spinner m-5" aria-label="Loading inbox"></span>
+    {:else}
+      {#each queue as job (job.id)}
+        <a href="/agent?inbox={encodeURIComponent(scope)}&job={job.id}" class="flex items-center gap-3 p-4 hover:bg-primary/5 sm:p-5">
+          <div class="min-w-0 flex-1">
+            <p class="truncate text-xs font-medium text-base-content/70">{job.destinationName || 'New deck'} · {new Date(job.createdAt).toLocaleDateString()}{isActive(job) ? ' · Generating' : ''}</p>
+            <p class="mt-1 line-clamp-2 font-semibold [overflow-wrap:anywhere]">{job.title}</p>
+          </div>
+          <span class="text-sm font-medium text-primary">{job.pending} pending</span><ArrowRight size={16} class="text-primary"/>
+        </a>
+      {:else}
+        <p class="p-5" role="status">No pending cards. You can revisit saved decisions in <a class="link" href="/agent">History</a>.</p>
+      {/each}
+    {/if}
+  </section>
+{:else}
 <div class="workspace grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-6">
   <aside class="surface min-w-0 rounded-2xl px-4 py-2 shadow-none lg:col-start-2 lg:row-start-1 lg:p-5">
     <div class="flex items-center justify-between gap-2">
@@ -106,7 +146,7 @@
           aria-current={job.id === id ? 'page' : undefined}>
           <p class="truncate text-sm font-semibold">{job.title}</p>
           <div class="mt-1 flex justify-between gap-2 text-xs text-base-content/75">
-            <span>{isActive(job) ? job.completed + ' of ' + job.total + ' steps' : job.status === 'ready' ? (job.reviewed ? 'Reviewed' : 'Ready to review') : job.status}</span>
+            <span>{job.pending ? job.pending + ' pending' : isActive(job) ? job.completed + ' of ' + job.total + ' steps' : job.reviewed ? 'Reviewed' : job.status}</span>
             <time datetime={job.createdAt}>{new Date(job.createdAt).toLocaleDateString(undefined,{month:'short',day:'numeric'})}</time>
           </div>
           {#if isActive(job)}
@@ -117,6 +157,7 @@
     </div>
   </aside>
 </div>
+{/if}
 
 <style>
   @media (max-width: 1023px) {

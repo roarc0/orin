@@ -1,8 +1,11 @@
 <script lang="ts">
   import { tick, untrack } from 'svelte';
   import { goto } from '$app/navigation';
+  import { page } from '$app/state';
   import { Code, ConnectError } from '@connectrpc/connect';
-  import { agentClient } from '#lib/api/client.ts';
+  import { agentClient, noteClient } from '#lib/api/client.ts';
+  import { closest, question } from '#lib/duplicates.ts';
+  import { promptParts } from '#lib/cloze.ts';
   import { isActive, refreshJobs } from '#lib/agent.svelte.ts';
   import Check from '@lucide/svelte/icons/check';
   import X from '@lucide/svelte/icons/x';
@@ -35,26 +38,82 @@
   let saving = $state(false);
   let refining = $state(false);
   let request = $state('');
+  let feedback = $state('');
   let refineError = $state('');
   let error = $state('');
   let storageWarning = $state(false);
   const approved = $derived(job.cards.filter(c => c.decision === 'approved').length);
   const rejected = $derived(job.cards.filter(c => c.decision === 'rejected').length);
+  const prompt = $derived(request.trim() + (rejected && feedback.trim() ? '\n\nFeedback on rejected cards: ' + feedback.trim() : ''));
   const busy = $derived(saving || refining);
-  const canRefine = $derived(ready && !!request.trim() && !busy && model?.status === 'ready'
+  const canRefine = $derived(ready && !!request.trim() && prompt.length <= 4000 && !busy && model?.status === 'ready'
     && draft.cards.every((c,i) => job.cards[i]?.decision === 'rejected' || (c.front.trim() && c.back.trim())));
   const edited = (i:number) => draft.cards[i].front !== job.cards[i].front || draft.cards[i].back !== job.cards[i].back;
+  let pendingOnly = $state(untrack(() => page.url.searchParams.has('inbox')));
+  const destination = $derived(job.destination);
+  let deck = $state.raw<ReturnType<typeof question>[]>([]);
+  let checking = $state(!!untrack(() => job.destination));
+  let unavailable = $state(false);
+  let refresh = $state(0);
+  $effect(() => {
+    const deckId = destination;
+    if (!deckId) return;
+    refresh;
+    const controller = new AbortController();
+    checking = true;
+    unavailable = false;
+    noteClient.listNotes({ deckId }, { signal:controller.signal, timeoutMs:10000 }).then(({notes}) => {
+      if (controller.signal.aborted) return;
+      deck = notes.map(({id,fields}) => {
+        const front = fields.front || fields.text || fields.field_1 || '';
+        return question({id, front: promptParts(front).map(p => p.text).join(''), back: fields.back || fields.field_2 || ''});
+      });
+    }).catch(() => {
+      if (!controller.signal.aborted) unavailable = true;
+    }).finally(() => {
+      if (!controller.signal.aborted) checking = false;
+    });
+    return () => controller.abort();
+  });
+  const pending = $derived(draft.cards.flatMap((card, i) => job.cards[i]?.decision ? [] :
+    [{...question({...card, id:job.cards[i]?.noteId}), number:i+1}]));
+  const matches = $derived(new Map(pending.map(c => {
+    const other = closest(c, deck, pending);
+    return [c.number - 1, other && {...other, exact:other.key === c.key}];
+  })));
+  const clear = $derived(pending.filter(c => !matches.get(c.number - 1)).length);
+  const visible = $derived(draft.cards.flatMap((_,i) => pendingOnly && job.cards[i]?.decision ? [] : [i]));
+
+  async function shortcut(e: KeyboardEvent, i: number) {
+    if (busy || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.repeat || e.isComposing) return;
+    const k = e.key.toLowerCase();
+    if (!['a','r','e','arrowup','arrowdown'].includes(k)) return;
+    e.preventDefault();
+    if (k === 'e') {
+      expanded = i;
+      await tick();
+      list?.querySelector('textarea')?.focus();
+      return;
+    }
+    if (k === 'a' || k === 'r') {
+      if (job.cards[i].decision || !await decide(k === 'a' ? 'approve' : 'reject', i)) return;
+      await tick();
+    }
+    const target = k === 'arrowup' ? visible.findLast(n => n < i) ?? i : visible.find(n => n > i) ?? visible.at(-1);
+    list?.querySelector<HTMLButtonElement>(target === undefined ? 'button' : `[data-card="${target}"]`)?.focus();
+  }
 
   $effect.pre(() => {
     const cards = job.cards;
     if (draft.version !== job.reviewVersion) {
+      refresh = untrack(() => refresh + 1);
       draft = fresh();
       description = job.suggestedDescription || job.description;
       return;
     }
     const count = untrack(() => draft.cards.length);
     if (cards.length <= count) return;
-    const follow = list && expanded < 0 && list.scrollHeight - list.scrollTop - list.clientHeight < 16;
+    const follow = list && expanded < 0 && !list.contains(document.activeElement) && list.scrollHeight - list.scrollTop - list.clientHeight < 16;
     draft.cards.push(...cards.slice(count).map(editable));
     if (follow) void tick().then(() => list?.scrollTo(0, list.scrollHeight));
   });
@@ -65,7 +124,9 @@
   async function decide(action:'approve'|'reject'|'description', index?:number) {
     if (busy) return;
     const approve = action === 'approve';
+    if (approve && index === undefined && (checking || unavailable)) return;
     const changes = action === 'description' ? [] : draft.cards.flatMap((c,i) => {
+      if (index === undefined && (job.cards[i].decision || (approve && matches.get(i)))) return [];
       if (index !== undefined && i !== index) return [];
       if (approve ? job.cards[i].decision === 'approved' && !edited(i) : job.cards[i].decision === 'rejected') return [];
       return [{number:i+1,approve,front:c.front.trim(),back:c.back.trim()}];
@@ -83,9 +144,21 @@
       });
       // Keep other unsaved text edits as more cards arrive.
       draft.version = result.reviewVersion;
-      for (const change of changes) draft.cards[change.number-1] = editable(result.cards[change.number-1]);
+      const updated = new Map(deck.map(c => [c.id, c]));
+      for (const change of changes) {
+        const i = change.number-1;
+        const prev = job.cards[i], saved = result.cards[i];
+        draft.cards[i] = editable(saved);
+        const id = saved.appliedNoteId || prev.appliedNoteId;
+        if (saved.appliedNoteId) updated.set(id, question({id, ...editable(saved)}));
+        else if (prev.appliedNoteId && prev.noteId) updated.set(id, question({id, front:prev.originalFront, back:prev.originalBack}));
+        else if (prev.appliedNoteId) updated.delete(id);
+      }
+      deck = [...updated.values()];
+      if (checking) refresh++;
       if (action === 'description' || !job.destination && approve) description = result.description;
       reviewed(result);
+      return true;
     } catch (e) {
       error = e instanceof ConnectError ? e.rawMessage : 'Could not confirm the change. Refresh to check the deck.';
       if (e instanceof ConnectError && e.code === Code.Aborted) reload();
@@ -99,7 +172,7 @@
     refineError = '';
     try {
       const result = await agentClient.createJob({
-        prompt: request.trim(), parentId: job.id, model: model.name, endpoint: model.endpoint,
+        prompt, parentId: job.id, model: model.name, endpoint: model.endpoint,
         reviewVersion: job.reviewVersion, previous: draft.cards.map(({front,back}) => ({front,back})),
       });
       void refreshJobs();
@@ -111,6 +184,8 @@
   }
 </script>
 
+<svelte:window onfocus={() => refresh++} />
+
 {#if job.cards.length || isActive(job)}
 <section class="proposal min-w-0 space-y-3">
   {#if !job.destination}
@@ -120,29 +195,45 @@
   {/if}
   <p class="text-xs text-base-content/70">{job.destination ? 'Approvals save immediately. Reject to undo.' : 'First approval creates the deck. Approvals save immediately.'}</p>
   <div class="flex flex-wrap items-center justify-between gap-2">
-    <h3 class="font-semibold">Proposed cards <span class="ml-1 text-sm font-normal text-base-content/65 tabular-nums">{draft.cards.length}{isActive(job) ? ' / ' + job.target : ''}</span></h3>
-    {#if draft.cards.length}
-      <div class="flex gap-1">
-        <button type="button" class="btn btn-ghost btn-sm gap-1 px-2 text-xs" disabled={busy || (approved === draft.cards.length && !draft.cards.some((_,i) => edited(i)))}
-          onclick={() => decide('approve')}><Check size={15}/>Approve all</button>
-        <button type="button" class="btn btn-ghost btn-sm gap-1 px-2 text-xs" disabled={busy || rejected === draft.cards.length}
-          onclick={() => decide('reject')}><X size={15}/>Reject all</button>
-      </div>
-    {/if}
+    <h3 class="font-semibold"><span class="hidden sm:inline">Proposed cards</span><span class="sm:hidden">Cards</span></h3>
+    <div class="flex gap-1 rounded-lg bg-base-200 p-1 text-xs font-medium">
+      <button class="rounded-md px-2 py-1 aria-pressed:bg-base-100 aria-pressed:shadow-sm" aria-pressed={pendingOnly} onclick={() => pendingOnly = true}>Pending {pending.length}</button>
+      <button class="rounded-md px-2 py-1 aria-pressed:bg-base-100 aria-pressed:shadow-sm" aria-pressed={!pendingOnly} onclick={() => pendingOnly = false}>All {draft.cards.length}</button>
+    </div>
   </div>
+  {#if pending.length}
+    <div class="flex flex-wrap items-center gap-1">
+      <button type="button" class="btn btn-soft btn-primary btn-sm gap-1 px-2 text-xs" disabled={busy || checking || unavailable || !clear}
+        aria-label="Approve {clear} pending" onclick={() => decide('approve')}><Check size={15}/>Approve {clear}<span class="max-sm:hidden"> pending</span></button>
+      <button type="button" class="btn btn-ghost btn-sm gap-1 px-2 text-xs" disabled={busy}
+        aria-label="Reject {pending.length} pending" onclick={() => decide('reject')}><X size={15}/>Reject {pending.length}<span class="max-sm:hidden"> pending</span></button>
+    </div>
+    {#if checking}
+      <p class="text-xs text-base-content/70" role="status">Checking for similar cards…</p>
+    {:else if unavailable}
+      <p class="text-xs" role="alert">Couldn’t compare with the deck. <button class="link" onclick={() => refresh++}>Try again</button></p>
+    {:else if pending.length > clear}
+      <p class="text-xs text-base-content/75" role="status">{pending.length - clear} possible {pending.length - clear === 1 ? 'duplicate' : 'duplicates'} held for review.</p>
+    {/if}
+  {/if}
   <div bind:this={list} class="max-h-[clamp(16rem,52dvh,38rem)] divide-y divide-base-300 overflow-y-auto rounded-xl border border-base-300">
-    {#each draft.cards as card, i}
+    {#each visible as i (i)}
+      {const card = $derived(draft.cards[i])}
+      {const match = $derived(matches.get(i))}
+      {const source = $derived(job.sources[job.cards[i].source-1])}
       <div class={['px-2 sm:px-3', { 'bg-primary/5':job.cards[i].decision === 'approved', 'bg-base-200/60':job.cards[i].decision === 'rejected' }]}>
         <div class="flex items-center gap-1 py-1">
           <button type="button" class="flex min-w-0 flex-1 items-center gap-2 rounded-lg py-1 text-start hover:bg-base-200"
+            data-card={i} onkeydown={e => shortcut(e, i)} aria-keyshortcuts="ArrowUp ArrowDown A R E"
             aria-expanded={expanded === i} title="View and edit card {i+1}" onclick={() => expanded = expanded === i ? -1 : i}>
             <span class="w-4 shrink-0 text-center text-xs text-base-content/60 tabular-nums">{i+1}</span>
             <span class="min-w-0 flex-1 text-sm leading-5">
-              <span class="block truncate font-medium" dir="auto">
+              <span class="block font-medium [overflow-wrap:anywhere] max-sm:line-clamp-2 sm:truncate" dir="auto">
+                {#if match}<span class="mr-1 rounded bg-warning/25 px-1 text-xs text-base-content">{match.exact ? 'Same front' : 'Similar'}</span>{/if}
                 {#if job.cards[i].noteId}<span class="mr-1 rounded bg-primary/10 px-1 text-xs text-primary">Edit</span>{/if}
                 {card.front || 'Missing front'}
               </span>
-              <span class="block truncate text-base-content/70" dir="auto">{card.back || 'Missing back'}</span>
+              <span class="block truncate text-left text-base-content/70" dir="auto">{card.back || 'Missing back'}</span>
             </span>
             <ChevronDown size={14} class={expanded === i ? 'rotate-180' : 'opacity-50'}/>
           </button>
@@ -155,6 +246,12 @@
         </div>
         {#if expanded === i}
           <div class="space-y-2 pb-3 text-xs">
+            {#if match}
+              <div class="rounded-lg bg-warning/15 p-2 text-sm [overflow-wrap:anywhere]">
+                <p class="mb-1 text-xs font-semibold">{match.number ? 'Compare with proposal ' + match.number : 'Similar card in this deck'}</p>
+                <p dir="auto">{match.front}</p><p class="text-base-content/75" dir="auto">{match.back}</p>
+              </div>
+            {/if}
             {#if job.cards[i].noteId}
               <div class="rounded-lg bg-base-200 p-2 text-sm [overflow-wrap:anywhere]">
                 <p class="mb-1 text-xs font-semibold">Original card</p>
@@ -175,11 +272,19 @@
                 <button class="btn btn-ghost btn-sm" disabled={busy} onclick={() => draft.cards[i] = editable(job.cards[i])}>Reset</button>
               </div>
             {/if}
-            {#if job.cards[i].source}<p class="text-base-content/70 [overflow-wrap:anywhere]">Source {job.cards[i].source} · {job.sources[job.cards[i].source-1]?.name}</p>{/if}
+            {#if source}
+              <div class="space-y-1 rounded-lg bg-base-200 p-2 leading-relaxed [overflow-wrap:anywhere]">
+                <p class="font-semibold">Source {job.cards[i].source} · {#if source.url}<a href={source.url} target="_blank" rel="noopener noreferrer" class="link">{source.name || source.url}</a>{:else}{source.name}{/if}</p>
+                <p class="max-h-28 overflow-auto whitespace-pre-wrap text-base-content/80" dir="auto">{source.summary}</p>
+              </div>
+            {/if}
           </div>
         {/if}
       </div>
     {/each}
+    {#if pendingOnly && !pending.length && draft.cards.length}
+      <p class="p-4 text-center text-sm" role="status">All caught up. <button class="link" onclick={() => pendingOnly = false}>View decisions</button></p>
+    {/if}
     {#if isActive(job)}
       <p class="flex items-center gap-2 p-3 text-sm text-base-content/70" role="status">
         <span class="loading loading-dots loading-sm"></span>{draft.cards.length ? 'Writing more cards…' : 'Writing the first card…'}
@@ -190,6 +295,9 @@
     <span role="status">{saving ? 'Saving…' : approved + ' saved · ' + rejected + ' rejected · ' + (job.cards.length - approved - rejected) + ' pending'}</span>
     {#if storageWarning}<span>Unsaved edits may be lost on refresh.</span>{/if}
   </div>
+  {#if visible.length}
+    <p class="hidden text-xs text-base-content/65 md:block">Focus a card · ↑ ↓ move · A approve · R reject · E edit</p>
+  {/if}
   <details class="text-sm">
     <summary class="cursor-pointer font-medium">
       {job.destination && job.suggestedDescription && job.suggestedDescription !== job.description ? 'Suggested description' : 'Deck description'}
@@ -208,6 +316,13 @@
 {/if}
 
 <form onsubmit={refine} class="min-w-0 space-y-2">
+  {#if rejected}
+    <details class="text-sm">
+      <summary class="cursor-pointer font-medium">Feedback on rejected cards{feedback.trim() ? ' · Included in follow-up' : ' (optional)'}</summary>
+      <textarea class="textarea mt-2 w-full" aria-label="Feedback on rejected cards" placeholder="What should the next draft avoid or change?" maxlength="1000" bind:value={feedback} disabled={busy}></textarea>
+    </details>
+  {/if}
+  {#if prompt.length > 4000}<p class="text-xs text-error" role="alert">Shorten the follow-up or feedback by {prompt.length - 4000} characters.</p>{/if}
   <div class="flex flex-wrap items-end gap-2 rounded-xl border border-base-300 p-2 focus-within:border-primary">
     <textarea class="min-h-12 min-w-0 flex-[1_1_14rem] resize-y p-2 text-sm outline-none" aria-label="Refine proposal" maxlength="4000" bind:value={request}
       disabled={refining || saving} placeholder="Ask for more cards or changes, e.g. add pronunciation to card 2"

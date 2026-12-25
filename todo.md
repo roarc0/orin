@@ -8,7 +8,6 @@ Squirrel paths below are relative to `~/repos/squirrel`.
 
 1. **Account isolation.** Extend two-user tests to every transfer and review operation.
 2. **Two tabs, ⌘K and toasts.** Small, layout-only changes that simplify navigation and give every action the same feedback.
-3. **Agent approval inbox.** Highlight near-duplicates and pending changes from the deck list.
 
 ## Deck library
 
@@ -46,7 +45,8 @@ Squirrel paths below are relative to `~/repos/squirrel`.
 - [ ] **Draft sync.** Sync unsubmitted text edits across devices. Approvals, rejections and saved edits already persist in the account.
 - [x] **Requests and revisions.** Use a single request to plan the size and topic. Reuse saved documents and summaries. Review the conversation beside proposed additions or edits to an existing deck. Keep the original schedule and reject stale edits. Carry approved note IDs through follow-ups, propose deck descriptions and check normalized fronts across the deck.
 - [x] **Live review.** Preview complete cards as they arrive. Edit, approve or reject individually or in bulk. Save each approval immediately and reverse the addition or edit on rejection. Bulk changes are atomic. New arrivals start pending. Test partial responses, cancellation, double approval and account isolation.
-- [ ] **Approval inbox.** Add a deck badge for pending proposals, show source excerpts and near-duplicates, and add shortcuts for approve, reject and edit. Let users optionally include rejection reasons in a revision.
+- [x] **Approval inbox.** Review pending drafts from the library or a deck badge. Compare similar fronts and source summaries, use keyboard shortcuts and send rejection feedback with a revision. Bulk approval skips potential duplicates and both bulk actions preserve prior decisions.
+- [x] **Language practice.** Keep translations, pronunciation and examples on the back. Separate model examples into front and back fields and split arrow pairs before duplicate checks.
 - [ ] **Explain this card.** During review, ask the model about the current card only, without history or other decks. After a miss, offer a rewrite, which goes through the same approval as other proposals. This pairs with leech rescue.
 - [ ] **Measure.** Run a representative textbook and track coverage, unsupported answers, time per section and retries. Never log source text.
 - [ ] **Later.** OCR, office documents, excerpt citations, cloze drafts, difficulty control and regeneration of weak cards.

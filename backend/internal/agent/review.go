@@ -49,6 +49,7 @@ func (r *review) overlay(j *pb.Job) {
 		}
 	}
 	j.Reviewed = len(j.Cards) > 0 && len(j.Cards) == len(r.Decisions)
+	j.Pending = int32(len(j.Cards) - len(r.Decisions))
 }
 
 func (s *Service) Review(ctx context.Context, uid int64, req *pb.ReviewJobRequest) (*pb.Job, error) {

@@ -201,8 +201,13 @@ func (s *Service) List(ctx context.Context, uid int64) (*pb.ListJobsResponse, er
 	}
 	out := &pb.ListJobsResponse{}
 	for _, row := range rows {
+		pending := max(0, row.Drafted-row.Decided)
+		if row.MissingDeck || row.Status == "published" {
+			pending = 0
+		}
 		out.Jobs = append(out.Jobs, &pb.Job{Id: row.ID, Title: row.Title, Status: row.Status, Step: row.Step, Completed: row.Completed,
-			Total: row.Total, Target: row.Target, Model: row.Model, Error: row.Error, DeckId: row.DeckID.String, Reviewed: row.Reviewed, CreatedAt: row.CreatedAt.Format(time.RFC3339)})
+			Total: row.Total, Target: row.Target, Model: row.Model, Error: row.Error, DeckId: row.DeckID.String, CreatedAt: row.CreatedAt.Format(time.RFC3339),
+			Destination: row.Destination, DestinationName: row.DestinationName, Pending: pending, Reviewed: row.Drafted > 0 && row.Drafted == row.Decided})
 	}
 	return out, nil
 }

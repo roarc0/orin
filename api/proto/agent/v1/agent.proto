@@ -68,6 +68,7 @@ message Job {
   string description = 20;
   string suggested_description = 21;
   bool reviewed = 22;
+  int32 pending = 23;
 }
 message GetModelRequest {}
 message StartModelRequest {}

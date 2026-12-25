@@ -3,10 +3,11 @@
   import { goto, invalidateAll } from '$app/navigation';
   import ArrowRight from '@lucide/svelte/icons/arrow-right';
   import Sparkles from '@lucide/svelte/icons/sparkles';
+  import Inbox from '@lucide/svelte/icons/inbox';
   import Plus from '@lucide/svelte/icons/plus';
   import type { Deck } from '$api/deck/v1/deck_pb.js';
   import { deckClient } from '#lib/api/client.ts';
-  import { activity, isActive } from '#lib/agent.svelte.ts';
+  import { activity, inbox, isActive, pendingCount } from '#lib/agent.svelte.ts';
   import Landscape from '#lib/components/Landscape.svelte';
   import DailyActions from '#lib/components/DailyActions.svelte';
   import DeckCard from '#lib/components/DeckCard.svelte';
@@ -31,7 +32,8 @@
   const dueDecks = $derived(decks.filter(d => d.dueCount));
   const due = $derived(decks.reduce((sum, d) => sum + d.dueCount, 0));
   const cards = $derived(decks.reduce((sum, d) => sum + d.cardCount, 0));
-  const draft = $derived(activity.jobs.find(isActive) ?? activity.jobs.find(job => job.status === 'ready' && !job.reviewed));
+  const draft = $derived(activity.jobs.find(isActive));
+  const pending = $derived(pendingCount(inbox()));
   const title = $derived({ create: 'Add deck', edit: 'Rename and style', delete: 'Delete deck?' }[mode]);
 
   async function open(next: typeof mode, deck: Deck | null = null) {
@@ -106,14 +108,22 @@
   </div>
 </section>
 
-{#if draft}
+{#if pending}
+  <a class="surface mt-4 flex items-center gap-3 rounded-xl px-4 py-3 text-sm shadow-none hover:border-primary/50" href="/agent?inbox=all">
+    <Inbox size={18} class="shrink-0 text-primary" />
+    <span class="flex-1 font-semibold">Agent inbox</span>
+    {#if draft}<span class="hidden text-base-content/65 sm:inline">Generating more cards…</span>{/if}
+    <span class="font-medium text-primary">{pending} pending</span>
+    <ArrowRight size={16} class="shrink-0 text-primary" />
+  </a>
+{:else if draft}
   <a class="surface mt-4 flex items-center gap-3 rounded-xl px-4 py-3 text-sm shadow-none hover:border-primary/50" href="/agent?job={draft.id}">
     <Sparkles size={17} class="shrink-0 text-primary" />
     <div class="min-w-0 flex-1">
       <p class="truncate font-semibold">{draft.title}</p>
-      {#if isActive(draft)}<p class="truncate text-base-content/65">{draft.step} · {draft.completed} of {draft.total} steps</p>{/if}
+      <p class="truncate text-base-content/65">{draft.step} · {draft.completed} of {draft.total} steps</p>
     </div>
-    <span class="font-medium text-primary">{isActive(draft) ? 'View progress' : 'Review draft'}</span>
+    <span class="font-medium text-primary">View progress</span>
     <ArrowRight size={16} class="shrink-0 text-primary" />
   </a>
 {/if}

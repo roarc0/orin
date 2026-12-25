@@ -3,6 +3,8 @@ import type { Job } from '$api/agent/v1/agent_pb.js';
 
 export const activity = $state({ jobs: [] as Job[], loading: true, failed: false });
 export const isActive = (job: Job) => job.status === 'running' || job.status === 'queued';
+export const inbox = (deck = 'all') => activity.jobs.filter(j => j.pending > 0 && (deck === 'all' || j.destination === deck));
+export const pendingCount = (jobs: Job[]) => jobs.reduce((sum, j) => sum + j.pending, 0);
 
 let version = 0;
 let timer: ReturnType<typeof setTimeout>;

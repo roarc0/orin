@@ -347,26 +347,34 @@ func (q *Queries) HeartbeatAgentJob(ctx context.Context, arg HeartbeatAgentJobPa
 }
 
 const listAgentJobs = `-- name: ListAgentJobs :many
-SELECT id, title, status, step, completed, total, model, target, created_at, deck_id, error,
-    CASE WHEN status='ready' AND jsonb_typeof(work->'Cards')='array'
-         THEN COALESCE((review->>'Count')::int,0) >= jsonb_array_length(work->'Cards')
-         ELSE FALSE END::boolean AS reviewed
-FROM agent_jobs j WHERE j.user_id = $1 AND NOT EXISTS (SELECT 1 FROM agent_jobs child WHERE child.parent_id=j.id AND child.user_id=j.user_id) ORDER BY created_at DESC
+SELECT j.id, j.title, j.status, j.step, j.completed, j.total, j.model, j.target, j.created_at, j.deck_id, j.error,
+    COALESCE(d.public_id,'')::text AS destination, COALESCE(d.name,'')::text AS destination_name,
+    CASE WHEN jsonb_typeof(j.work->'Cards')='array' THEN jsonb_array_length(j.work->'Cards') ELSE 0 END::int AS drafted,
+    COALESCE((j.review->>'Count')::int,0)::int AS decided,
+    (d.id IS NULL AND COALESCE(NULLIF(j.review->>'Deck',''),j.work->>'Destination','') <> '')::boolean AS missing_deck
+FROM agent_jobs j
+LEFT JOIN decks d ON d.user_id=j.user_id AND d.public_id=COALESCE(j.deck_id,j.work->>'Destination')
+WHERE j.user_id=$1 AND NOT EXISTS (SELECT 1 FROM agent_jobs child WHERE child.parent_id=j.id AND child.user_id=j.user_id)
+ORDER BY j.created_at DESC
 `
 
 type ListAgentJobsRow struct {
-	ID        string         `json:"id"`
-	Title     string         `json:"title"`
-	Status    string         `json:"status"`
-	Step      string         `json:"step"`
-	Completed int32          `json:"completed"`
-	Total     int32          `json:"total"`
-	Model     string         `json:"model"`
-	Target    int32          `json:"target"`
-	CreatedAt time.Time      `json:"created_at"`
-	DeckID    sql.NullString `json:"deck_id"`
-	Error     string         `json:"error"`
-	Reviewed  bool           `json:"reviewed"`
+	ID              string         `json:"id"`
+	Title           string         `json:"title"`
+	Status          string         `json:"status"`
+	Step            string         `json:"step"`
+	Completed       int32          `json:"completed"`
+	Total           int32          `json:"total"`
+	Model           string         `json:"model"`
+	Target          int32          `json:"target"`
+	CreatedAt       time.Time      `json:"created_at"`
+	DeckID          sql.NullString `json:"deck_id"`
+	Error           string         `json:"error"`
+	Destination     string         `json:"destination"`
+	DestinationName string         `json:"destination_name"`
+	Drafted         int32          `json:"drafted"`
+	Decided         int32          `json:"decided"`
+	MissingDeck     bool           `json:"missing_deck"`
 }
 
 func (q *Queries) ListAgentJobs(ctx context.Context, userID int64) ([]ListAgentJobsRow, error) {
@@ -390,7 +398,11 @@ func (q *Queries) ListAgentJobs(ctx context.Context, userID int64) ([]ListAgentJ
 			&i.CreatedAt,
 			&i.DeckID,
 			&i.Error,
-			&i.Reviewed,
+			&i.Destination,
+			&i.DestinationName,
+			&i.Drafted,
+			&i.Decided,
+			&i.MissingDeck,
 		); err != nil {
 			return nil, err
 		}

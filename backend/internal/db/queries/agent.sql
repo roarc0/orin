@@ -4,11 +4,15 @@ VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
 RETURNING *;
 
 -- name: ListAgentJobs :many
-SELECT id, title, status, step, completed, total, model, target, created_at, deck_id, error,
-    CASE WHEN status='ready' AND jsonb_typeof(work->'Cards')='array'
-         THEN COALESCE((review->>'Count')::int,0) >= jsonb_array_length(work->'Cards')
-         ELSE FALSE END::boolean AS reviewed
-FROM agent_jobs j WHERE j.user_id = $1 AND NOT EXISTS (SELECT 1 FROM agent_jobs child WHERE child.parent_id=j.id AND child.user_id=j.user_id) ORDER BY created_at DESC;
+SELECT j.id, j.title, j.status, j.step, j.completed, j.total, j.model, j.target, j.created_at, j.deck_id, j.error,
+    COALESCE(d.public_id,'')::text AS destination, COALESCE(d.name,'')::text AS destination_name,
+    CASE WHEN jsonb_typeof(j.work->'Cards')='array' THEN jsonb_array_length(j.work->'Cards') ELSE 0 END::int AS drafted,
+    COALESCE((j.review->>'Count')::int,0)::int AS decided,
+    (d.id IS NULL AND COALESCE(NULLIF(j.review->>'Deck',''),j.work->>'Destination','') <> '')::boolean AS missing_deck
+FROM agent_jobs j
+LEFT JOIN decks d ON d.user_id=j.user_id AND d.public_id=COALESCE(j.deck_id,j.work->>'Destination')
+WHERE j.user_id=$1 AND NOT EXISTS (SELECT 1 FROM agent_jobs child WHERE child.parent_id=j.id AND child.user_id=j.user_id)
+ORDER BY j.created_at DESC;
 
 -- name: GetAgentJob :one
 SELECT * FROM agent_jobs WHERE id = $1 AND user_id = $2;
