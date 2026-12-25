@@ -431,6 +431,7 @@ type UpdateNoteRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	Fields        map[string]string      `protobuf:"bytes,2,rep,name=fields,proto3" json:"fields,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	Revision      string                 `protobuf:"bytes,3,opt,name=revision,proto3" json:"revision,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -477,6 +478,13 @@ func (x *UpdateNoteRequest) GetFields() map[string]string {
 		return x.Fields
 	}
 	return nil
+}
+
+func (x *UpdateNoteRequest) GetRevision() string {
+	if x != nil {
+		return x.Revision
+	}
+	return ""
 }
 
 type UpdateNoteResponse struct {
@@ -1155,6 +1163,187 @@ func (x *BatchResponse) GetUndo() []*NoteChange {
 	return nil
 }
 
+type PasteNotesRequest struct {
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	DeckId string                 `protobuf:"bytes,1,opt,name=deck_id,json=deckId,proto3" json:"deck_id,omitempty"`
+	Text   string                 `protobuf:"bytes,2,opt,name=text,proto3" json:"text,omitempty"`
+	// Empty for preview. Only previously previewed line numbers should be saved.
+	Lines         []int32 `protobuf:"varint,3,rep,packed,name=lines,proto3" json:"lines,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PasteNotesRequest) Reset() {
+	*x = PasteNotesRequest{}
+	mi := &file_note_v1_note_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PasteNotesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PasteNotesRequest) ProtoMessage() {}
+
+func (x *PasteNotesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_note_v1_note_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PasteNotesRequest.ProtoReflect.Descriptor instead.
+func (*PasteNotesRequest) Descriptor() ([]byte, []int) {
+	return file_note_v1_note_proto_rawDescGZIP(), []int{19}
+}
+
+func (x *PasteNotesRequest) GetDeckId() string {
+	if x != nil {
+		return x.DeckId
+	}
+	return ""
+}
+
+func (x *PasteNotesRequest) GetText() string {
+	if x != nil {
+		return x.Text
+	}
+	return ""
+}
+
+func (x *PasteNotesRequest) GetLines() []int32 {
+	if x != nil {
+		return x.Lines
+	}
+	return nil
+}
+
+type PasteRow struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Line          int32                  `protobuf:"varint,1,opt,name=line,proto3" json:"line,omitempty"`
+	Front         string                 `protobuf:"bytes,2,opt,name=front,proto3" json:"front,omitempty"`
+	Back          string                 `protobuf:"bytes,3,opt,name=back,proto3" json:"back,omitempty"`
+	Issue         string                 `protobuf:"bytes,4,opt,name=issue,proto3" json:"issue,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PasteRow) Reset() {
+	*x = PasteRow{}
+	mi := &file_note_v1_note_proto_msgTypes[20]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PasteRow) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PasteRow) ProtoMessage() {}
+
+func (x *PasteRow) ProtoReflect() protoreflect.Message {
+	mi := &file_note_v1_note_proto_msgTypes[20]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PasteRow.ProtoReflect.Descriptor instead.
+func (*PasteRow) Descriptor() ([]byte, []int) {
+	return file_note_v1_note_proto_rawDescGZIP(), []int{20}
+}
+
+func (x *PasteRow) GetLine() int32 {
+	if x != nil {
+		return x.Line
+	}
+	return 0
+}
+
+func (x *PasteRow) GetFront() string {
+	if x != nil {
+		return x.Front
+	}
+	return ""
+}
+
+func (x *PasteRow) GetBack() string {
+	if x != nil {
+		return x.Back
+	}
+	return ""
+}
+
+func (x *PasteRow) GetIssue() string {
+	if x != nil {
+		return x.Issue
+	}
+	return ""
+}
+
+type PasteNotesResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Rows          []*PasteRow            `protobuf:"bytes,1,rep,name=rows,proto3" json:"rows,omitempty"`
+	Saved         int32                  `protobuf:"varint,2,opt,name=saved,proto3" json:"saved,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PasteNotesResponse) Reset() {
+	*x = PasteNotesResponse{}
+	mi := &file_note_v1_note_proto_msgTypes[21]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PasteNotesResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PasteNotesResponse) ProtoMessage() {}
+
+func (x *PasteNotesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_note_v1_note_proto_msgTypes[21]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PasteNotesResponse.ProtoReflect.Descriptor instead.
+func (*PasteNotesResponse) Descriptor() ([]byte, []int) {
+	return file_note_v1_note_proto_rawDescGZIP(), []int{21}
+}
+
+func (x *PasteNotesResponse) GetRows() []*PasteRow {
+	if x != nil {
+		return x.Rows
+	}
+	return nil
+}
+
+func (x *PasteNotesResponse) GetSaved() int32 {
+	if x != nil {
+		return x.Saved
+	}
+	return 0
+}
+
 var File_note_v1_note_proto protoreflect.FileDescriptor
 
 const file_note_v1_note_proto_rawDesc = "" +
@@ -1196,10 +1385,11 @@ const file_note_v1_note_proto_rawDesc = "" +
 	"\x0eGetNoteRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\"4\n" +
 	"\x0fGetNoteResponse\x12!\n" +
-	"\x04note\x18\x01 \x01(\v2\r.note.v1.NoteR\x04note\"\x9e\x01\n" +
+	"\x04note\x18\x01 \x01(\v2\r.note.v1.NoteR\x04note\"\xba\x01\n" +
 	"\x11UpdateNoteRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12>\n" +
-	"\x06fields\x18\x02 \x03(\v2&.note.v1.UpdateNoteRequest.FieldsEntryR\x06fields\x1a9\n" +
+	"\x06fields\x18\x02 \x03(\v2&.note.v1.UpdateNoteRequest.FieldsEntryR\x06fields\x12\x1a\n" +
+	"\brevision\x18\x03 \x01(\tR\brevision\x1a9\n" +
 	"\vFieldsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"7\n" +
@@ -1262,8 +1452,22 @@ const file_note_v1_note_proto_rawDesc = "" +
 	"\fBatchRequest\x12-\n" +
 	"\achanges\x18\x01 \x03(\v2\x13.note.v1.NoteChangeR\achanges\"8\n" +
 	"\rBatchResponse\x12'\n" +
-	"\x04undo\x18\x01 \x03(\v2\x13.note.v1.NoteChangeR\x04undo2\xa1\x04\n" +
-	"\vNoteService\x129\n" +
+	"\x04undo\x18\x01 \x03(\v2\x13.note.v1.NoteChangeR\x04undo\"V\n" +
+	"\x11PasteNotesRequest\x12\x17\n" +
+	"\adeck_id\x18\x01 \x01(\tR\x06deckId\x12\x12\n" +
+	"\x04text\x18\x02 \x01(\tR\x04text\x12\x14\n" +
+	"\x05lines\x18\x03 \x03(\x05R\x05lines\"^\n" +
+	"\bPasteRow\x12\x12\n" +
+	"\x04line\x18\x01 \x01(\x05R\x04line\x12\x14\n" +
+	"\x05front\x18\x02 \x01(\tR\x05front\x12\x12\n" +
+	"\x04back\x18\x03 \x01(\tR\x04back\x12\x14\n" +
+	"\x05issue\x18\x04 \x01(\tR\x05issue\"Q\n" +
+	"\x12PasteNotesResponse\x12%\n" +
+	"\x04rows\x18\x01 \x03(\v2\x11.note.v1.PasteRowR\x04rows\x12\x14\n" +
+	"\x05saved\x18\x02 \x01(\x05R\x05saved2\xe8\x04\n" +
+	"\vNoteService\x12E\n" +
+	"\n" +
+	"PasteNotes\x12\x1a.note.v1.PasteNotesRequest\x1a\x1b.note.v1.PasteNotesResponse\x129\n" +
 	"\x06Browse\x12\x16.note.v1.BrowseRequest\x1a\x17.note.v1.BrowseResponse\x126\n" +
 	"\x05Batch\x12\x15.note.v1.BatchRequest\x1a\x16.note.v1.BatchResponse\x12B\n" +
 	"\tListNotes\x12\x19.note.v1.ListNotesRequest\x1a\x1a.note.v1.ListNotesResponse\x12E\n" +
@@ -1289,7 +1493,7 @@ func file_note_v1_note_proto_rawDescGZIP() []byte {
 	return file_note_v1_note_proto_rawDescData
 }
 
-var file_note_v1_note_proto_msgTypes = make([]protoimpl.MessageInfo, 22)
+var file_note_v1_note_proto_msgTypes = make([]protoimpl.MessageInfo, 25)
 var file_note_v1_note_proto_goTypes = []any{
 	(*Note)(nil),                  // 0: note.v1.Note
 	(*ListNotesRequest)(nil),      // 1: note.v1.ListNotesRequest
@@ -1310,48 +1514,54 @@ var file_note_v1_note_proto_goTypes = []any{
 	(*NoteChange)(nil),            // 16: note.v1.NoteChange
 	(*BatchRequest)(nil),          // 17: note.v1.BatchRequest
 	(*BatchResponse)(nil),         // 18: note.v1.BatchResponse
-	nil,                           // 19: note.v1.Note.FieldsEntry
-	nil,                           // 20: note.v1.CreateNoteRequest.FieldsEntry
-	nil,                           // 21: note.v1.UpdateNoteRequest.FieldsEntry
-	(*timestamppb.Timestamp)(nil), // 22: google.protobuf.Timestamp
+	(*PasteNotesRequest)(nil),     // 19: note.v1.PasteNotesRequest
+	(*PasteRow)(nil),              // 20: note.v1.PasteRow
+	(*PasteNotesResponse)(nil),    // 21: note.v1.PasteNotesResponse
+	nil,                           // 22: note.v1.Note.FieldsEntry
+	nil,                           // 23: note.v1.CreateNoteRequest.FieldsEntry
+	nil,                           // 24: note.v1.UpdateNoteRequest.FieldsEntry
+	(*timestamppb.Timestamp)(nil), // 25: google.protobuf.Timestamp
 }
 var file_note_v1_note_proto_depIdxs = []int32{
-	19, // 0: note.v1.Note.fields:type_name -> note.v1.Note.FieldsEntry
-	22, // 1: note.v1.Note.created_at:type_name -> google.protobuf.Timestamp
-	22, // 2: note.v1.Note.updated_at:type_name -> google.protobuf.Timestamp
+	22, // 0: note.v1.Note.fields:type_name -> note.v1.Note.FieldsEntry
+	25, // 1: note.v1.Note.created_at:type_name -> google.protobuf.Timestamp
+	25, // 2: note.v1.Note.updated_at:type_name -> google.protobuf.Timestamp
 	0,  // 3: note.v1.ListNotesResponse.notes:type_name -> note.v1.Note
-	20, // 4: note.v1.CreateNoteRequest.fields:type_name -> note.v1.CreateNoteRequest.FieldsEntry
+	23, // 4: note.v1.CreateNoteRequest.fields:type_name -> note.v1.CreateNoteRequest.FieldsEntry
 	0,  // 5: note.v1.CreateNoteResponse.note:type_name -> note.v1.Note
 	0,  // 6: note.v1.GetNoteResponse.note:type_name -> note.v1.Note
-	21, // 7: note.v1.UpdateNoteRequest.fields:type_name -> note.v1.UpdateNoteRequest.FieldsEntry
+	24, // 7: note.v1.UpdateNoteRequest.fields:type_name -> note.v1.UpdateNoteRequest.FieldsEntry
 	0,  // 8: note.v1.UpdateNoteResponse.note:type_name -> note.v1.Note
-	22, // 9: note.v1.BrowseRequest.due_before:type_name -> google.protobuf.Timestamp
+	25, // 9: note.v1.BrowseRequest.due_before:type_name -> google.protobuf.Timestamp
 	0,  // 10: note.v1.NoteHit.note:type_name -> note.v1.Note
-	22, // 11: note.v1.NoteHit.due_at:type_name -> google.protobuf.Timestamp
+	25, // 11: note.v1.NoteHit.due_at:type_name -> google.protobuf.Timestamp
 	14, // 12: note.v1.BrowseResponse.hits:type_name -> note.v1.NoteHit
 	16, // 13: note.v1.BatchRequest.changes:type_name -> note.v1.NoteChange
 	16, // 14: note.v1.BatchResponse.undo:type_name -> note.v1.NoteChange
-	13, // 15: note.v1.NoteService.Browse:input_type -> note.v1.BrowseRequest
-	17, // 16: note.v1.NoteService.Batch:input_type -> note.v1.BatchRequest
-	1,  // 17: note.v1.NoteService.ListNotes:input_type -> note.v1.ListNotesRequest
-	3,  // 18: note.v1.NoteService.CreateNote:input_type -> note.v1.CreateNoteRequest
-	5,  // 19: note.v1.NoteService.GetNote:input_type -> note.v1.GetNoteRequest
-	7,  // 20: note.v1.NoteService.UpdateNote:input_type -> note.v1.UpdateNoteRequest
-	9,  // 21: note.v1.NoteService.SetNoteFlag:input_type -> note.v1.SetNoteFlagRequest
-	11, // 22: note.v1.NoteService.DeleteNote:input_type -> note.v1.DeleteNoteRequest
-	15, // 23: note.v1.NoteService.Browse:output_type -> note.v1.BrowseResponse
-	18, // 24: note.v1.NoteService.Batch:output_type -> note.v1.BatchResponse
-	2,  // 25: note.v1.NoteService.ListNotes:output_type -> note.v1.ListNotesResponse
-	4,  // 26: note.v1.NoteService.CreateNote:output_type -> note.v1.CreateNoteResponse
-	6,  // 27: note.v1.NoteService.GetNote:output_type -> note.v1.GetNoteResponse
-	8,  // 28: note.v1.NoteService.UpdateNote:output_type -> note.v1.UpdateNoteResponse
-	10, // 29: note.v1.NoteService.SetNoteFlag:output_type -> note.v1.SetNoteFlagResponse
-	12, // 30: note.v1.NoteService.DeleteNote:output_type -> note.v1.DeleteNoteResponse
-	23, // [23:31] is the sub-list for method output_type
-	15, // [15:23] is the sub-list for method input_type
-	15, // [15:15] is the sub-list for extension type_name
-	15, // [15:15] is the sub-list for extension extendee
-	0,  // [0:15] is the sub-list for field type_name
+	20, // 15: note.v1.PasteNotesResponse.rows:type_name -> note.v1.PasteRow
+	19, // 16: note.v1.NoteService.PasteNotes:input_type -> note.v1.PasteNotesRequest
+	13, // 17: note.v1.NoteService.Browse:input_type -> note.v1.BrowseRequest
+	17, // 18: note.v1.NoteService.Batch:input_type -> note.v1.BatchRequest
+	1,  // 19: note.v1.NoteService.ListNotes:input_type -> note.v1.ListNotesRequest
+	3,  // 20: note.v1.NoteService.CreateNote:input_type -> note.v1.CreateNoteRequest
+	5,  // 21: note.v1.NoteService.GetNote:input_type -> note.v1.GetNoteRequest
+	7,  // 22: note.v1.NoteService.UpdateNote:input_type -> note.v1.UpdateNoteRequest
+	9,  // 23: note.v1.NoteService.SetNoteFlag:input_type -> note.v1.SetNoteFlagRequest
+	11, // 24: note.v1.NoteService.DeleteNote:input_type -> note.v1.DeleteNoteRequest
+	21, // 25: note.v1.NoteService.PasteNotes:output_type -> note.v1.PasteNotesResponse
+	15, // 26: note.v1.NoteService.Browse:output_type -> note.v1.BrowseResponse
+	18, // 27: note.v1.NoteService.Batch:output_type -> note.v1.BatchResponse
+	2,  // 28: note.v1.NoteService.ListNotes:output_type -> note.v1.ListNotesResponse
+	4,  // 29: note.v1.NoteService.CreateNote:output_type -> note.v1.CreateNoteResponse
+	6,  // 30: note.v1.NoteService.GetNote:output_type -> note.v1.GetNoteResponse
+	8,  // 31: note.v1.NoteService.UpdateNote:output_type -> note.v1.UpdateNoteResponse
+	10, // 32: note.v1.NoteService.SetNoteFlag:output_type -> note.v1.SetNoteFlagResponse
+	12, // 33: note.v1.NoteService.DeleteNote:output_type -> note.v1.DeleteNoteResponse
+	25, // [25:34] is the sub-list for method output_type
+	16, // [16:25] is the sub-list for method input_type
+	16, // [16:16] is the sub-list for extension type_name
+	16, // [16:16] is the sub-list for extension extendee
+	0,  // [0:16] is the sub-list for field type_name
 }
 
 func init() { file_note_v1_note_proto_init() }
@@ -1366,7 +1576,7 @@ func file_note_v1_note_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_note_v1_note_proto_rawDesc), len(file_note_v1_note_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   22,
+			NumMessages:   25,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

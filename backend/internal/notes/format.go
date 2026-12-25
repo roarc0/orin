@@ -21,3 +21,11 @@ func Plain(text string) string {
 	text = AudioTag.ReplaceAllString(text, " [audio] ")
 	return strings.TrimSpace(FormatTag.ReplaceAllString(ImageTag.ReplaceAllString(text, " [image] "), ""))
 }
+
+func PromptKey(text string) string {
+	// Different picture or sound prompts must not collapse to the same placeholder.
+	if HasMedia(text) {
+		return text
+	}
+	return strings.Join(strings.Fields(strings.ToLower(Plain(text))), " ")
+}

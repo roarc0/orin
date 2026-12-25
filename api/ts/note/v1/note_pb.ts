@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file note/v1/note.proto.
  */
 export const file_note_v1_note: GenFile = /*@__PURE__*/
-  fileDesc("ChJub3RlL3YxL25vdGUucHJvdG8SB25vdGUudjEiugIKBE5vdGUSCgoCaWQYASABKAkSDwoHZGVja19pZBgCIAEoCRIUCgxjYXJkX3R5cGVfaWQYAyABKAkSKQoGZmllbGRzGAQgAygLMhkubm90ZS52MS5Ob3RlLkZpZWxkc0VudHJ5Ei4KCmNyZWF0ZWRfYXQYBSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEi4KCnVwZGF0ZWRfYXQYBiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEg8KB2ZsYWdnZWQYByABKAgSEQoJc3VzcGVuZGVkGAggASgIEg8KB3RyYXNoZWQYCSABKAgSEAoIcmV2aXNpb24YCiABKAkaLQoLRmllbGRzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ASI5ChBMaXN0Tm90ZXNSZXF1ZXN0Eg8KB2RlY2tfaWQYASABKAkSFAoMZmxhZ2dlZF9vbmx5GAIgASgIIjEKEUxpc3ROb3Rlc1Jlc3BvbnNlEhwKBW5vdGVzGAEgAygLMg0ubm90ZS52MS5Ob3RlIqEBChFDcmVhdGVOb3RlUmVxdWVzdBIPCgdkZWNrX2lkGAEgASgJEhQKDGNhcmRfdHlwZV9pZBgCIAEoCRI2CgZmaWVsZHMYAyADKAsyJi5ub3RlLnYxLkNyZWF0ZU5vdGVSZXF1ZXN0LkZpZWxkc0VudHJ5Gi0KC0ZpZWxkc0VudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEiMQoSQ3JlYXRlTm90ZVJlc3BvbnNlEhsKBG5vdGUYASABKAsyDS5ub3RlLnYxLk5vdGUiHAoOR2V0Tm90ZVJlcXVlc3QSCgoCaWQYASABKAkiLgoPR2V0Tm90ZVJlc3BvbnNlEhsKBG5vdGUYASABKAsyDS5ub3RlLnYxLk5vdGUihgEKEVVwZGF0ZU5vdGVSZXF1ZXN0EgoKAmlkGAEgASgJEjYKBmZpZWxkcxgCIAMoCzImLm5vdGUudjEuVXBkYXRlTm90ZVJlcXVlc3QuRmllbGRzRW50cnkaLQoLRmllbGRzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ASIxChJVcGRhdGVOb3RlUmVzcG9uc2USGwoEbm90ZRgBIAEoCzINLm5vdGUudjEuTm90ZSIxChJTZXROb3RlRmxhZ1JlcXVlc3QSCgoCaWQYASABKAkSDwoHZmxhZ2dlZBgCIAEoCCIVChNTZXROb3RlRmxhZ1Jlc3BvbnNlIh8KEURlbGV0ZU5vdGVSZXF1ZXN0EgoKAmlkGAEgASgJIhQKEkRlbGV0ZU5vdGVSZXNwb25zZSLJAQoNQnJvd3NlUmVxdWVzdBINCgVxdWVyeRgBIAEoCRIPCgdkZWNrX2lkGAIgASgJEg4KBmZpbHRlchgDIAEoCRIMCgRraW5kGAQgASgJEg4KBm9mZnNldBgFIAEoBRISCgptaW5fbGFwc2VzGAYgASgFEhQKDG1heF9pbnRlcnZhbBgHIAEoARIQCghtYXhfZWFzZRgIIAEoARIuCgpkdWVfYmVmb3JlGAkgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCLcAQoHTm90ZUhpdBIbCgRub3RlGAEgASgLMg0ubm90ZS52MS5Ob3RlEioKBmR1ZV9hdBgCIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASDgoGbGFwc2VzGAMgASgFEhUKDWludGVydmFsX2RheXMYBCABKAESDAoEZWFzZRgFIAEoARIOCgZjb3BpZXMYBiABKAUSDgoGaXNfbmV3GAcgASgIEgsKA2R1ZRgIIAEoCBINCgVjYXJkcxgJIAEoBRIXCg9oYXJkZXN0X2NhcmRfaWQYCiABKAkiPwoOQnJvd3NlUmVzcG9uc2USHgoEaGl0cxgBIAMoCzIQLm5vdGUudjEuTm90ZUhpdBINCgV0b3RhbBgCIAEoBSLwAQoKTm90ZUNoYW5nZRIKCgJpZBgBIAEoCRIQCghyZXZpc2lvbhgCIAEoCRIUCgdmbGFnZ2VkGAMgASgISACIAQESFgoJc3VzcGVuZGVkGAQgASgISAGIAQESFAoHdHJhc2hlZBgFIAEoCEgCiAEBEhQKB2RlY2tfaWQYBiABKAlIA4gBARISCgVmcm9udBgHIAEoCUgEiAEBEhEKBGJhY2sYCCABKAlIBYgBAUIKCghfZmxhZ2dlZEIMCgpfc3VzcGVuZGVkQgoKCF90cmFzaGVkQgoKCF9kZWNrX2lkQggKBl9mcm9udEIHCgVfYmFjayI0CgxCYXRjaFJlcXVlc3QSJAoHY2hhbmdlcxgBIAMoCzITLm5vdGUudjEuTm90ZUNoYW5nZSIyCg1CYXRjaFJlc3BvbnNlEiEKBHVuZG8YASADKAsyEy5ub3RlLnYxLk5vdGVDaGFuZ2UyoQQKC05vdGVTZXJ2aWNlEjkKBkJyb3dzZRIWLm5vdGUudjEuQnJvd3NlUmVxdWVzdBoXLm5vdGUudjEuQnJvd3NlUmVzcG9uc2USNgoFQmF0Y2gSFS5ub3RlLnYxLkJhdGNoUmVxdWVzdBoWLm5vdGUudjEuQmF0Y2hSZXNwb25zZRJCCglMaXN0Tm90ZXMSGS5ub3RlLnYxLkxpc3ROb3Rlc1JlcXVlc3QaGi5ub3RlLnYxLkxpc3ROb3Rlc1Jlc3BvbnNlEkUKCkNyZWF0ZU5vdGUSGi5ub3RlLnYxLkNyZWF0ZU5vdGVSZXF1ZXN0Ghsubm90ZS52MS5DcmVhdGVOb3RlUmVzcG9uc2USPAoHR2V0Tm90ZRIXLm5vdGUudjEuR2V0Tm90ZVJlcXVlc3QaGC5ub3RlLnYxLkdldE5vdGVSZXNwb25zZRJFCgpVcGRhdGVOb3RlEhoubm90ZS52MS5VcGRhdGVOb3RlUmVxdWVzdBobLm5vdGUudjEuVXBkYXRlTm90ZVJlc3BvbnNlEkgKC1NldE5vdGVGbGFnEhsubm90ZS52MS5TZXROb3RlRmxhZ1JlcXVlc3QaHC5ub3RlLnYxLlNldE5vdGVGbGFnUmVzcG9uc2USRQoKRGVsZXRlTm90ZRIaLm5vdGUudjEuRGVsZXRlTm90ZVJlcXVlc3QaGy5ub3RlLnYxLkRlbGV0ZU5vdGVSZXNwb25zZUKCAQoLY29tLm5vdGUudjFCCU5vdGVQcm90b1ABWitnaXRodWIuY29tL3JvYXJjL29yaW4vYXBpL2dvL25vdGUvdjE7bm90ZXYxogIDTlhYqgIHTm90ZS5WMcoCB05vdGVcVjHiAhNOb3RlXFYxXEdQQk1ldGFkYXRh6gIITm90ZTo6VjFiBnByb3RvMw", [file_google_protobuf_timestamp]);
+  fileDesc("ChJub3RlL3YxL25vdGUucHJvdG8SB25vdGUudjEiugIKBE5vdGUSCgoCaWQYASABKAkSDwoHZGVja19pZBgCIAEoCRIUCgxjYXJkX3R5cGVfaWQYAyABKAkSKQoGZmllbGRzGAQgAygLMhkubm90ZS52MS5Ob3RlLkZpZWxkc0VudHJ5Ei4KCmNyZWF0ZWRfYXQYBSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEi4KCnVwZGF0ZWRfYXQYBiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEg8KB2ZsYWdnZWQYByABKAgSEQoJc3VzcGVuZGVkGAggASgIEg8KB3RyYXNoZWQYCSABKAgSEAoIcmV2aXNpb24YCiABKAkaLQoLRmllbGRzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ASI5ChBMaXN0Tm90ZXNSZXF1ZXN0Eg8KB2RlY2tfaWQYASABKAkSFAoMZmxhZ2dlZF9vbmx5GAIgASgIIjEKEUxpc3ROb3Rlc1Jlc3BvbnNlEhwKBW5vdGVzGAEgAygLMg0ubm90ZS52MS5Ob3RlIqEBChFDcmVhdGVOb3RlUmVxdWVzdBIPCgdkZWNrX2lkGAEgASgJEhQKDGNhcmRfdHlwZV9pZBgCIAEoCRI2CgZmaWVsZHMYAyADKAsyJi5ub3RlLnYxLkNyZWF0ZU5vdGVSZXF1ZXN0LkZpZWxkc0VudHJ5Gi0KC0ZpZWxkc0VudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEiMQoSQ3JlYXRlTm90ZVJlc3BvbnNlEhsKBG5vdGUYASABKAsyDS5ub3RlLnYxLk5vdGUiHAoOR2V0Tm90ZVJlcXVlc3QSCgoCaWQYASABKAkiLgoPR2V0Tm90ZVJlc3BvbnNlEhsKBG5vdGUYASABKAsyDS5ub3RlLnYxLk5vdGUimAEKEVVwZGF0ZU5vdGVSZXF1ZXN0EgoKAmlkGAEgASgJEjYKBmZpZWxkcxgCIAMoCzImLm5vdGUudjEuVXBkYXRlTm90ZVJlcXVlc3QuRmllbGRzRW50cnkSEAoIcmV2aXNpb24YAyABKAkaLQoLRmllbGRzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ASIxChJVcGRhdGVOb3RlUmVzcG9uc2USGwoEbm90ZRgBIAEoCzINLm5vdGUudjEuTm90ZSIxChJTZXROb3RlRmxhZ1JlcXVlc3QSCgoCaWQYASABKAkSDwoHZmxhZ2dlZBgCIAEoCCIVChNTZXROb3RlRmxhZ1Jlc3BvbnNlIh8KEURlbGV0ZU5vdGVSZXF1ZXN0EgoKAmlkGAEgASgJIhQKEkRlbGV0ZU5vdGVSZXNwb25zZSLJAQoNQnJvd3NlUmVxdWVzdBINCgVxdWVyeRgBIAEoCRIPCgdkZWNrX2lkGAIgASgJEg4KBmZpbHRlchgDIAEoCRIMCgRraW5kGAQgASgJEg4KBm9mZnNldBgFIAEoBRISCgptaW5fbGFwc2VzGAYgASgFEhQKDG1heF9pbnRlcnZhbBgHIAEoARIQCghtYXhfZWFzZRgIIAEoARIuCgpkdWVfYmVmb3JlGAkgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCLcAQoHTm90ZUhpdBIbCgRub3RlGAEgASgLMg0ubm90ZS52MS5Ob3RlEioKBmR1ZV9hdBgCIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASDgoGbGFwc2VzGAMgASgFEhUKDWludGVydmFsX2RheXMYBCABKAESDAoEZWFzZRgFIAEoARIOCgZjb3BpZXMYBiABKAUSDgoGaXNfbmV3GAcgASgIEgsKA2R1ZRgIIAEoCBINCgVjYXJkcxgJIAEoBRIXCg9oYXJkZXN0X2NhcmRfaWQYCiABKAkiPwoOQnJvd3NlUmVzcG9uc2USHgoEaGl0cxgBIAMoCzIQLm5vdGUudjEuTm90ZUhpdBINCgV0b3RhbBgCIAEoBSLwAQoKTm90ZUNoYW5nZRIKCgJpZBgBIAEoCRIQCghyZXZpc2lvbhgCIAEoCRIUCgdmbGFnZ2VkGAMgASgISACIAQESFgoJc3VzcGVuZGVkGAQgASgISAGIAQESFAoHdHJhc2hlZBgFIAEoCEgCiAEBEhQKB2RlY2tfaWQYBiABKAlIA4gBARISCgVmcm9udBgHIAEoCUgEiAEBEhEKBGJhY2sYCCABKAlIBYgBAUIKCghfZmxhZ2dlZEIMCgpfc3VzcGVuZGVkQgoKCF90cmFzaGVkQgoKCF9kZWNrX2lkQggKBl9mcm9udEIHCgVfYmFjayI0CgxCYXRjaFJlcXVlc3QSJAoHY2hhbmdlcxgBIAMoCzITLm5vdGUudjEuTm90ZUNoYW5nZSIyCg1CYXRjaFJlc3BvbnNlEiEKBHVuZG8YASADKAsyEy5ub3RlLnYxLk5vdGVDaGFuZ2UiQQoRUGFzdGVOb3Rlc1JlcXVlc3QSDwoHZGVja19pZBgBIAEoCRIMCgR0ZXh0GAIgASgJEg0KBWxpbmVzGAMgAygFIkQKCFBhc3RlUm93EgwKBGxpbmUYASABKAUSDQoFZnJvbnQYAiABKAkSDAoEYmFjaxgDIAEoCRINCgVpc3N1ZRgEIAEoCSJEChJQYXN0ZU5vdGVzUmVzcG9uc2USHwoEcm93cxgBIAMoCzIRLm5vdGUudjEuUGFzdGVSb3cSDQoFc2F2ZWQYAiABKAUy6AQKC05vdGVTZXJ2aWNlEkUKClBhc3RlTm90ZXMSGi5ub3RlLnYxLlBhc3RlTm90ZXNSZXF1ZXN0Ghsubm90ZS52MS5QYXN0ZU5vdGVzUmVzcG9uc2USOQoGQnJvd3NlEhYubm90ZS52MS5Ccm93c2VSZXF1ZXN0Ghcubm90ZS52MS5Ccm93c2VSZXNwb25zZRI2CgVCYXRjaBIVLm5vdGUudjEuQmF0Y2hSZXF1ZXN0GhYubm90ZS52MS5CYXRjaFJlc3BvbnNlEkIKCUxpc3ROb3RlcxIZLm5vdGUudjEuTGlzdE5vdGVzUmVxdWVzdBoaLm5vdGUudjEuTGlzdE5vdGVzUmVzcG9uc2USRQoKQ3JlYXRlTm90ZRIaLm5vdGUudjEuQ3JlYXRlTm90ZVJlcXVlc3QaGy5ub3RlLnYxLkNyZWF0ZU5vdGVSZXNwb25zZRI8CgdHZXROb3RlEhcubm90ZS52MS5HZXROb3RlUmVxdWVzdBoYLm5vdGUudjEuR2V0Tm90ZVJlc3BvbnNlEkUKClVwZGF0ZU5vdGUSGi5ub3RlLnYxLlVwZGF0ZU5vdGVSZXF1ZXN0Ghsubm90ZS52MS5VcGRhdGVOb3RlUmVzcG9uc2USSAoLU2V0Tm90ZUZsYWcSGy5ub3RlLnYxLlNldE5vdGVGbGFnUmVxdWVzdBocLm5vdGUudjEuU2V0Tm90ZUZsYWdSZXNwb25zZRJFCgpEZWxldGVOb3RlEhoubm90ZS52MS5EZWxldGVOb3RlUmVxdWVzdBobLm5vdGUudjEuRGVsZXRlTm90ZVJlc3BvbnNlQoIBCgtjb20ubm90ZS52MUIJTm90ZVByb3RvUAFaK2dpdGh1Yi5jb20vcm9hcmMvb3Jpbi9hcGkvZ28vbm90ZS92MTtub3RldjGiAgNOWFiqAgdOb3RlLlYxygIHTm90ZVxWMeICE05vdGVcVjFcR1BCTWV0YWRhdGHqAghOb3RlOjpWMWIGcHJvdG8z", [file_google_protobuf_timestamp]);
 
 /**
  * @generated from message note.v1.Note
@@ -208,6 +208,11 @@ export type UpdateNoteRequest = Message<"note.v1.UpdateNoteRequest"> & {
    * @generated from field: map<string, string> fields = 2;
    */
   fields: { [key: string]: string };
+
+  /**
+   * @generated from field: string revision = 3;
+   */
+  revision: string;
 };
 
 /**
@@ -527,9 +532,100 @@ export const BatchResponseSchema: GenMessage<BatchResponse> = /*@__PURE__*/
   messageDesc(file_note_v1_note, 18);
 
 /**
+ * @generated from message note.v1.PasteNotesRequest
+ */
+export type PasteNotesRequest = Message<"note.v1.PasteNotesRequest"> & {
+  /**
+   * @generated from field: string deck_id = 1;
+   */
+  deckId: string;
+
+  /**
+   * @generated from field: string text = 2;
+   */
+  text: string;
+
+  /**
+   * Empty for preview. Only previously previewed line numbers should be saved.
+   *
+   * @generated from field: repeated int32 lines = 3;
+   */
+  lines: number[];
+};
+
+/**
+ * Describes the message note.v1.PasteNotesRequest.
+ * Use `create(PasteNotesRequestSchema)` to create a new message.
+ */
+export const PasteNotesRequestSchema: GenMessage<PasteNotesRequest> = /*@__PURE__*/
+  messageDesc(file_note_v1_note, 19);
+
+/**
+ * @generated from message note.v1.PasteRow
+ */
+export type PasteRow = Message<"note.v1.PasteRow"> & {
+  /**
+   * @generated from field: int32 line = 1;
+   */
+  line: number;
+
+  /**
+   * @generated from field: string front = 2;
+   */
+  front: string;
+
+  /**
+   * @generated from field: string back = 3;
+   */
+  back: string;
+
+  /**
+   * @generated from field: string issue = 4;
+   */
+  issue: string;
+};
+
+/**
+ * Describes the message note.v1.PasteRow.
+ * Use `create(PasteRowSchema)` to create a new message.
+ */
+export const PasteRowSchema: GenMessage<PasteRow> = /*@__PURE__*/
+  messageDesc(file_note_v1_note, 20);
+
+/**
+ * @generated from message note.v1.PasteNotesResponse
+ */
+export type PasteNotesResponse = Message<"note.v1.PasteNotesResponse"> & {
+  /**
+   * @generated from field: repeated note.v1.PasteRow rows = 1;
+   */
+  rows: PasteRow[];
+
+  /**
+   * @generated from field: int32 saved = 2;
+   */
+  saved: number;
+};
+
+/**
+ * Describes the message note.v1.PasteNotesResponse.
+ * Use `create(PasteNotesResponseSchema)` to create a new message.
+ */
+export const PasteNotesResponseSchema: GenMessage<PasteNotesResponse> = /*@__PURE__*/
+  messageDesc(file_note_v1_note, 21);
+
+/**
  * @generated from service note.v1.NoteService
  */
 export const NoteService: GenService<{
+  /**
+   * @generated from rpc note.v1.NoteService.PasteNotes
+   */
+  pasteNotes: {
+    methodKind: "unary";
+    input: typeof PasteNotesRequestSchema;
+    output: typeof PasteNotesResponseSchema;
+  },
   /**
    * @generated from rpc note.v1.NoteService.Browse
    */

@@ -107,12 +107,21 @@ func createCards(ctx context.Context, q *dbsqlc.Queries, noteID int64, templates
 	return nil
 }
 
-func (s *Service) UpdateNote(ctx context.Context, userID int64, publicID string, fields map[string]string) (*dbsqlc.Note, error) {
+func (s *Service) GetNote(ctx context.Context, uid int64, id string) (dbsqlc.GetNoteByPublicIDRow, error) {
+	return s.q.GetNoteByPublicID(ctx, dbsqlc.GetNoteByPublicIDParams{PublicID: id, UserID: uid})
+}
+
+func (s *Service) UpdateNote(ctx context.Context, userID int64, publicID, revision string, fields map[string]string) (*dbsqlc.Note, error) {
 	ctx, span := otel.Tracer("orin.notes").Start(ctx, "UpdateNote")
 	defer span.End()
 
-	// Verify ownership first
-	existing, err := s.q.GetNoteByPublicID(ctx, dbsqlc.GetNoteByPublicIDParams{
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+	q := s.q.WithTx(tx)
+	existing, err := q.GetNoteByPublicID(ctx, dbsqlc.GetNoteByPublicIDParams{
 		PublicID: publicID,
 		UserID:   userID,
 	})
@@ -128,6 +137,9 @@ func (s *Service) UpdateNote(ctx context.Context, userID int64, publicID string,
 		span.SetStatus(codes.Error, err.Error())
 		return nil, fmt.Errorf("marshal fields: %w", err)
 	}
+	if revision != "" && existing.Revision != revision {
+		return nil, ErrConflict
+	}
 	var original map[string]string
 	if err := json.Unmarshal(existing.Fields, &original); err != nil {
 		return nil, fmt.Errorf("decode note fields: %w", err)
@@ -136,12 +148,6 @@ func (s *Service) UpdateNote(ctx context.Context, userID int64, publicID string,
 	if err := validateFields(kind, fields); err != nil {
 		return nil, err
 	}
-	tx, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		return nil, err
-	}
-	defer tx.Rollback()
-	q := s.q.WithTx(tx)
 	n, err := q.UpdateNote(ctx, dbsqlc.UpdateNoteParams{PublicID: publicID, Fields: fieldsJSON})
 	if err != nil {
 		span.RecordError(err)

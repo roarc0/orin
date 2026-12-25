@@ -31,7 +31,7 @@ message CreateNoteResponse { Note note = 1; }
 message GetNoteRequest  { string id = 1; }
 message GetNoteResponse { Note note = 1; }
 
-message UpdateNoteRequest  { string id = 1; map<string, string> fields = 2; }
+message UpdateNoteRequest  { string id = 1; map<string, string> fields = 2; string revision = 3; }
 message UpdateNoteResponse { Note note = 1; }
 
 message SetNoteFlagRequest { string id = 1; bool flagged = 2; }
@@ -80,7 +80,25 @@ message NoteChange {
 message BatchRequest { repeated NoteChange changes = 1; }
 message BatchResponse { repeated NoteChange undo = 1; }
 
+message PasteNotesRequest {
+  string deck_id = 1;
+  string text = 2;
+  // Empty for preview. Only previously previewed line numbers should be saved.
+  repeated int32 lines = 3;
+}
+message PasteRow {
+  int32 line = 1;
+  string front = 2;
+  string back = 3;
+  string issue = 4;
+}
+message PasteNotesResponse {
+  repeated PasteRow rows = 1;
+  int32 saved = 2;
+}
+
 service NoteService {
+  rpc PasteNotes(PasteNotesRequest) returns (PasteNotesResponse);
   rpc Browse(BrowseRequest) returns (BrowseResponse);
   rpc Batch(BatchRequest) returns (BatchResponse);
   rpc ListNotes  (ListNotesRequest)  returns (ListNotesResponse);

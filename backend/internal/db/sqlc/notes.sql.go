@@ -71,12 +71,12 @@ func (q *Queries) DeleteNote(ctx context.Context, arg DeleteNoteParams) error {
 }
 
 const getNoteByPublicID = `-- name: GetNoteByPublicID :one
-SELECT n.id, n.public_id, n.deck_id, n.card_type_id, n.fields, n.created_at, n.updated_at, n.flagged, n.suspended, n.trashed, ct.name AS card_type_name
+SELECT n.id, n.public_id, n.deck_id, n.card_type_id, n.fields, n.created_at, n.updated_at, n.flagged, n.suspended, n.trashed, ct.name AS card_type_name, d.public_id AS deck_public_id, n.xmin::text AS revision
 FROM notes n
 JOIN card_types ct ON ct.id = n.card_type_id
 JOIN decks d ON d.id = n.deck_id
 WHERE n.public_id = $1 AND d.user_id = $2 AND NOT n.trashed
-LIMIT 1
+LIMIT 1 FOR UPDATE OF n
 `
 
 type GetNoteByPublicIDParams struct {
@@ -96,6 +96,8 @@ type GetNoteByPublicIDRow struct {
 	Suspended    bool            `json:"suspended"`
 	Trashed      bool            `json:"trashed"`
 	CardTypeName string          `json:"card_type_name"`
+	DeckPublicID string          `json:"deck_public_id"`
+	Revision     string          `json:"revision"`
 }
 
 func (q *Queries) GetNoteByPublicID(ctx context.Context, arg GetNoteByPublicIDParams) (GetNoteByPublicIDRow, error) {
@@ -113,12 +115,14 @@ func (q *Queries) GetNoteByPublicID(ctx context.Context, arg GetNoteByPublicIDPa
 		&i.Suspended,
 		&i.Trashed,
 		&i.CardTypeName,
+		&i.DeckPublicID,
+		&i.Revision,
 	)
 	return i, err
 }
 
 const listNotesByDeck = `-- name: ListNotesByDeck :many
-SELECT n.id, n.public_id, n.deck_id, n.card_type_id, n.fields, n.created_at, n.updated_at, n.flagged, n.suspended, n.trashed, ct.name AS card_type_name, d.public_id AS deck_public_id
+SELECT n.id, n.public_id, n.deck_id, n.card_type_id, n.fields, n.created_at, n.updated_at, n.flagged, n.suspended, n.trashed, ct.name AS card_type_name, d.public_id AS deck_public_id, n.xmin::text AS revision
 FROM notes n
 JOIN card_types ct ON ct.id = n.card_type_id
 JOIN decks d ON d.id = n.deck_id
@@ -148,6 +152,7 @@ type ListNotesByDeckRow struct {
 	Trashed      bool            `json:"trashed"`
 	CardTypeName string          `json:"card_type_name"`
 	DeckPublicID string          `json:"deck_public_id"`
+	Revision     string          `json:"revision"`
 }
 
 func (q *Queries) ListNotesByDeck(ctx context.Context, arg ListNotesByDeckParams) ([]ListNotesByDeckRow, error) {
@@ -172,6 +177,7 @@ func (q *Queries) ListNotesByDeck(ctx context.Context, arg ListNotesByDeckParams
 			&i.Trashed,
 			&i.CardTypeName,
 			&i.DeckPublicID,
+			&i.Revision,
 		); err != nil {
 			return nil, err
 		}

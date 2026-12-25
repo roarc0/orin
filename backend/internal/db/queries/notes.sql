@@ -1,5 +1,5 @@
 -- name: ListNotesByDeck :many
-SELECT n.*, ct.name AS card_type_name, d.public_id AS deck_public_id
+SELECT n.*, ct.name AS card_type_name, d.public_id AS deck_public_id, n.xmin::text AS revision
 FROM notes n
 JOIN card_types ct ON ct.id = n.card_type_id
 JOIN decks d ON d.id = n.deck_id
@@ -19,12 +19,12 @@ VALUES (
 ) RETURNING *;
 
 -- name: GetNoteByPublicID :one
-SELECT n.*, ct.name AS card_type_name
+SELECT n.*, ct.name AS card_type_name, d.public_id AS deck_public_id, n.xmin::text AS revision
 FROM notes n
 JOIN card_types ct ON ct.id = n.card_type_id
 JOIN decks d ON d.id = n.deck_id
 WHERE n.public_id = $1 AND d.user_id = $2 AND NOT n.trashed
-LIMIT 1;
+LIMIT 1 FOR UPDATE OF n;
 
 -- name: UpdateNote :one
 UPDATE notes SET fields = $2, flagged = FALSE, updated_at = NOW()

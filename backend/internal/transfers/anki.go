@@ -11,14 +11,6 @@ import (
 	"github.com/roarc/orin/backend/internal/transfers/exporters"
 )
 
-func promptKey(text string) string {
-	// Different picture or sound prompts must not collapse to the same placeholder.
-	if notes.HasMedia(text) {
-		return text
-	}
-	return strings.Join(strings.Fields(strings.ToLower(notes.Plain(text))), " ")
-}
-
 func (s *Service) PreviewAnki(ctx context.Context, uid int64, data []byte, destination string) (*pb.PreviewRestoreResponse, error) {
 	in, err := exporters.ImportAnkiAPKG(data)
 	if err != nil {
@@ -51,7 +43,7 @@ func inspectAnki(ctx context.Context, tx *sql.Tx, uid int64, in *exporters.Impor
 		if err = rows.Scan(&front); err != nil {
 			return nil, err
 		}
-		seen[promptKey(front)] = true
+		seen[notes.PromptKey(front)] = true
 	}
 	if err = rows.Err(); err != nil {
 		return nil, err
@@ -66,7 +58,7 @@ func inspectAnki(ctx context.Context, tx *sql.Tx, uid int64, in *exporters.Impor
 				front = n.Fields["text"]
 			}
 			back := n.Fields["back"]
-			key := promptKey(front)
+			key := notes.PromptKey(front)
 			out.Notes++
 			out.Cards += int32(max(1, len(n.Cards)))
 			if len(out.Samples) < 4 {

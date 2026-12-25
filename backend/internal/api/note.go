@@ -41,6 +41,7 @@ func (h *NoteHandler) ListNotes(
 		pbNotes[i] = &notev1.Note{
 			Id:         r.PublicID,
 			DeckId:     r.DeckPublicID,
+			Revision:   r.Revision,
 			Flagged:    r.Flagged,
 			Suspended:  r.Suspended,
 			CardTypeId: notes.CardType(r.CardTypeName, fields),
@@ -75,7 +76,22 @@ func (h *NoteHandler) GetNote(
 	ctx context.Context,
 	req *connect.Request[notev1.GetNoteRequest],
 ) (*connect.Response[notev1.GetNoteResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, nil)
+	uid, err := h.noteOwner(ctx)
+	if err != nil {
+		return nil, err
+	}
+	n, err := h.notes.GetNote(ctx, uid, req.Msg.Id)
+	if err != nil {
+		return browserResponse[notev1.GetNoteResponse](nil, err)
+	}
+	fields, err := jsonToStringMap(n.Fields)
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, err)
+	}
+	return connect.NewResponse(&notev1.GetNoteResponse{Note: &notev1.Note{
+		Id: n.PublicID, DeckId: n.DeckPublicID, Revision: n.Revision, Flagged: n.Flagged, Suspended: n.Suspended,
+		CardTypeId: notes.CardType(n.CardTypeName, fields), Fields: fields, CreatedAt: timestamppb.New(n.CreatedAt), UpdatedAt: timestamppb.New(n.UpdatedAt),
+	}}), nil
 }
 
 func (h *NoteHandler) UpdateNote(
@@ -90,9 +106,9 @@ func (h *NoteHandler) UpdateNote(
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInternal, err)
 	}
-	n, err := h.notes.UpdateNote(ctx, u.ID, req.Msg.Id, req.Msg.Fields)
+	n, err := h.notes.UpdateNote(ctx, u.ID, req.Msg.Id, req.Msg.Revision, req.Msg.Fields)
 	if err != nil {
-		return nil, connect.NewError(connect.CodeInternal, err)
+		return browserResponse[notev1.UpdateNoteResponse](nil, err)
 	}
 	return connect.NewResponse(&notev1.UpdateNoteResponse{Note: noteToProto(n)}), nil
 }
@@ -170,7 +186,9 @@ func browserResponse[T any](msg *T, err error) (*connect.Response[T], error) {
 	switch {
 	case err == nil:
 		return connect.NewResponse(msg), nil
-	case errors.Is(err, notes.ErrBatch):
+	case errors.Is(err, sql.ErrNoRows):
+		return nil, connect.NewError(connect.CodeNotFound, errors.New("Note unavailable."))
+	case errors.Is(err, notes.ErrBatch), errors.Is(err, notes.ErrPaste):
 		return nil, connect.NewError(connect.CodeInvalidArgument, err)
 	case errors.Is(err, notes.ErrConflict):
 		return nil, connect.NewError(connect.CodeAborted, err)
@@ -191,4 +209,12 @@ func (h *NoteHandler) Batch(ctx context.Context, req *connect.Request[notev1.Bat
 		return nil, err
 	}
 	return browserResponse(h.notes.Batch(ctx, uid, req.Msg.Changes))
+}
+
+func (h *NoteHandler) PasteNotes(ctx context.Context, req *connect.Request[notev1.PasteNotesRequest]) (*connect.Response[notev1.PasteNotesResponse], error) {
+	uid, err := h.noteOwner(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return browserResponse(h.notes.Paste(ctx, uid, req.Msg))
 }

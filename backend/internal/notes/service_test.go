@@ -4,9 +4,11 @@ import (
 	"database/sql"
 	"errors"
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/jackc/pgx/v5/stdlib"
+	pb "github.com/roarc/orin/api/go/note/v1"
 	"github.com/roarc/orin/backend/internal/auth"
 	"github.com/roarc/orin/backend/internal/db"
 	dbsqlc "github.com/roarc/orin/backend/internal/db/sqlc"
@@ -81,7 +83,7 @@ func TestClozeStudy(t *testing.T) {
 	if rows, err := editor.ListNotes(ctx, -1, "", true); err != nil || len(rows) != 0 {
 		t.Fatalf("foreign flags: %v, %v", rows, err)
 	}
-	if _, err := editor.UpdateNote(ctx, u.ID, note.PublicID, map[string]string{"text": "{{c1::"}); err == nil {
+	if _, err := editor.UpdateNote(ctx, u.ID, note.PublicID, "", map[string]string{"text": "{{c1::"}); err == nil {
 		t.Fatal("accepted invalid edit")
 	}
 	flags, err := editor.ListNotes(ctx, u.ID, "", true)
@@ -93,18 +95,24 @@ func TestClozeStudy(t *testing.T) {
 		t.Fatalf("missing flag on sibling cards: %v, %v", siblings, err)
 	}
 	checkDeck(1)
-	if _, err = editor.UpdateNote(ctx, u.ID, note.PublicID, map[string]string{"text": "{{c1::Rome}} in {{c3::Italy}}"}); err != nil {
+	if _, err = editor.UpdateNote(ctx, u.ID, note.PublicID, flags[0].Revision, map[string]string{"text": "{{c1::Rome}} in {{c3::Italy}}"}); err != nil {
 		t.Fatal(err)
 	}
 	checkDeck(2)
 	if flags, err := editor.ListNotes(ctx, u.ID, "", true); err != nil || len(flags) != 0 {
 		t.Fatalf("flag remained after successful edit: %v, %v", flags, err)
 	}
+	if _, e := editor.GetNote(ctx, -1, note.PublicID); !errors.Is(e, sql.ErrNoRows) {
+		t.Fatal("foreign note", e)
+	}
+	if _, e := editor.UpdateNote(ctx, u.ID, note.PublicID, flags[0].Revision, original); !errors.Is(e, notes.ErrConflict) {
+		t.Fatal("stale edit", e)
+	}
 	active, err := q.GetCardsByNoteID(ctx, note.ID)
 	if err != nil || len(active) != 2 || active[0].ID != cards[0].ID || active[1].Template != "cloze_3" {
 		t.Fatalf("edited cards %v, %v", active, err)
 	}
-	if _, err = editor.UpdateNote(ctx, u.ID, note.PublicID, original); err != nil {
+	if _, err = editor.UpdateNote(ctx, u.ID, note.PublicID, "", original); err != nil {
 		t.Fatal(err)
 	}
 	checkDeck(1)
@@ -112,4 +120,31 @@ func TestClozeStudy(t *testing.T) {
 	if err := conn.QueryRowContext(ctx, "SELECT COUNT(*) FROM review_logs WHERE card_id = $1", cards[1].ID).Scan(&logs); err != nil || logs != 1 {
 		t.Fatalf("expected one preserved review, got %d, %v", logs, err)
 	}
+
+	t.Run("paste previews, rechecks duplicates and preserves invalid lines", func(t *testing.T) {
+		req := &pb.PasteNotesRequest{DeckId: deck.PublicID, Text: "One\tUno\r\n<b>ONE</b>\t1\nmissing tab\nTwo\tDue\nThree\t\nExtra\tcolumn\there"}
+		if _, err := editor.Paste(ctx, -1, req); !errors.Is(err, notes.ErrConflict) {
+			t.Fatal("foreign preview", err)
+		}
+		preview, e := editor.Paste(ctx, u.ID, req)
+		if e != nil || len(preview.Rows) != 6 || preview.Saved != 0 || preview.Rows[1].Issue != "Repeated here" {
+			t.Fatal(preview, e)
+		}
+		checkDeck(1)
+		oversized := &pb.PasteNotesRequest{DeckId: deck.PublicID, Text: "One\tUno\n" + strings.Repeat("Other\tAltro\n", 200), Lines: []int32{1}}
+		if _, e := editor.Paste(ctx, u.ID, oversized); !errors.Is(e, notes.ErrPaste) {
+			t.Fatal("oversized batch", e)
+		}
+		checkDeck(1)
+		req.Lines = []int32{1, 4}
+		if _, err := editor.Paste(ctx, -1, req); !errors.Is(err, notes.ErrConflict) {
+			t.Fatal("foreign write", err)
+		}
+		for _, count := range []int32{2, 0} {
+			result, e := editor.Paste(ctx, u.ID, req)
+			if e != nil || result.Saved != count || result.Rows[2].Issue == "" || result.Rows[4].Issue == "" || result.Rows[5].Issue == "" {
+				t.Fatal(result, e)
+			}
+		}
+	})
 }
