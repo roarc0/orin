@@ -1,8 +1,11 @@
 package notes_test
 
 import (
+	"bytes"
 	"database/sql"
 	"errors"
+	"image"
+	"image/jpeg"
 	"os"
 	"strings"
 	"testing"
@@ -144,6 +147,26 @@ func TestClozeStudy(t *testing.T) {
 			result, e := editor.Paste(ctx, u.ID, req)
 			if e != nil || result.Saved != count || result.Rows[2].Issue == "" || result.Rows[4].Issue == "" || result.Rows[5].Issue == "" {
 				t.Fatal(result, e)
+			}
+		}
+	})
+
+	t.Run("masked cards are atomic, scoped and safe to retry", func(t *testing.T) {
+		var buf bytes.Buffer
+		if e := jpeg.Encode(&buf, image.NewRGBA(image.Rect(0, 0, 50, 50)), nil); e != nil {
+			t.Fatal(e)
+		}
+		req := &pb.MaskNotesRequest{DeckId: deck.PublicID, Jpeg: buf.Bytes(), Masks: []*pb.ImageMask{{Right: 20, Bottom: 20, Label: "Secret"}, {Left: 25, Right: 51, Bottom: 25}}}
+		if _, e := editor.Mask(ctx, -1, req); !errors.Is(e, sql.ErrNoRows) {
+			t.Fatal(e)
+		}
+		if _, e := editor.Mask(ctx, u.ID, req); !errors.Is(e, notes.ErrMask) {
+			t.Fatal(e)
+		}
+		req.Masks[1].Right = 50
+		for _, count := range []int32{2, 0} {
+			if r, e := editor.Mask(ctx, u.ID, req); e != nil || r.Saved != count {
+				t.Fatal(r, e)
 			}
 		}
 	})

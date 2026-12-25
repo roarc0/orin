@@ -33,7 +33,7 @@ export function serialize(root:Node):string {
   return result;
 }
 
-export async function picture(file:File) {
+export async function pictureURL(file:File) {
   if (!['image/png','image/jpeg','image/webp'].includes(file.type) || file.size>10*1024*1024) throw Error();
   const bitmap=await createImageBitmap(file);
   const canvas=document.createElement('canvas');
@@ -47,5 +47,9 @@ export async function picture(file:File) {
   bitmap.close();
   const url=canvas.toDataURL('image/jpeg',.84);
   if (url.length>300000) throw Error();
-  return '<img src="'+url+'">';
+  return url;
+}
+
+export async function picture(file:File) {
+  return '<img src="'+await pictureURL(file)+'">';
 }

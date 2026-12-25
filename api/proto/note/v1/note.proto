@@ -97,7 +97,23 @@ message PasteNotesResponse {
   int32 saved = 2;
 }
 
+message ImageMask {
+  int32 left = 1;
+  int32 top = 2;
+  int32 right = 3;
+  int32 bottom = 4;
+  string label = 5;
+}
+message MaskNotesRequest {
+  string deck_id = 1;
+  bytes jpeg = 2;
+  repeated ImageMask masks = 3;
+  string prompt = 4;
+}
+message MaskNotesResponse { int32 saved = 1; }
+
 service NoteService {
+  rpc MaskNotes(MaskNotesRequest) returns (MaskNotesResponse);
   rpc PasteNotes(PasteNotesRequest) returns (PasteNotesResponse);
   rpc Browse(BrowseRequest) returns (BrowseResponse);
   rpc Batch(BatchRequest) returns (BatchResponse);

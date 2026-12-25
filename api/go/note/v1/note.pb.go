@@ -1344,6 +1344,194 @@ func (x *PasteNotesResponse) GetSaved() int32 {
 	return 0
 }
 
+type ImageMask struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Left          int32                  `protobuf:"varint,1,opt,name=left,proto3" json:"left,omitempty"`
+	Top           int32                  `protobuf:"varint,2,opt,name=top,proto3" json:"top,omitempty"`
+	Right         int32                  `protobuf:"varint,3,opt,name=right,proto3" json:"right,omitempty"`
+	Bottom        int32                  `protobuf:"varint,4,opt,name=bottom,proto3" json:"bottom,omitempty"`
+	Label         string                 `protobuf:"bytes,5,opt,name=label,proto3" json:"label,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ImageMask) Reset() {
+	*x = ImageMask{}
+	mi := &file_note_v1_note_proto_msgTypes[22]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ImageMask) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ImageMask) ProtoMessage() {}
+
+func (x *ImageMask) ProtoReflect() protoreflect.Message {
+	mi := &file_note_v1_note_proto_msgTypes[22]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ImageMask.ProtoReflect.Descriptor instead.
+func (*ImageMask) Descriptor() ([]byte, []int) {
+	return file_note_v1_note_proto_rawDescGZIP(), []int{22}
+}
+
+func (x *ImageMask) GetLeft() int32 {
+	if x != nil {
+		return x.Left
+	}
+	return 0
+}
+
+func (x *ImageMask) GetTop() int32 {
+	if x != nil {
+		return x.Top
+	}
+	return 0
+}
+
+func (x *ImageMask) GetRight() int32 {
+	if x != nil {
+		return x.Right
+	}
+	return 0
+}
+
+func (x *ImageMask) GetBottom() int32 {
+	if x != nil {
+		return x.Bottom
+	}
+	return 0
+}
+
+func (x *ImageMask) GetLabel() string {
+	if x != nil {
+		return x.Label
+	}
+	return ""
+}
+
+type MaskNotesRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	DeckId        string                 `protobuf:"bytes,1,opt,name=deck_id,json=deckId,proto3" json:"deck_id,omitempty"`
+	Jpeg          []byte                 `protobuf:"bytes,2,opt,name=jpeg,proto3" json:"jpeg,omitempty"`
+	Masks         []*ImageMask           `protobuf:"bytes,3,rep,name=masks,proto3" json:"masks,omitempty"`
+	Prompt        string                 `protobuf:"bytes,4,opt,name=prompt,proto3" json:"prompt,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MaskNotesRequest) Reset() {
+	*x = MaskNotesRequest{}
+	mi := &file_note_v1_note_proto_msgTypes[23]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MaskNotesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MaskNotesRequest) ProtoMessage() {}
+
+func (x *MaskNotesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_note_v1_note_proto_msgTypes[23]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MaskNotesRequest.ProtoReflect.Descriptor instead.
+func (*MaskNotesRequest) Descriptor() ([]byte, []int) {
+	return file_note_v1_note_proto_rawDescGZIP(), []int{23}
+}
+
+func (x *MaskNotesRequest) GetDeckId() string {
+	if x != nil {
+		return x.DeckId
+	}
+	return ""
+}
+
+func (x *MaskNotesRequest) GetJpeg() []byte {
+	if x != nil {
+		return x.Jpeg
+	}
+	return nil
+}
+
+func (x *MaskNotesRequest) GetMasks() []*ImageMask {
+	if x != nil {
+		return x.Masks
+	}
+	return nil
+}
+
+func (x *MaskNotesRequest) GetPrompt() string {
+	if x != nil {
+		return x.Prompt
+	}
+	return ""
+}
+
+type MaskNotesResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Saved         int32                  `protobuf:"varint,1,opt,name=saved,proto3" json:"saved,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MaskNotesResponse) Reset() {
+	*x = MaskNotesResponse{}
+	mi := &file_note_v1_note_proto_msgTypes[24]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MaskNotesResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MaskNotesResponse) ProtoMessage() {}
+
+func (x *MaskNotesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_note_v1_note_proto_msgTypes[24]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MaskNotesResponse.ProtoReflect.Descriptor instead.
+func (*MaskNotesResponse) Descriptor() ([]byte, []int) {
+	return file_note_v1_note_proto_rawDescGZIP(), []int{24}
+}
+
+func (x *MaskNotesResponse) GetSaved() int32 {
+	if x != nil {
+		return x.Saved
+	}
+	return 0
+}
+
 var File_note_v1_note_proto protoreflect.FileDescriptor
 
 const file_note_v1_note_proto_rawDesc = "" +
@@ -1464,8 +1652,22 @@ const file_note_v1_note_proto_rawDesc = "" +
 	"\x05issue\x18\x04 \x01(\tR\x05issue\"Q\n" +
 	"\x12PasteNotesResponse\x12%\n" +
 	"\x04rows\x18\x01 \x03(\v2\x11.note.v1.PasteRowR\x04rows\x12\x14\n" +
-	"\x05saved\x18\x02 \x01(\x05R\x05saved2\xe8\x04\n" +
-	"\vNoteService\x12E\n" +
+	"\x05saved\x18\x02 \x01(\x05R\x05saved\"u\n" +
+	"\tImageMask\x12\x12\n" +
+	"\x04left\x18\x01 \x01(\x05R\x04left\x12\x10\n" +
+	"\x03top\x18\x02 \x01(\x05R\x03top\x12\x14\n" +
+	"\x05right\x18\x03 \x01(\x05R\x05right\x12\x16\n" +
+	"\x06bottom\x18\x04 \x01(\x05R\x06bottom\x12\x14\n" +
+	"\x05label\x18\x05 \x01(\tR\x05label\"\x81\x01\n" +
+	"\x10MaskNotesRequest\x12\x17\n" +
+	"\adeck_id\x18\x01 \x01(\tR\x06deckId\x12\x12\n" +
+	"\x04jpeg\x18\x02 \x01(\fR\x04jpeg\x12(\n" +
+	"\x05masks\x18\x03 \x03(\v2\x12.note.v1.ImageMaskR\x05masks\x12\x16\n" +
+	"\x06prompt\x18\x04 \x01(\tR\x06prompt\")\n" +
+	"\x11MaskNotesResponse\x12\x14\n" +
+	"\x05saved\x18\x01 \x01(\x05R\x05saved2\xac\x05\n" +
+	"\vNoteService\x12B\n" +
+	"\tMaskNotes\x12\x19.note.v1.MaskNotesRequest\x1a\x1a.note.v1.MaskNotesResponse\x12E\n" +
 	"\n" +
 	"PasteNotes\x12\x1a.note.v1.PasteNotesRequest\x1a\x1b.note.v1.PasteNotesResponse\x129\n" +
 	"\x06Browse\x12\x16.note.v1.BrowseRequest\x1a\x17.note.v1.BrowseResponse\x126\n" +
@@ -1493,7 +1695,7 @@ func file_note_v1_note_proto_rawDescGZIP() []byte {
 	return file_note_v1_note_proto_rawDescData
 }
 
-var file_note_v1_note_proto_msgTypes = make([]protoimpl.MessageInfo, 25)
+var file_note_v1_note_proto_msgTypes = make([]protoimpl.MessageInfo, 28)
 var file_note_v1_note_proto_goTypes = []any{
 	(*Note)(nil),                  // 0: note.v1.Note
 	(*ListNotesRequest)(nil),      // 1: note.v1.ListNotesRequest
@@ -1517,51 +1719,57 @@ var file_note_v1_note_proto_goTypes = []any{
 	(*PasteNotesRequest)(nil),     // 19: note.v1.PasteNotesRequest
 	(*PasteRow)(nil),              // 20: note.v1.PasteRow
 	(*PasteNotesResponse)(nil),    // 21: note.v1.PasteNotesResponse
-	nil,                           // 22: note.v1.Note.FieldsEntry
-	nil,                           // 23: note.v1.CreateNoteRequest.FieldsEntry
-	nil,                           // 24: note.v1.UpdateNoteRequest.FieldsEntry
-	(*timestamppb.Timestamp)(nil), // 25: google.protobuf.Timestamp
+	(*ImageMask)(nil),             // 22: note.v1.ImageMask
+	(*MaskNotesRequest)(nil),      // 23: note.v1.MaskNotesRequest
+	(*MaskNotesResponse)(nil),     // 24: note.v1.MaskNotesResponse
+	nil,                           // 25: note.v1.Note.FieldsEntry
+	nil,                           // 26: note.v1.CreateNoteRequest.FieldsEntry
+	nil,                           // 27: note.v1.UpdateNoteRequest.FieldsEntry
+	(*timestamppb.Timestamp)(nil), // 28: google.protobuf.Timestamp
 }
 var file_note_v1_note_proto_depIdxs = []int32{
-	22, // 0: note.v1.Note.fields:type_name -> note.v1.Note.FieldsEntry
-	25, // 1: note.v1.Note.created_at:type_name -> google.protobuf.Timestamp
-	25, // 2: note.v1.Note.updated_at:type_name -> google.protobuf.Timestamp
+	25, // 0: note.v1.Note.fields:type_name -> note.v1.Note.FieldsEntry
+	28, // 1: note.v1.Note.created_at:type_name -> google.protobuf.Timestamp
+	28, // 2: note.v1.Note.updated_at:type_name -> google.protobuf.Timestamp
 	0,  // 3: note.v1.ListNotesResponse.notes:type_name -> note.v1.Note
-	23, // 4: note.v1.CreateNoteRequest.fields:type_name -> note.v1.CreateNoteRequest.FieldsEntry
+	26, // 4: note.v1.CreateNoteRequest.fields:type_name -> note.v1.CreateNoteRequest.FieldsEntry
 	0,  // 5: note.v1.CreateNoteResponse.note:type_name -> note.v1.Note
 	0,  // 6: note.v1.GetNoteResponse.note:type_name -> note.v1.Note
-	24, // 7: note.v1.UpdateNoteRequest.fields:type_name -> note.v1.UpdateNoteRequest.FieldsEntry
+	27, // 7: note.v1.UpdateNoteRequest.fields:type_name -> note.v1.UpdateNoteRequest.FieldsEntry
 	0,  // 8: note.v1.UpdateNoteResponse.note:type_name -> note.v1.Note
-	25, // 9: note.v1.BrowseRequest.due_before:type_name -> google.protobuf.Timestamp
+	28, // 9: note.v1.BrowseRequest.due_before:type_name -> google.protobuf.Timestamp
 	0,  // 10: note.v1.NoteHit.note:type_name -> note.v1.Note
-	25, // 11: note.v1.NoteHit.due_at:type_name -> google.protobuf.Timestamp
+	28, // 11: note.v1.NoteHit.due_at:type_name -> google.protobuf.Timestamp
 	14, // 12: note.v1.BrowseResponse.hits:type_name -> note.v1.NoteHit
 	16, // 13: note.v1.BatchRequest.changes:type_name -> note.v1.NoteChange
 	16, // 14: note.v1.BatchResponse.undo:type_name -> note.v1.NoteChange
 	20, // 15: note.v1.PasteNotesResponse.rows:type_name -> note.v1.PasteRow
-	19, // 16: note.v1.NoteService.PasteNotes:input_type -> note.v1.PasteNotesRequest
-	13, // 17: note.v1.NoteService.Browse:input_type -> note.v1.BrowseRequest
-	17, // 18: note.v1.NoteService.Batch:input_type -> note.v1.BatchRequest
-	1,  // 19: note.v1.NoteService.ListNotes:input_type -> note.v1.ListNotesRequest
-	3,  // 20: note.v1.NoteService.CreateNote:input_type -> note.v1.CreateNoteRequest
-	5,  // 21: note.v1.NoteService.GetNote:input_type -> note.v1.GetNoteRequest
-	7,  // 22: note.v1.NoteService.UpdateNote:input_type -> note.v1.UpdateNoteRequest
-	9,  // 23: note.v1.NoteService.SetNoteFlag:input_type -> note.v1.SetNoteFlagRequest
-	11, // 24: note.v1.NoteService.DeleteNote:input_type -> note.v1.DeleteNoteRequest
-	21, // 25: note.v1.NoteService.PasteNotes:output_type -> note.v1.PasteNotesResponse
-	15, // 26: note.v1.NoteService.Browse:output_type -> note.v1.BrowseResponse
-	18, // 27: note.v1.NoteService.Batch:output_type -> note.v1.BatchResponse
-	2,  // 28: note.v1.NoteService.ListNotes:output_type -> note.v1.ListNotesResponse
-	4,  // 29: note.v1.NoteService.CreateNote:output_type -> note.v1.CreateNoteResponse
-	6,  // 30: note.v1.NoteService.GetNote:output_type -> note.v1.GetNoteResponse
-	8,  // 31: note.v1.NoteService.UpdateNote:output_type -> note.v1.UpdateNoteResponse
-	10, // 32: note.v1.NoteService.SetNoteFlag:output_type -> note.v1.SetNoteFlagResponse
-	12, // 33: note.v1.NoteService.DeleteNote:output_type -> note.v1.DeleteNoteResponse
-	25, // [25:34] is the sub-list for method output_type
-	16, // [16:25] is the sub-list for method input_type
-	16, // [16:16] is the sub-list for extension type_name
-	16, // [16:16] is the sub-list for extension extendee
-	0,  // [0:16] is the sub-list for field type_name
+	22, // 16: note.v1.MaskNotesRequest.masks:type_name -> note.v1.ImageMask
+	23, // 17: note.v1.NoteService.MaskNotes:input_type -> note.v1.MaskNotesRequest
+	19, // 18: note.v1.NoteService.PasteNotes:input_type -> note.v1.PasteNotesRequest
+	13, // 19: note.v1.NoteService.Browse:input_type -> note.v1.BrowseRequest
+	17, // 20: note.v1.NoteService.Batch:input_type -> note.v1.BatchRequest
+	1,  // 21: note.v1.NoteService.ListNotes:input_type -> note.v1.ListNotesRequest
+	3,  // 22: note.v1.NoteService.CreateNote:input_type -> note.v1.CreateNoteRequest
+	5,  // 23: note.v1.NoteService.GetNote:input_type -> note.v1.GetNoteRequest
+	7,  // 24: note.v1.NoteService.UpdateNote:input_type -> note.v1.UpdateNoteRequest
+	9,  // 25: note.v1.NoteService.SetNoteFlag:input_type -> note.v1.SetNoteFlagRequest
+	11, // 26: note.v1.NoteService.DeleteNote:input_type -> note.v1.DeleteNoteRequest
+	24, // 27: note.v1.NoteService.MaskNotes:output_type -> note.v1.MaskNotesResponse
+	21, // 28: note.v1.NoteService.PasteNotes:output_type -> note.v1.PasteNotesResponse
+	15, // 29: note.v1.NoteService.Browse:output_type -> note.v1.BrowseResponse
+	18, // 30: note.v1.NoteService.Batch:output_type -> note.v1.BatchResponse
+	2,  // 31: note.v1.NoteService.ListNotes:output_type -> note.v1.ListNotesResponse
+	4,  // 32: note.v1.NoteService.CreateNote:output_type -> note.v1.CreateNoteResponse
+	6,  // 33: note.v1.NoteService.GetNote:output_type -> note.v1.GetNoteResponse
+	8,  // 34: note.v1.NoteService.UpdateNote:output_type -> note.v1.UpdateNoteResponse
+	10, // 35: note.v1.NoteService.SetNoteFlag:output_type -> note.v1.SetNoteFlagResponse
+	12, // 36: note.v1.NoteService.DeleteNote:output_type -> note.v1.DeleteNoteResponse
+	27, // [27:37] is the sub-list for method output_type
+	17, // [17:27] is the sub-list for method input_type
+	17, // [17:17] is the sub-list for extension type_name
+	17, // [17:17] is the sub-list for extension extendee
+	0,  // [0:17] is the sub-list for field type_name
 }
 
 func init() { file_note_v1_note_proto_init() }
@@ -1576,7 +1784,7 @@ func file_note_v1_note_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_note_v1_note_proto_rawDesc), len(file_note_v1_note_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   25,
+			NumMessages:   28,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

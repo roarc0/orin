@@ -188,7 +188,7 @@ func browserResponse[T any](msg *T, err error) (*connect.Response[T], error) {
 		return connect.NewResponse(msg), nil
 	case errors.Is(err, sql.ErrNoRows):
 		return nil, connect.NewError(connect.CodeNotFound, errors.New("Note unavailable."))
-	case errors.Is(err, notes.ErrBatch), errors.Is(err, notes.ErrPaste):
+	case errors.Is(err, notes.ErrBatch), errors.Is(err, notes.ErrPaste), errors.Is(err, notes.ErrMask):
 		return nil, connect.NewError(connect.CodeInvalidArgument, err)
 	case errors.Is(err, notes.ErrConflict):
 		return nil, connect.NewError(connect.CodeAborted, err)
@@ -217,4 +217,12 @@ func (h *NoteHandler) PasteNotes(ctx context.Context, req *connect.Request[notev
 		return nil, err
 	}
 	return browserResponse(h.notes.Paste(ctx, uid, req.Msg))
+}
+
+func (h *NoteHandler) MaskNotes(ctx context.Context, req *connect.Request[notev1.MaskNotesRequest]) (*connect.Response[notev1.MaskNotesResponse], error) {
+	uid, err := h.noteOwner(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return browserResponse(h.notes.Mask(ctx, uid, req.Msg))
 }

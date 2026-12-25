@@ -10,6 +10,7 @@
   import EditableText from '#lib/components/EditableText.svelte';
   import EmptyState from '#lib/components/EmptyState.svelte';
   import NoteComposer from '#lib/components/NoteComposer.svelte';
+  import MaskNotes from '#lib/components/MaskNotes.svelte';
   import PasteNotes from '#lib/components/PasteNotes.svelte';
   import NotesTable from '#lib/components/NotesTable.svelte';
   import type { PageData } from './$types';
@@ -128,10 +129,10 @@
   </p>
 
   <section class="space-y-3">
-    <div class="flex items-center justify-between gap-2">
-      <h2 class="text-lg font-semibold">Add note</h2>
+    <div class="flex flex-wrap items-center gap-2">
+      <h2 class="mr-auto text-lg font-semibold">Add note</h2>
       {#if data.deck && !data.deck.archived}
-        {#key data.deck.id}<PasteNotes deckId={data.deck.id} onsaved={refreshNotes}/>{/key}
+        {#key data.deck.id}<MaskNotes deckId={data.deck.id} onsaved={refreshNotes}/><PasteNotes deckId={data.deck.id} onsaved={refreshNotes}/>{/key}
       {/if}
     </div>
     {#if refreshFailed}
