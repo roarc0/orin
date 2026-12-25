@@ -187,11 +187,15 @@ JOIN notes n ON n.id = c.note_id
 JOIN card_types ct ON ct.id = n.card_type_id
 JOIN decks d ON d.id = n.deck_id
 WHERE (d.public_id = $1
-       OR ($1::text = '' AND $2::int = 1))
+       OR ($1::text = '' AND NOT d.archived AND ($2::int = 1 OR $3::text <> '')))
+  AND ($4::text = '' OR $4 = ANY(regexp_split_to_array(trim(d.topics), '\s*,\s*')))
+  AND ($3::text = '' OR ($3='weak' AND c.lapses >= 2)
+       OR ($3='recent' AND EXISTS (SELECT 1 FROM review_logs l
+           WHERE l.card_id=c.id AND l.rating=1 AND l.reviewed_at >= now()-interval '7 days')))
   AND NOT c.retired AND NOT n.suspended AND NOT n.trashed
   AND ($2::int <> 1 OR (NOT d.archived AND c.id NOT IN (
-       SELECT h.card_id FROM held_cards h JOIN decks limited ON limited.id=h.deck_id WHERE limited.user_id=$3)))
-  AND d.user_id = $3
+       SELECT h.card_id FROM held_cards h JOIN decks limited ON limited.id=h.deck_id WHERE limited.user_id=$5)))
+  AND d.user_id = $5
   AND (
     $2::int = 2
     OR ($2::int = 1 AND c.due_at <= NOW())
@@ -205,13 +209,15 @@ ORDER BY
     CASE WHEN $1::text = '' THEN
         ROW_NUMBER() OVER (PARTITION BY d.id ORDER BY c.due_at, c.public_id) END,
     c.due_at, c.last_reviewed_at NULLS FIRST, c.public_id
-LIMIT $4
-OFFSET $5
+LIMIT $6
+OFFSET $7
 `
 
 type GetReviewCardsParams struct {
 	DeckPublicID string `json:"deck_public_id"`
 	Filter       int32  `json:"filter"`
+	Focus        string `json:"focus"`
+	Topic        string `json:"topic"`
 	UserID       int64  `json:"user_id"`
 	LimitCount   int32  `json:"limit_count"`
 	OffsetCount  int32  `json:"offset_count"`
@@ -239,6 +245,8 @@ func (q *Queries) GetReviewCards(ctx context.Context, arg GetReviewCardsParams) 
 	rows, err := q.db.QueryContext(ctx, getReviewCards,
 		arg.DeckPublicID,
 		arg.Filter,
+		arg.Focus,
+		arg.Topic,
 		arg.UserID,
 		arg.LimitCount,
 		arg.OffsetCount,

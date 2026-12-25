@@ -1,6 +1,7 @@
 <script lang="ts">
   import { invalidateAll } from '$app/navigation';
   import ArrowRight from '@lucide/svelte/icons/arrow-right';
+  import Plan from './Plan.svelte';
   import DailyActions from '#lib/components/DailyActions.svelte';
   import EmptyState from '#lib/components/EmptyState.svelte';
   import PageHeader from '#lib/components/PageHeader.svelte';
@@ -32,8 +33,8 @@
     {/snippet}
   </EmptyState>
 {:else if deck || data.session}
-  {#key [data.deckId, data.session, data.practice].join('/')}
-    <ReviewTrainer {deck} decks={data.decks} practice={data.practice} quick={data.session === 'quick'} />
+  {#key [data.deckId, data.session, data.practice, JSON.stringify(data.custom)].join('/')}
+    <ReviewTrainer custom={data.custom} {deck} decks={data.decks} practice={data.practice} quick={data.session === 'quick'} />
   {/key}
 {:else}
   <section class="mx-auto max-w-3xl space-y-5">
@@ -45,6 +46,7 @@
     {:else}
       <PageHeader eyebrow="Today" title="Nothing due" description="Practice leaves your schedule unchanged." />
     {/if}
+    <Plan decks={data.decks}/>
     <h2 class="pt-3 text-lg font-semibold">Choose a deck</h2>
     <div class="surface divide-y divide-base-300 rounded-2xl">
       {#each data.decks as d (d.id)}

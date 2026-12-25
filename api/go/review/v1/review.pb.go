@@ -248,11 +248,13 @@ func (x *ReviewCard) GetIntervalDays() map[int32]float64 {
 
 type GetCardsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Omit for a mixed due queue across the current user's decks. Other filters require a deck.
+	// Omit for a mixed due queue across the current user's decks. Mixed practice requires a focus.
 	DeckId        string           `protobuf:"bytes,1,opt,name=deck_id,json=deckId,proto3" json:"deck_id,omitempty"`
 	Limit         int32            `protobuf:"varint,2,opt,name=limit,proto3" json:"limit,omitempty"`
 	PageToken     string           `protobuf:"bytes,3,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`
 	Filter        ReviewCardFilter `protobuf:"varint,4,opt,name=filter,proto3,enum=review.v1.ReviewCardFilter" json:"filter,omitempty"`
+	Focus         string           `protobuf:"bytes,5,opt,name=focus,proto3" json:"focus,omitempty"`
+	Topic         string           `protobuf:"bytes,6,opt,name=topic,proto3" json:"topic,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -315,6 +317,20 @@ func (x *GetCardsRequest) GetFilter() ReviewCardFilter {
 	return ReviewCardFilter_REVIEW_CARD_FILTER_UNSPECIFIED
 }
 
+func (x *GetCardsRequest) GetFocus() string {
+	if x != nil {
+		return x.Focus
+	}
+	return ""
+}
+
+func (x *GetCardsRequest) GetTopic() string {
+	if x != nil {
+		return x.Topic
+	}
+	return ""
+}
+
 type GetCardsResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Cards         []*ReviewCard          `protobuf:"bytes,1,rep,name=cards,proto3" json:"cards,omitempty"`
@@ -371,6 +387,7 @@ type SubmitReviewRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	CardId        string                 `protobuf:"bytes,1,opt,name=card_id,json=cardId,proto3" json:"card_id,omitempty"`
 	Rating        Rating                 `protobuf:"varint,2,opt,name=rating,proto3,enum=review.v1.Rating" json:"rating,omitempty"`
+	ExpectedDueAt *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=expected_due_at,json=expectedDueAt,proto3" json:"expected_due_at,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -417,6 +434,13 @@ func (x *SubmitReviewRequest) GetRating() Rating {
 		return x.Rating
 	}
 	return Rating_RATING_UNSPECIFIED
+}
+
+func (x *SubmitReviewRequest) GetExpectedDueAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.ExpectedDueAt
+	}
+	return nil
 }
 
 type SubmitReviewResponse struct {
@@ -753,6 +777,7 @@ type StatsResponse struct {
 	Days          []*StudyDay            `protobuf:"bytes,1,rep,name=days,proto3" json:"days,omitempty"`
 	Decks         []*DeckStats           `protobuf:"bytes,2,rep,name=decks,proto3" json:"decks,omitempty"`
 	Today         string                 `protobuf:"bytes,3,opt,name=today,proto3" json:"today,omitempty"`
+	Settings      *StudySettings         `protobuf:"bytes,4,opt,name=settings,proto3" json:"settings,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -808,6 +833,201 @@ func (x *StatsResponse) GetToday() string {
 	return ""
 }
 
+func (x *StatsResponse) GetSettings() *StudySettings {
+	if x != nil {
+		return x.Settings
+	}
+	return nil
+}
+
+type StudySettings struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Fsrs          bool                   `protobuf:"varint,1,opt,name=fsrs,proto3" json:"fsrs,omitempty"`
+	Retention     int32                  `protobuf:"varint,2,opt,name=retention,proto3" json:"retention,omitempty"`
+	DailyGoal     int32                  `protobuf:"varint,3,opt,name=daily_goal,json=dailyGoal,proto3" json:"daily_goal,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *StudySettings) Reset() {
+	*x = StudySettings{}
+	mi := &file_review_v1_review_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StudySettings) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StudySettings) ProtoMessage() {}
+
+func (x *StudySettings) ProtoReflect() protoreflect.Message {
+	mi := &file_review_v1_review_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StudySettings.ProtoReflect.Descriptor instead.
+func (*StudySettings) Descriptor() ([]byte, []int) {
+	return file_review_v1_review_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *StudySettings) GetFsrs() bool {
+	if x != nil {
+		return x.Fsrs
+	}
+	return false
+}
+
+func (x *StudySettings) GetRetention() int32 {
+	if x != nil {
+		return x.Retention
+	}
+	return 0
+}
+
+func (x *StudySettings) GetDailyGoal() int32 {
+	if x != nil {
+		return x.DailyGoal
+	}
+	return 0
+}
+
+type StudyPlanRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Settings      *StudySettings         `protobuf:"bytes,1,opt,name=settings,proto3" json:"settings,omitempty"`
+	Save          bool                   `protobuf:"varint,2,opt,name=save,proto3" json:"save,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *StudyPlanRequest) Reset() {
+	*x = StudyPlanRequest{}
+	mi := &file_review_v1_review_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StudyPlanRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StudyPlanRequest) ProtoMessage() {}
+
+func (x *StudyPlanRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_review_v1_review_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StudyPlanRequest.ProtoReflect.Descriptor instead.
+func (*StudyPlanRequest) Descriptor() ([]byte, []int) {
+	return file_review_v1_review_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *StudyPlanRequest) GetSettings() *StudySettings {
+	if x != nil {
+		return x.Settings
+	}
+	return nil
+}
+
+func (x *StudyPlanRequest) GetSave() bool {
+	if x != nil {
+		return x.Save
+	}
+	return false
+}
+
+type StudyPlanResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Sample        int32                  `protobuf:"varint,1,opt,name=sample,proto3" json:"sample,omitempty"`
+	ClassicWeek   int32                  `protobuf:"varint,2,opt,name=classic_week,json=classicWeek,proto3" json:"classic_week,omitempty"`
+	FsrsWeek      int32                  `protobuf:"varint,3,opt,name=fsrs_week,json=fsrsWeek,proto3" json:"fsrs_week,omitempty"`
+	ClassicMonth  int32                  `protobuf:"varint,4,opt,name=classic_month,json=classicMonth,proto3" json:"classic_month,omitempty"`
+	FsrsMonth     int32                  `protobuf:"varint,5,opt,name=fsrs_month,json=fsrsMonth,proto3" json:"fsrs_month,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *StudyPlanResponse) Reset() {
+	*x = StudyPlanResponse{}
+	mi := &file_review_v1_review_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StudyPlanResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StudyPlanResponse) ProtoMessage() {}
+
+func (x *StudyPlanResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_review_v1_review_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StudyPlanResponse.ProtoReflect.Descriptor instead.
+func (*StudyPlanResponse) Descriptor() ([]byte, []int) {
+	return file_review_v1_review_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *StudyPlanResponse) GetSample() int32 {
+	if x != nil {
+		return x.Sample
+	}
+	return 0
+}
+
+func (x *StudyPlanResponse) GetClassicWeek() int32 {
+	if x != nil {
+		return x.ClassicWeek
+	}
+	return 0
+}
+
+func (x *StudyPlanResponse) GetFsrsWeek() int32 {
+	if x != nil {
+		return x.FsrsWeek
+	}
+	return 0
+}
+
+func (x *StudyPlanResponse) GetClassicMonth() int32 {
+	if x != nil {
+		return x.ClassicMonth
+	}
+	return 0
+}
+
+func (x *StudyPlanResponse) GetFsrsMonth() int32 {
+	if x != nil {
+		return x.FsrsMonth
+	}
+	return 0
+}
+
 var File_review_v1_review_proto protoreflect.FileDescriptor
 
 const file_review_v1_review_proto_rawDesc = "" +
@@ -831,19 +1051,22 @@ const file_review_v1_review_proto_rawDesc = "" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\x1a?\n" +
 	"\x11IntervalDaysEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\x05R\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\x01R\x05value:\x028\x01\"\x94\x01\n" +
+	"\x05value\x18\x02 \x01(\x01R\x05value:\x028\x01\"\xc0\x01\n" +
 	"\x0fGetCardsRequest\x12\x17\n" +
 	"\adeck_id\x18\x01 \x01(\tR\x06deckId\x12\x14\n" +
 	"\x05limit\x18\x02 \x01(\x05R\x05limit\x12\x1d\n" +
 	"\n" +
 	"page_token\x18\x03 \x01(\tR\tpageToken\x123\n" +
-	"\x06filter\x18\x04 \x01(\x0e2\x1b.review.v1.ReviewCardFilterR\x06filter\"g\n" +
+	"\x06filter\x18\x04 \x01(\x0e2\x1b.review.v1.ReviewCardFilterR\x06filter\x12\x14\n" +
+	"\x05focus\x18\x05 \x01(\tR\x05focus\x12\x14\n" +
+	"\x05topic\x18\x06 \x01(\tR\x05topic\"g\n" +
 	"\x10GetCardsResponse\x12+\n" +
 	"\x05cards\x18\x01 \x03(\v2\x15.review.v1.ReviewCardR\x05cards\x12&\n" +
-	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"Y\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"\x9d\x01\n" +
 	"\x13SubmitReviewRequest\x12\x17\n" +
 	"\acard_id\x18\x01 \x01(\tR\x06cardId\x12)\n" +
-	"\x06rating\x18\x02 \x01(\x0e2\x11.review.v1.RatingR\x06rating\"o\n" +
+	"\x06rating\x18\x02 \x01(\x0e2\x11.review.v1.RatingR\x06rating\x12B\n" +
+	"\x0fexpected_due_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\rexpectedDueAt\"o\n" +
 	"\x14SubmitReviewResponse\x12:\n" +
 	"\vnext_due_at\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\tnextDueAt\x12\x1b\n" +
 	"\treview_id\x18\x02 \x01(\x03R\breviewId\"0\n" +
@@ -863,11 +1086,27 @@ const file_review_v1_review_proto_rawDesc = "" +
 	"\x03due\x18\x03 \x01(\x05R\x03due\x12\x1c\n" +
 	"\tdifficult\x18\x04 \x01(\x05R\tdifficult\x12'\n" +
 	"\x0fmissing_history\x18\x05 \x01(\bR\x0emissingHistory\x12\x1a\n" +
-	"\bforecast\x18\x06 \x03(\x05R\bforecast\"z\n" +
+	"\bforecast\x18\x06 \x03(\x05R\bforecast\"\xb0\x01\n" +
 	"\rStatsResponse\x12'\n" +
 	"\x04days\x18\x01 \x03(\v2\x13.review.v1.StudyDayR\x04days\x12*\n" +
 	"\x05decks\x18\x02 \x03(\v2\x14.review.v1.DeckStatsR\x05decks\x12\x14\n" +
-	"\x05today\x18\x03 \x01(\tR\x05today*e\n" +
+	"\x05today\x18\x03 \x01(\tR\x05today\x124\n" +
+	"\bsettings\x18\x04 \x01(\v2\x18.review.v1.StudySettingsR\bsettings\"`\n" +
+	"\rStudySettings\x12\x12\n" +
+	"\x04fsrs\x18\x01 \x01(\bR\x04fsrs\x12\x1c\n" +
+	"\tretention\x18\x02 \x01(\x05R\tretention\x12\x1d\n" +
+	"\n" +
+	"daily_goal\x18\x03 \x01(\x05R\tdailyGoal\"\\\n" +
+	"\x10StudyPlanRequest\x124\n" +
+	"\bsettings\x18\x01 \x01(\v2\x18.review.v1.StudySettingsR\bsettings\x12\x12\n" +
+	"\x04save\x18\x02 \x01(\bR\x04save\"\xaf\x01\n" +
+	"\x11StudyPlanResponse\x12\x16\n" +
+	"\x06sample\x18\x01 \x01(\x05R\x06sample\x12!\n" +
+	"\fclassic_week\x18\x02 \x01(\x05R\vclassicWeek\x12\x1b\n" +
+	"\tfsrs_week\x18\x03 \x01(\x05R\bfsrsWeek\x12#\n" +
+	"\rclassic_month\x18\x04 \x01(\x05R\fclassicMonth\x12\x1d\n" +
+	"\n" +
+	"fsrs_month\x18\x05 \x01(\x05R\tfsrsMonth*e\n" +
 	"\x06Rating\x12\x16\n" +
 	"\x12RATING_UNSPECIFIED\x10\x00\x12\x10\n" +
 	"\fRATING_AGAIN\x10\x01\x12\x0f\n" +
@@ -878,13 +1117,16 @@ const file_review_v1_review_proto_rawDesc = "" +
 	"\x1eREVIEW_CARD_FILTER_UNSPECIFIED\x10\x00\x12\x1a\n" +
 	"\x16REVIEW_CARD_FILTER_DUE\x10\x01\x12\x1a\n" +
 	"\x16REVIEW_CARD_FILTER_ALL\x10\x02\x12\x1e\n" +
-	"\x1aREVIEW_CARD_FILTER_NOT_DUE\x10\x032\xac\x02\n" +
-	"\rReviewService\x12:\n" +
+	"\x1aREVIEW_CARD_FILTER_NOT_DUE\x10\x032\xf4\x02\n" +
+	"\rReviewService\x12F\n" +
+	"\tStudyPlan\x12\x1b.review.v1.StudyPlanRequest\x1a\x1c.review.v1.StudyPlanResponse\x12:\n" +
 	"\x05Stats\x12\x17.review.v1.StatsRequest\x1a\x18.review.v1.StatsResponse\x12C\n" +
 	"\bGetCards\x12\x1a.review.v1.GetCardsRequest\x1a\x1b.review.v1.GetCardsResponse\x12O\n" +
 	"\fSubmitReview\x12\x1e.review.v1.SubmitReviewRequest\x1a\x1f.review.v1.SubmitReviewResponse\x12I\n" +
 	"\n" +
-	"UndoReview\x12\x1c.review.v1.UndoReviewRequest\x1a\x1d.review.v1.UndoReviewResponseB1Z/github.com/roarc/orin/api/go/review/v1;reviewv1b\x06proto3"
+	"UndoReview\x12\x1c.review.v1.UndoReviewRequest\x1a\x1d.review.v1.UndoReviewResponseB\x92\x01\n" +
+	"\rcom.review.v1B\vReviewProtoP\x01Z/github.com/roarc/orin/api/go/review/v1;reviewv1\xa2\x02\x03RXX\xaa\x02\tReview.V1\xca\x02\tReview\\V1\xe2\x02\x15Review\\V1\\GPBMetadata\xea\x02\n" +
+	"Review::V1b\x06proto3"
 
 var (
 	file_review_v1_review_proto_rawDescOnce sync.Once
@@ -899,7 +1141,7 @@ func file_review_v1_review_proto_rawDescGZIP() []byte {
 }
 
 var file_review_v1_review_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_review_v1_review_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
+var file_review_v1_review_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
 var file_review_v1_review_proto_goTypes = []any{
 	(Rating)(0),                   // 0: review.v1.Rating
 	(ReviewCardFilter)(0),         // 1: review.v1.ReviewCardFilter
@@ -914,33 +1156,41 @@ var file_review_v1_review_proto_goTypes = []any{
 	(*StudyDay)(nil),              // 10: review.v1.StudyDay
 	(*DeckStats)(nil),             // 11: review.v1.DeckStats
 	(*StatsResponse)(nil),         // 12: review.v1.StatsResponse
-	nil,                           // 13: review.v1.ReviewCard.FieldsEntry
-	nil,                           // 14: review.v1.ReviewCard.IntervalDaysEntry
-	(*timestamppb.Timestamp)(nil), // 15: google.protobuf.Timestamp
+	(*StudySettings)(nil),         // 13: review.v1.StudySettings
+	(*StudyPlanRequest)(nil),      // 14: review.v1.StudyPlanRequest
+	(*StudyPlanResponse)(nil),     // 15: review.v1.StudyPlanResponse
+	nil,                           // 16: review.v1.ReviewCard.FieldsEntry
+	nil,                           // 17: review.v1.ReviewCard.IntervalDaysEntry
+	(*timestamppb.Timestamp)(nil), // 18: google.protobuf.Timestamp
 }
 var file_review_v1_review_proto_depIdxs = []int32{
-	13, // 0: review.v1.ReviewCard.fields:type_name -> review.v1.ReviewCard.FieldsEntry
-	15, // 1: review.v1.ReviewCard.due_at:type_name -> google.protobuf.Timestamp
-	14, // 2: review.v1.ReviewCard.interval_days:type_name -> review.v1.ReviewCard.IntervalDaysEntry
+	16, // 0: review.v1.ReviewCard.fields:type_name -> review.v1.ReviewCard.FieldsEntry
+	18, // 1: review.v1.ReviewCard.due_at:type_name -> google.protobuf.Timestamp
+	17, // 2: review.v1.ReviewCard.interval_days:type_name -> review.v1.ReviewCard.IntervalDaysEntry
 	1,  // 3: review.v1.GetCardsRequest.filter:type_name -> review.v1.ReviewCardFilter
 	2,  // 4: review.v1.GetCardsResponse.cards:type_name -> review.v1.ReviewCard
 	0,  // 5: review.v1.SubmitReviewRequest.rating:type_name -> review.v1.Rating
-	15, // 6: review.v1.SubmitReviewResponse.next_due_at:type_name -> google.protobuf.Timestamp
-	10, // 7: review.v1.StatsResponse.days:type_name -> review.v1.StudyDay
-	11, // 8: review.v1.StatsResponse.decks:type_name -> review.v1.DeckStats
-	9,  // 9: review.v1.ReviewService.Stats:input_type -> review.v1.StatsRequest
-	3,  // 10: review.v1.ReviewService.GetCards:input_type -> review.v1.GetCardsRequest
-	5,  // 11: review.v1.ReviewService.SubmitReview:input_type -> review.v1.SubmitReviewRequest
-	7,  // 12: review.v1.ReviewService.UndoReview:input_type -> review.v1.UndoReviewRequest
-	12, // 13: review.v1.ReviewService.Stats:output_type -> review.v1.StatsResponse
-	4,  // 14: review.v1.ReviewService.GetCards:output_type -> review.v1.GetCardsResponse
-	6,  // 15: review.v1.ReviewService.SubmitReview:output_type -> review.v1.SubmitReviewResponse
-	8,  // 16: review.v1.ReviewService.UndoReview:output_type -> review.v1.UndoReviewResponse
-	13, // [13:17] is the sub-list for method output_type
-	9,  // [9:13] is the sub-list for method input_type
-	9,  // [9:9] is the sub-list for extension type_name
-	9,  // [9:9] is the sub-list for extension extendee
-	0,  // [0:9] is the sub-list for field type_name
+	18, // 6: review.v1.SubmitReviewRequest.expected_due_at:type_name -> google.protobuf.Timestamp
+	18, // 7: review.v1.SubmitReviewResponse.next_due_at:type_name -> google.protobuf.Timestamp
+	10, // 8: review.v1.StatsResponse.days:type_name -> review.v1.StudyDay
+	11, // 9: review.v1.StatsResponse.decks:type_name -> review.v1.DeckStats
+	13, // 10: review.v1.StatsResponse.settings:type_name -> review.v1.StudySettings
+	13, // 11: review.v1.StudyPlanRequest.settings:type_name -> review.v1.StudySettings
+	14, // 12: review.v1.ReviewService.StudyPlan:input_type -> review.v1.StudyPlanRequest
+	9,  // 13: review.v1.ReviewService.Stats:input_type -> review.v1.StatsRequest
+	3,  // 14: review.v1.ReviewService.GetCards:input_type -> review.v1.GetCardsRequest
+	5,  // 15: review.v1.ReviewService.SubmitReview:input_type -> review.v1.SubmitReviewRequest
+	7,  // 16: review.v1.ReviewService.UndoReview:input_type -> review.v1.UndoReviewRequest
+	15, // 17: review.v1.ReviewService.StudyPlan:output_type -> review.v1.StudyPlanResponse
+	12, // 18: review.v1.ReviewService.Stats:output_type -> review.v1.StatsResponse
+	4,  // 19: review.v1.ReviewService.GetCards:output_type -> review.v1.GetCardsResponse
+	6,  // 20: review.v1.ReviewService.SubmitReview:output_type -> review.v1.SubmitReviewResponse
+	8,  // 21: review.v1.ReviewService.UndoReview:output_type -> review.v1.UndoReviewResponse
+	17, // [17:22] is the sub-list for method output_type
+	12, // [12:17] is the sub-list for method input_type
+	12, // [12:12] is the sub-list for extension type_name
+	12, // [12:12] is the sub-list for extension extendee
+	0,  // [0:12] is the sub-list for field type_name
 }
 
 func init() { file_review_v1_review_proto_init() }
@@ -954,7 +1204,7 @@ func file_review_v1_review_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_review_v1_review_proto_rawDesc), len(file_review_v1_review_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   13,
+			NumMessages:   16,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

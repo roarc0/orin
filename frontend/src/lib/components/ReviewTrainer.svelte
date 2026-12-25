@@ -23,7 +23,8 @@
   let offset=$state('');
   let saved:Bookmark|undefined;
 
-  let { deck, decks, practice, quick }: {
+  let { deck, decks, practice, quick, custom }: {
+    custom: { minutes:number; count:number; focus:string; topic:string } | null;
     deck?: Deck;
     decks: Deck[];
     practice: boolean;
@@ -58,7 +59,11 @@
   let error = $state('');
   const practiceRound = $derived(practice || retrying);
   const card = $derived(cards[0]);
-  const total = $derived(quick || retrying
+  let elapsed = $state(0);
+  const duration = $derived((custom?.minutes ?? 0)*60);
+  const left = $derived(Math.max(0,duration-elapsed));
+  const recall = $derived(ratings.reduce((sum,n) => sum+(n||0),0));
+  const total = $derived(quick || retrying || custom
     ? completed + cards.length
     : Math.max(completed + cards.length, practice && deck ? deck.cardCount - deck.suspendedCount : due+initialDone));
   const checkingRemaining = $derived(quick && completed === 10 && !retrying);
@@ -76,7 +81,9 @@
       offset=practice?pageToken:'';
       const res = await reviewClient.getCards({
         deckId: deck?.id ?? '',
-        limit: quick ? 10 - completed : 50,
+        limit: quick ? 10 - completed : custom?.count ? custom.count-completed : 50,
+        focus: custom?.focus,
+        topic: custom?.topic,
         pageToken: offset,
         filter: practice ? ReviewCardFilter.ALL : ReviewCardFilter.DUE,
       });
@@ -100,7 +107,7 @@
   }
 
   onMount(() => {
-    const resume=page.url.searchParams.has('resume') && bookmark(owner);
+    const resume=!custom && page.url.searchParams.has('resume') && bookmark(owner);
     if(resume && resume.deck===(deck?.id??'') && resume.practice===practice && resume.quick===quick){
       saved=resume;
       completed=initialDone=resume.completed;
@@ -109,10 +116,14 @@
       pageToken=resume.offset;
     }
     void loadCards();
+    const timer = setInterval(() => {
+      if (card && !loading && !saving && !document.hidden) elapsed++;
+    },1000);
+    return () => clearInterval(timer);
   });
 
   $effect(()=>{
-    if(loading || error || retrying) return;
+    if(custom || loading || error || retrying) return;
     bookmark(owner,card?{deck:deck?.id??'',practice,quick,completed,ratings,ids:cards.map(c=>c.id),offset,revealed,mode}:null);
   });
 
@@ -124,6 +135,7 @@
   function studyMore() {
     clearUndo();
     initialDone = completed = remaining = 0;
+    elapsed = 0;
     ratings = [];
     missed = [];
     retrying = false;
@@ -136,6 +148,7 @@
     retrying = true;
     cards = missed;
     missed = [];
+    elapsed = 0;
     ratings = [];
     completed = 0;
     window.scrollTo(0, 0);
@@ -223,7 +236,7 @@
       saving = true;
       error = '';
       try {
-        const result = await reviewClient.submitReview({ cardId: card.id, rating });
+        const result = await reviewClient.submitReview({ cardId: card.id, rating, expectedDueAt:card.dueAt });
         clearUndo();
         if (result.reviewId) {
           const next = result.nextDueAt
@@ -244,9 +257,10 @@
     flagError = '';
     completed++;
     revealed = false;
-    cards = cards.slice(1);
+    const finished = !retrying && custom && (custom.count ? completed>=custom.count : left===0);
+    cards = finished ? [] : cards.slice(1);
     window.scrollTo(0, 0);
-    if (!cards.length && !retrying && (!practice || pageToken)) await loadCards();
+    if (!cards.length && !finished && !retrying && (!practice || pageToken)) await loadCards();
   }
 
   function shortcut(e: KeyboardEvent) {
@@ -296,9 +310,10 @@
 <section class="trainer mx-auto max-w-3xl">
   <header class="mb-4 flex items-center justify-between gap-3">
     <a class="btn btn-ghost btn-sm -ml-2" href="/decks"><ArrowLeft size={17} /> Exit</a>
-    <h1 class="truncate text-base font-semibold">{deck?.name ?? (quick ? 'Quick review' : 'Daily review')}</h1>
+    <h1 class="truncate text-base font-semibold">{deck?.name ?? (custom ? custom.topic || (practice?'Focused practice':'Custom review') : quick ? 'Quick review' : 'Daily review')}</h1>
     <span class="shrink-0 text-sm font-medium tabular-nums text-base-content/70">
-      {#if card}{completed + 1} of {total}{:else}{completed} done{/if}
+      {#if card && duration && !retrying}{completed} done · {left ? Math.floor(left/60)+':'+String(left%60).padStart(2,'0') : 'Last card'}
+      {:else if card}{completed + 1} of {total}{:else}{completed} done{/if}
     </span>
   </header>
 
@@ -316,7 +331,7 @@
     {const index = $derived(Number(card.template.split('_')[1] ?? 1))}
     {const active = $derived(ids.includes(index) ? index : ids[0])}
     <div class="mb-3 h-1.5 overflow-hidden rounded-full bg-base-300">
-      <div class="h-full bg-primary motion-safe:transition-all" style:width={100 * completed / total + '%'}></div>
+      <div class="h-full bg-primary motion-safe:transition-all" style:width={(duration && !retrying ? 100*(1-left/duration) : 100*completed/total) + '%'}></div>
     </div>
     <div class="mb-3 flex justify-end">
       <select class="select select-sm w-auto border-base-300 bg-base-100" aria-label="Study mode" bind:value={mode} disabled={saving} onchange={()=>revealed=false}>
@@ -385,7 +400,9 @@
       <CheckCircle2 class="mx-auto mb-5 text-success" size={46} />
       <h2 class="text-3xl font-semibold tracking-tight">
         {#if deck && !deck.cardCount}Add your first card
+        {:else if custom && !completed}No matching cards
         {:else if practiceRound}Practice complete
+        {:else if custom}Session complete
         {:else if remaining}Session complete
         {:else}All caught up{/if}
       </h2>
@@ -394,13 +411,16 @@
           {completed} {completed === 1 ? 'card' : 'cards'} {practiceRound ? 'practiced' : 'reviewed'}.
           {#if practiceRound}Your schedule is unchanged.{/if}
         {:else if !remaining && (!deck || deck.cardCount)}
-          No cards due right now.
+          {custom ? "Try another topic or focus." : "No cards due right now."}
         {/if}
         {#if remaining}
           <strong class="text-base-content">{remaining} {remaining === 1 ? 'card' : 'cards'} still due.</strong>
         {/if}
       </p>
       {#if completed}
+        {#if recall}
+          <p class="mt-2 text-sm text-base-content/70">{Math.round(100*(recall-(ratings[1]||0))/recall)}% recalled · {Math.floor(elapsed/60)}m {elapsed%60}s · {Math.round(elapsed/recall)}s per rating</p>
+        {/if}
         <dl class="mx-auto mt-6 grid max-w-sm grid-cols-4 divide-x divide-base-300 rounded-2xl bg-base-200 py-3">
           {#each grades as grade}
             <div class="flex flex-col-reverse">
@@ -415,6 +435,7 @@
         {#if remaining}
           <button class="btn btn-primary" disabled={saving} onclick={studyMore}>Study {quick ? Math.min(10, remaining) : remaining} more</button>
         {/if}
+        {#if custom}<a class="btn btn-soft" href="/review">Choose another session</a>{/if}
         {#if missed.length}
           <button class={['btn btn-primary', { 'btn-soft': remaining > 0 }]} disabled={saving} onclick={retryMissed}>Retry missed cards</button>
         {/if}

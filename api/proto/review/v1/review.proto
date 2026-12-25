@@ -35,11 +35,13 @@ enum ReviewCardFilter {
 }
 
 message GetCardsRequest {
-  // Omit for a mixed due queue across the current user's decks. Other filters require a deck.
+  // Omit for a mixed due queue across the current user's decks. Mixed practice requires a focus.
   string deck_id = 1;
   int32 limit = 2;
   string page_token = 3;
   ReviewCardFilter filter = 4;
+  string focus = 5;
+  string topic = 6;
 }
 
 message GetCardsResponse {
@@ -47,7 +49,7 @@ message GetCardsResponse {
   string next_page_token = 2;
 }
 
-message SubmitReviewRequest  { string card_id = 1; Rating rating = 2; }
+message SubmitReviewRequest  { string card_id = 1; Rating rating = 2; google.protobuf.Timestamp expected_due_at = 3; }
 message SubmitReviewResponse {
   google.protobuf.Timestamp next_due_at = 1;
   // Zero when another request already graded this card.
@@ -76,9 +78,30 @@ message StatsResponse {
   repeated StudyDay days = 1;
   repeated DeckStats decks = 2;
   string today = 3;
+  StudySettings settings = 4;
+}
+
+message StudySettings {
+  bool fsrs = 1;
+  int32 retention = 2;
+  int32 daily_goal = 3;
+}
+
+message StudyPlanRequest {
+  StudySettings settings = 1;
+  bool save = 2;
+}
+
+message StudyPlanResponse {
+  int32 sample = 1;
+  int32 classic_week = 2;
+  int32 fsrs_week = 3;
+  int32 classic_month = 4;
+  int32 fsrs_month = 5;
 }
 
 service ReviewService {
+  rpc StudyPlan(StudyPlanRequest) returns (StudyPlanResponse);
   rpc Stats(StatsRequest) returns (StatsResponse);
   rpc GetCards     (GetCardsRequest)     returns (GetCardsResponse);
   rpc SubmitReview (SubmitReviewRequest) returns (SubmitReviewResponse);

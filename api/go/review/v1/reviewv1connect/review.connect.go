@@ -33,6 +33,8 @@ const (
 // reflection-formatted method names, remove the leading slash and convert the remaining slash to a
 // period.
 const (
+	// ReviewServiceStudyPlanProcedure is the fully-qualified name of the ReviewService's StudyPlan RPC.
+	ReviewServiceStudyPlanProcedure = "/review.v1.ReviewService/StudyPlan"
 	// ReviewServiceStatsProcedure is the fully-qualified name of the ReviewService's Stats RPC.
 	ReviewServiceStatsProcedure = "/review.v1.ReviewService/Stats"
 	// ReviewServiceGetCardsProcedure is the fully-qualified name of the ReviewService's GetCards RPC.
@@ -47,6 +49,7 @@ const (
 
 // ReviewServiceClient is a client for the review.v1.ReviewService service.
 type ReviewServiceClient interface {
+	StudyPlan(context.Context, *connect.Request[v1.StudyPlanRequest]) (*connect.Response[v1.StudyPlanResponse], error)
 	Stats(context.Context, *connect.Request[v1.StatsRequest]) (*connect.Response[v1.StatsResponse], error)
 	GetCards(context.Context, *connect.Request[v1.GetCardsRequest]) (*connect.Response[v1.GetCardsResponse], error)
 	SubmitReview(context.Context, *connect.Request[v1.SubmitReviewRequest]) (*connect.Response[v1.SubmitReviewResponse], error)
@@ -64,6 +67,12 @@ func NewReviewServiceClient(httpClient connect.HTTPClient, baseURL string, opts 
 	baseURL = strings.TrimRight(baseURL, "/")
 	reviewServiceMethods := v1.File_review_v1_review_proto.Services().ByName("ReviewService").Methods()
 	return &reviewServiceClient{
+		studyPlan: connect.NewClient[v1.StudyPlanRequest, v1.StudyPlanResponse](
+			httpClient,
+			baseURL+ReviewServiceStudyPlanProcedure,
+			connect.WithSchema(reviewServiceMethods.ByName("StudyPlan")),
+			connect.WithClientOptions(opts...),
+		),
 		stats: connect.NewClient[v1.StatsRequest, v1.StatsResponse](
 			httpClient,
 			baseURL+ReviewServiceStatsProcedure,
@@ -93,10 +102,16 @@ func NewReviewServiceClient(httpClient connect.HTTPClient, baseURL string, opts 
 
 // reviewServiceClient implements ReviewServiceClient.
 type reviewServiceClient struct {
+	studyPlan    *connect.Client[v1.StudyPlanRequest, v1.StudyPlanResponse]
 	stats        *connect.Client[v1.StatsRequest, v1.StatsResponse]
 	getCards     *connect.Client[v1.GetCardsRequest, v1.GetCardsResponse]
 	submitReview *connect.Client[v1.SubmitReviewRequest, v1.SubmitReviewResponse]
 	undoReview   *connect.Client[v1.UndoReviewRequest, v1.UndoReviewResponse]
+}
+
+// StudyPlan calls review.v1.ReviewService.StudyPlan.
+func (c *reviewServiceClient) StudyPlan(ctx context.Context, req *connect.Request[v1.StudyPlanRequest]) (*connect.Response[v1.StudyPlanResponse], error) {
+	return c.studyPlan.CallUnary(ctx, req)
 }
 
 // Stats calls review.v1.ReviewService.Stats.
@@ -121,6 +136,7 @@ func (c *reviewServiceClient) UndoReview(ctx context.Context, req *connect.Reque
 
 // ReviewServiceHandler is an implementation of the review.v1.ReviewService service.
 type ReviewServiceHandler interface {
+	StudyPlan(context.Context, *connect.Request[v1.StudyPlanRequest]) (*connect.Response[v1.StudyPlanResponse], error)
 	Stats(context.Context, *connect.Request[v1.StatsRequest]) (*connect.Response[v1.StatsResponse], error)
 	GetCards(context.Context, *connect.Request[v1.GetCardsRequest]) (*connect.Response[v1.GetCardsResponse], error)
 	SubmitReview(context.Context, *connect.Request[v1.SubmitReviewRequest]) (*connect.Response[v1.SubmitReviewResponse], error)
@@ -134,6 +150,12 @@ type ReviewServiceHandler interface {
 // and JSON codecs. They also support gzip compression.
 func NewReviewServiceHandler(svc ReviewServiceHandler, opts ...connect.HandlerOption) (string, http.Handler) {
 	reviewServiceMethods := v1.File_review_v1_review_proto.Services().ByName("ReviewService").Methods()
+	reviewServiceStudyPlanHandler := connect.NewUnaryHandler(
+		ReviewServiceStudyPlanProcedure,
+		svc.StudyPlan,
+		connect.WithSchema(reviewServiceMethods.ByName("StudyPlan")),
+		connect.WithHandlerOptions(opts...),
+	)
 	reviewServiceStatsHandler := connect.NewUnaryHandler(
 		ReviewServiceStatsProcedure,
 		svc.Stats,
@@ -160,6 +182,8 @@ func NewReviewServiceHandler(svc ReviewServiceHandler, opts ...connect.HandlerOp
 	)
 	return "/review.v1.ReviewService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
+		case ReviewServiceStudyPlanProcedure:
+			reviewServiceStudyPlanHandler.ServeHTTP(w, r)
 		case ReviewServiceStatsProcedure:
 			reviewServiceStatsHandler.ServeHTTP(w, r)
 		case ReviewServiceGetCardsProcedure:
@@ -176,6 +200,10 @@ func NewReviewServiceHandler(svc ReviewServiceHandler, opts ...connect.HandlerOp
 
 // UnimplementedReviewServiceHandler returns CodeUnimplemented from all methods.
 type UnimplementedReviewServiceHandler struct{}
+
+func (UnimplementedReviewServiceHandler) StudyPlan(context.Context, *connect.Request[v1.StudyPlanRequest]) (*connect.Response[v1.StudyPlanResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("review.v1.ReviewService.StudyPlan is not implemented"))
+}
 
 func (UnimplementedReviewServiceHandler) Stats(context.Context, *connect.Request[v1.StatsRequest]) (*connect.Response[v1.StatsResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("review.v1.ReviewService.Stats is not implemented"))

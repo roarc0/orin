@@ -19,7 +19,8 @@
   const learning=$derived(decks.reduce((n,d)=>n+d.learningCount,0));
   const difficult=$derived(stats?.decks.reduce((n,d)=>n+d.difficult,0));
   const result=$derived(summarize(stats?.days ?? []));
-  const pct=$derived(Math.round(100*result.today/Math.max(1,due+result.today)));
+  const goal=$derived(stats?.settings?.dailyGoal);
+  const pct=$derived(Math.min(100,Math.round(100*result.today/(goal || Math.max(1,due+result.today)))));
   const week=$derived(Array.from({length:7},(_,i)=>result.daily.get(6-i)?.reviews ?? 0));
   const selected=$derived(decks.find(d=>d.id===resume?.deck));
   onMount(()=>{
@@ -45,7 +46,7 @@
         </div>
       {/if}
       <div>
-        <p class="mb-1 text-xs font-semibold tracking-widest text-base-content/65 uppercase">Today {#if stats}· {result.today} reviewed{/if}</p>
+        <p class="mb-1 text-xs font-semibold tracking-widest text-base-content/65 uppercase">Today {#if stats}· {result.today}{goal?" / "+goal:""} reviewed{/if}</p>
         <h1 class="text-2xl font-semibold tracking-tight sm:text-3xl">{due ? due+(due===1?' card left':' cards left') : 'All caught up'}</h1>
         {#if due}<p class="text-sm text-base-content/65" title="Estimated at 15 seconds per card">About {Math.ceil(due/4)} min</p>{/if}
       </div>

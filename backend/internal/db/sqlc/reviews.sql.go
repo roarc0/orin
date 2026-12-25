@@ -8,8 +8,51 @@ package dbsqlc
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"time"
 )
+
+const recallHistory = `-- name: RecallHistory :many
+SELECT c.public_id, l.reviewed_at, l.rating
+FROM cards c JOIN review_logs l ON l.card_id=c.id
+JOIN notes n ON n.id=c.note_id JOIN decks d ON d.id=n.deck_id
+WHERE d.user_id=$1 AND c.public_id IN (SELECT jsonb_array_elements_text($2::jsonb))
+ORDER BY l.reviewed_at,l.id
+`
+
+type RecallHistoryParams struct {
+	Owner int64           `json:"owner"`
+	Ids   json.RawMessage `json:"ids"`
+}
+
+type RecallHistoryRow struct {
+	PublicID   string    `json:"public_id"`
+	ReviewedAt time.Time `json:"reviewed_at"`
+	Rating     int32     `json:"rating"`
+}
+
+func (q *Queries) RecallHistory(ctx context.Context, arg RecallHistoryParams) ([]RecallHistoryRow, error) {
+	rows, err := q.db.QueryContext(ctx, recallHistory, arg.Owner, arg.Ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []RecallHistoryRow
+	for rows.Next() {
+		var i RecallHistoryRow
+		if err := rows.Scan(&i.PublicID, &i.ReviewedAt, &i.Rating); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
 
 const recordReview = `-- name: RecordReview :one
 WITH previous AS (
@@ -18,19 +61,19 @@ WITH previous AS (
     JOIN notes n ON n.id = c.note_id
     JOIN decks d ON d.id = n.deck_id
     WHERE c.public_id = $1 AND d.user_id = $2
-      AND NOT c.retired AND NOT n.suspended AND NOT n.trashed AND c.due_at <= NOW() AND NOT d.archived
+      AND NOT c.retired AND NOT n.suspended AND NOT n.trashed AND c.due_at <= NOW() AND c.due_at=$3::timestamptz AND NOT d.archived
       AND NOT EXISTS (SELECT 1 FROM held_cards h WHERE h.deck_id=d.id AND h.card_id=c.id)
     FOR UPDATE OF c
 ), graded AS (
     UPDATE cards c
-    SET due_at = $3, interval_days = $4,
-        ease_factor = $5, repetitions = $6,
-        lapses = $7, last_reviewed_at = $8, updated_at = NOW()
+    SET due_at = $4, interval_days = $5,
+        ease_factor = $6, repetitions = $7,
+        lapses = $8, last_reviewed_at = $9, updated_at = NOW()
     FROM previous p WHERE c.id = p.id AND c.due_at <= NOW()
     RETURNING c.id, c.interval_days, c.ease_factor, c.last_reviewed_at
 ), logged AS (
     INSERT INTO review_logs (card_id, rating, interval_days, ease_factor, reviewed_at)
-    SELECT id, $9::int, interval_days, ease_factor, last_reviewed_at FROM graded
+    SELECT id, $10::int, interval_days, ease_factor, last_reviewed_at FROM graded
     RETURNING id
 )
 INSERT INTO review_undo (user_id, review_id, due_at, interval_days, ease_factor, repetitions, lapses, last_reviewed_at)
@@ -45,21 +88,23 @@ RETURNING review_id
 `
 
 type RecordReviewParams struct {
-	PublicID     string       `json:"public_id"`
-	UserID       int64        `json:"user_id"`
-	DueAt        time.Time    `json:"due_at"`
-	IntervalDays float64      `json:"interval_days"`
-	EaseFactor   float64      `json:"ease_factor"`
-	Repetitions  int32        `json:"repetitions"`
-	Lapses       int32        `json:"lapses"`
-	ReviewedAt   sql.NullTime `json:"reviewed_at"`
-	Rating       int32        `json:"rating"`
+	PublicID      string       `json:"public_id"`
+	UserID        int64        `json:"user_id"`
+	ExpectedDueAt time.Time    `json:"expected_due_at"`
+	DueAt         time.Time    `json:"due_at"`
+	IntervalDays  float64      `json:"interval_days"`
+	EaseFactor    float64      `json:"ease_factor"`
+	Repetitions   int32        `json:"repetitions"`
+	Lapses        int32        `json:"lapses"`
+	ReviewedAt    sql.NullTime `json:"reviewed_at"`
+	Rating        int32        `json:"rating"`
 }
 
 func (q *Queries) RecordReview(ctx context.Context, arg RecordReviewParams) (int64, error) {
 	row := q.db.QueryRowContext(ctx, recordReview,
 		arg.PublicID,
 		arg.UserID,
+		arg.ExpectedDueAt,
 		arg.DueAt,
 		arg.IntervalDays,
 		arg.EaseFactor,
@@ -71,6 +116,28 @@ func (q *Queries) RecordReview(ctx context.Context, arg RecordReviewParams) (int
 	var review_id int64
 	err := row.Scan(&review_id)
 	return review_id, err
+}
+
+const saveStudySettings = `-- name: SaveStudySettings :exec
+INSERT INTO study_settings (user_id, fsrs, retention, daily_goal) VALUES ($1,$2,$3,$4)
+ON CONFLICT (user_id) DO UPDATE SET fsrs=excluded.fsrs, retention=excluded.retention, daily_goal=excluded.daily_goal
+`
+
+type SaveStudySettingsParams struct {
+	UserID    int64 `json:"user_id"`
+	Fsrs      bool  `json:"fsrs"`
+	Retention int32 `json:"retention"`
+	DailyGoal int32 `json:"daily_goal"`
+}
+
+func (q *Queries) SaveStudySettings(ctx context.Context, arg SaveStudySettingsParams) error {
+	_, err := q.db.ExecContext(ctx, saveStudySettings,
+		arg.UserID,
+		arg.Fsrs,
+		arg.Retention,
+		arg.DailyGoal,
+	)
+	return err
 }
 
 const studyDays = `-- name: StudyDays :many
@@ -188,6 +255,22 @@ func (q *Queries) StudySchedule(ctx context.Context, arg StudyScheduleParams) ([
 		return nil, err
 	}
 	return items, nil
+}
+
+const studySettingsFor = `-- name: StudySettingsFor :one
+SELECT user_id, fsrs, retention, daily_goal FROM study_settings WHERE user_id = $1
+`
+
+func (q *Queries) StudySettingsFor(ctx context.Context, userID int64) (StudySetting, error) {
+	row := q.db.QueryRowContext(ctx, studySettingsFor, userID)
+	var i StudySetting
+	err := row.Scan(
+		&i.UserID,
+		&i.Fsrs,
+		&i.Retention,
+		&i.DailyGoal,
+	)
+	return i, err
 }
 
 const undoReview = `-- name: UndoReview :one

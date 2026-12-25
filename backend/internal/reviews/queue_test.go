@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/stdlib"
+	pb "github.com/roarc/orin/api/go/review/v1"
 	"github.com/roarc/orin/backend/internal/auth"
 	"github.com/roarc/orin/backend/internal/db"
 	dbsqlc "github.com/roarc/orin/backend/internal/db/sqlc"
@@ -208,9 +209,47 @@ func TestDailyLimitAndArchive(t *testing.T) {
 		return ""
 	}
 	card := check(1)
+	settings := &pb.StudySettings{Fsrs: true, Retention: 90, DailyGoal: 25}
+	preview, e := trainer.Plan(ctx, uid, settings, false)
+	if e != nil || preview.Sample != 1 {
+		t.Fatal(preview, e)
+	}
+	if _, e = trainer.Plan(ctx, uid, settings, true); e != nil {
+		t.Fatal(e)
+	}
+	rows, e := trainer.Queue(ctx, uid, "", 1, 10, 0, "", "Examples")
+	if e != nil || len(rows) != 1 {
+		t.Fatal(rows, e)
+	}
+	intervals, e := trainer.Preview(ctx, uid, rows)
+	if e != nil || len(intervals[card]) != 4 || intervals[card][3] <= 1 {
+		t.Fatal(intervals, e)
+	}
+	stale, e := trainer.Grade(ctx, uid, card, reviews.RatingGood, rows[0].DueAt.Add(-time.Hour))
+	if e != nil || stale.ReviewID != 0 {
+		t.Fatal(stale, e)
+	}
+	check(1)
 	result, err := trainer.SubmitReview(ctx, uid, card, reviews.RatingAgain)
 	if err != nil || result.ReviewID == 0 {
 		t.Fatal(err)
+	}
+	check(0)
+	recent, e := trainer.Queue(ctx, uid, "", 2, 10, 0, "recent", "Examples")
+	if e != nil || len(recent) != 1 || recent[0].IntervalDays != intervals[card][1] || recent[0].IntervalDays < 1 {
+		t.Fatal(recent, e)
+	}
+	weak, e := trainer.Queue(ctx, uid, "", 2, 10, 0, "weak", "Examples")
+	if e != nil || len(weak) != 0 {
+		t.Fatal(weak, e)
+	}
+	stats, e := trainer.Stats(ctx, uid, time.Now(), time.UTC)
+	if e != nil || stats.Settings.DailyGoal != 25 || !stats.Settings.Fsrs {
+		t.Fatal(stats, e)
+	}
+	settings.Fsrs = false
+	if _, e = trainer.Plan(ctx, uid, settings, true); e != nil {
+		t.Fatal(e)
 	}
 	check(0)
 	practice, err := trainer.GetCards(ctx, uid, d.PublicID, 2, 10, 0)

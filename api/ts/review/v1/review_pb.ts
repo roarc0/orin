@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file review/v1/review.proto.
  */
 export const file_review_v1_review: GenFile = /*@__PURE__*/
-  fileDesc("ChZyZXZpZXcvdjEvcmV2aWV3LnByb3RvEglyZXZpZXcudjEigwMKClJldmlld0NhcmQSCgoCaWQYASABKAkSDwoHbm90ZV9pZBgCIAEoCRIPCgdkZWNrX2lkGAMgASgJEhEKCWNhcmRfdHlwZRgEIAEoCRIQCgh0ZW1wbGF0ZRgFIAEoCRIxCgZmaWVsZHMYBiADKAsyIS5yZXZpZXcudjEuUmV2aWV3Q2FyZC5GaWVsZHNFbnRyeRIqCgZkdWVfYXQYByABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEg4KBmlzX2R1ZRgIIAEoCBIPCgdmbGFnZ2VkGAkgASgIEj4KDWludGVydmFsX2RheXMYCiADKAsyJy5yZXZpZXcudjEuUmV2aWV3Q2FyZC5JbnRlcnZhbERheXNFbnRyeRotCgtGaWVsZHNFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBGjMKEUludGVydmFsRGF5c0VudHJ5EgsKA2tleRgBIAEoBRINCgV2YWx1ZRgCIAEoAToCOAEicgoPR2V0Q2FyZHNSZXF1ZXN0Eg8KB2RlY2tfaWQYASABKAkSDQoFbGltaXQYAiABKAUSEgoKcGFnZV90b2tlbhgDIAEoCRIrCgZmaWx0ZXIYBCABKA4yGy5yZXZpZXcudjEuUmV2aWV3Q2FyZEZpbHRlciJRChBHZXRDYXJkc1Jlc3BvbnNlEiQKBWNhcmRzGAEgAygLMhUucmV2aWV3LnYxLlJldmlld0NhcmQSFwoPbmV4dF9wYWdlX3Rva2VuGAIgASgJIkkKE1N1Ym1pdFJldmlld1JlcXVlc3QSDwoHY2FyZF9pZBgBIAEoCRIhCgZyYXRpbmcYAiABKA4yES5yZXZpZXcudjEuUmF0aW5nIloKFFN1Ym1pdFJldmlld1Jlc3BvbnNlEi8KC25leHRfZHVlX2F0GAEgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIRCglyZXZpZXdfaWQYAiABKAMiJgoRVW5kb1Jldmlld1JlcXVlc3QSEQoJcmV2aWV3X2lkGAEgASgDIhQKElVuZG9SZXZpZXdSZXNwb25zZSIgCgxTdGF0c1JlcXVlc3QSEAoIdGltZXpvbmUYASABKAkiTgoIU3R1ZHlEYXkSDwoHZGVja19pZBgBIAEoCRIQCghkYXlzX2FnbxgCIAEoBRIPCgdyZXZpZXdzGAMgASgFEg4KBm1pc3NlZBgEIAEoBSJwCglEZWNrU3RhdHMSCgoCaWQYASABKAkSDAoEbmFtZRgCIAEoCRILCgNkdWUYAyABKAUSEQoJZGlmZmljdWx0GAQgASgFEhcKD21pc3NpbmdfaGlzdG9yeRgFIAEoCBIQCghmb3JlY2FzdBgGIAMoBSJmCg1TdGF0c1Jlc3BvbnNlEiEKBGRheXMYASADKAsyEy5yZXZpZXcudjEuU3R1ZHlEYXkSIwoFZGVja3MYAiADKAsyFC5yZXZpZXcudjEuRGVja1N0YXRzEg0KBXRvZGF5GAMgASgJKmUKBlJhdGluZxIWChJSQVRJTkdfVU5TUEVDSUZJRUQQABIQCgxSQVRJTkdfQUdBSU4QARIPCgtSQVRJTkdfSEFSRBACEg8KC1JBVElOR19HT09EEAMSDwoLUkFUSU5HX0VBU1kQBCqOAQoQUmV2aWV3Q2FyZEZpbHRlchIiCh5SRVZJRVdfQ0FSRF9GSUxURVJfVU5TUEVDSUZJRUQQABIaChZSRVZJRVdfQ0FSRF9GSUxURVJfRFVFEAESGgoWUkVWSUVXX0NBUkRfRklMVEVSX0FMTBACEh4KGlJFVklFV19DQVJEX0ZJTFRFUl9OT1RfRFVFEAMyrAIKDVJldmlld1NlcnZpY2USOgoFU3RhdHMSFy5yZXZpZXcudjEuU3RhdHNSZXF1ZXN0GhgucmV2aWV3LnYxLlN0YXRzUmVzcG9uc2USQwoIR2V0Q2FyZHMSGi5yZXZpZXcudjEuR2V0Q2FyZHNSZXF1ZXN0GhsucmV2aWV3LnYxLkdldENhcmRzUmVzcG9uc2USTwoMU3VibWl0UmV2aWV3Eh4ucmV2aWV3LnYxLlN1Ym1pdFJldmlld1JlcXVlc3QaHy5yZXZpZXcudjEuU3VibWl0UmV2aWV3UmVzcG9uc2USSQoKVW5kb1JldmlldxIcLnJldmlldy52MS5VbmRvUmV2aWV3UmVxdWVzdBodLnJldmlldy52MS5VbmRvUmV2aWV3UmVzcG9uc2VCMVovZ2l0aHViLmNvbS9yb2FyYy9vcmluL2FwaS9nby9yZXZpZXcvdjE7cmV2aWV3djFiBnByb3RvMw", [file_google_protobuf_timestamp]);
+  fileDesc("ChZyZXZpZXcvdjEvcmV2aWV3LnByb3RvEglyZXZpZXcudjEigwMKClJldmlld0NhcmQSCgoCaWQYASABKAkSDwoHbm90ZV9pZBgCIAEoCRIPCgdkZWNrX2lkGAMgASgJEhEKCWNhcmRfdHlwZRgEIAEoCRIQCgh0ZW1wbGF0ZRgFIAEoCRIxCgZmaWVsZHMYBiADKAsyIS5yZXZpZXcudjEuUmV2aWV3Q2FyZC5GaWVsZHNFbnRyeRIqCgZkdWVfYXQYByABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEg4KBmlzX2R1ZRgIIAEoCBIPCgdmbGFnZ2VkGAkgASgIEj4KDWludGVydmFsX2RheXMYCiADKAsyJy5yZXZpZXcudjEuUmV2aWV3Q2FyZC5JbnRlcnZhbERheXNFbnRyeRotCgtGaWVsZHNFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBGjMKEUludGVydmFsRGF5c0VudHJ5EgsKA2tleRgBIAEoBRINCgV2YWx1ZRgCIAEoAToCOAEikAEKD0dldENhcmRzUmVxdWVzdBIPCgdkZWNrX2lkGAEgASgJEg0KBWxpbWl0GAIgASgFEhIKCnBhZ2VfdG9rZW4YAyABKAkSKwoGZmlsdGVyGAQgASgOMhsucmV2aWV3LnYxLlJldmlld0NhcmRGaWx0ZXISDQoFZm9jdXMYBSABKAkSDQoFdG9waWMYBiABKAkiUQoQR2V0Q2FyZHNSZXNwb25zZRIkCgVjYXJkcxgBIAMoCzIVLnJldmlldy52MS5SZXZpZXdDYXJkEhcKD25leHRfcGFnZV90b2tlbhgCIAEoCSJ+ChNTdWJtaXRSZXZpZXdSZXF1ZXN0Eg8KB2NhcmRfaWQYASABKAkSIQoGcmF0aW5nGAIgASgOMhEucmV2aWV3LnYxLlJhdGluZxIzCg9leHBlY3RlZF9kdWVfYXQYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIloKFFN1Ym1pdFJldmlld1Jlc3BvbnNlEi8KC25leHRfZHVlX2F0GAEgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIRCglyZXZpZXdfaWQYAiABKAMiJgoRVW5kb1Jldmlld1JlcXVlc3QSEQoJcmV2aWV3X2lkGAEgASgDIhQKElVuZG9SZXZpZXdSZXNwb25zZSIgCgxTdGF0c1JlcXVlc3QSEAoIdGltZXpvbmUYASABKAkiTgoIU3R1ZHlEYXkSDwoHZGVja19pZBgBIAEoCRIQCghkYXlzX2FnbxgCIAEoBRIPCgdyZXZpZXdzGAMgASgFEg4KBm1pc3NlZBgEIAEoBSJwCglEZWNrU3RhdHMSCgoCaWQYASABKAkSDAoEbmFtZRgCIAEoCRILCgNkdWUYAyABKAUSEQoJZGlmZmljdWx0GAQgASgFEhcKD21pc3NpbmdfaGlzdG9yeRgFIAEoCBIQCghmb3JlY2FzdBgGIAMoBSKSAQoNU3RhdHNSZXNwb25zZRIhCgRkYXlzGAEgAygLMhMucmV2aWV3LnYxLlN0dWR5RGF5EiMKBWRlY2tzGAIgAygLMhQucmV2aWV3LnYxLkRlY2tTdGF0cxINCgV0b2RheRgDIAEoCRIqCghzZXR0aW5ncxgEIAEoCzIYLnJldmlldy52MS5TdHVkeVNldHRpbmdzIkQKDVN0dWR5U2V0dGluZ3MSDAoEZnNycxgBIAEoCBIRCglyZXRlbnRpb24YAiABKAUSEgoKZGFpbHlfZ29hbBgDIAEoBSJMChBTdHVkeVBsYW5SZXF1ZXN0EioKCHNldHRpbmdzGAEgASgLMhgucmV2aWV3LnYxLlN0dWR5U2V0dGluZ3MSDAoEc2F2ZRgCIAEoCCJ3ChFTdHVkeVBsYW5SZXNwb25zZRIOCgZzYW1wbGUYASABKAUSFAoMY2xhc3NpY193ZWVrGAIgASgFEhEKCWZzcnNfd2VlaxgDIAEoBRIVCg1jbGFzc2ljX21vbnRoGAQgASgFEhIKCmZzcnNfbW9udGgYBSABKAUqZQoGUmF0aW5nEhYKElJBVElOR19VTlNQRUNJRklFRBAAEhAKDFJBVElOR19BR0FJThABEg8KC1JBVElOR19IQVJEEAISDwoLUkFUSU5HX0dPT0QQAxIPCgtSQVRJTkdfRUFTWRAEKo4BChBSZXZpZXdDYXJkRmlsdGVyEiIKHlJFVklFV19DQVJEX0ZJTFRFUl9VTlNQRUNJRklFRBAAEhoKFlJFVklFV19DQVJEX0ZJTFRFUl9EVUUQARIaChZSRVZJRVdfQ0FSRF9GSUxURVJfQUxMEAISHgoaUkVWSUVXX0NBUkRfRklMVEVSX05PVF9EVUUQAzL0AgoNUmV2aWV3U2VydmljZRJGCglTdHVkeVBsYW4SGy5yZXZpZXcudjEuU3R1ZHlQbGFuUmVxdWVzdBocLnJldmlldy52MS5TdHVkeVBsYW5SZXNwb25zZRI6CgVTdGF0cxIXLnJldmlldy52MS5TdGF0c1JlcXVlc3QaGC5yZXZpZXcudjEuU3RhdHNSZXNwb25zZRJDCghHZXRDYXJkcxIaLnJldmlldy52MS5HZXRDYXJkc1JlcXVlc3QaGy5yZXZpZXcudjEuR2V0Q2FyZHNSZXNwb25zZRJPCgxTdWJtaXRSZXZpZXcSHi5yZXZpZXcudjEuU3VibWl0UmV2aWV3UmVxdWVzdBofLnJldmlldy52MS5TdWJtaXRSZXZpZXdSZXNwb25zZRJJCgpVbmRvUmV2aWV3EhwucmV2aWV3LnYxLlVuZG9SZXZpZXdSZXF1ZXN0Gh0ucmV2aWV3LnYxLlVuZG9SZXZpZXdSZXNwb25zZUKSAQoNY29tLnJldmlldy52MUILUmV2aWV3UHJvdG9QAVovZ2l0aHViLmNvbS9yb2FyYy9vcmluL2FwaS9nby9yZXZpZXcvdjE7cmV2aWV3djGiAgNSWFiqAglSZXZpZXcuVjHKAglSZXZpZXdcVjHiAhVSZXZpZXdcVjFcR1BCTWV0YWRhdGHqAgpSZXZpZXc6OlYxYgZwcm90bzM", [file_google_protobuf_timestamp]);
 
 /**
  * @generated from message review.v1.ReviewCard
@@ -83,7 +83,7 @@ export const ReviewCardSchema: GenMessage<ReviewCard> = /*@__PURE__*/
  */
 export type GetCardsRequest = Message<"review.v1.GetCardsRequest"> & {
   /**
-   * Omit for a mixed due queue across the current user's decks. Other filters require a deck.
+   * Omit for a mixed due queue across the current user's decks. Mixed practice requires a focus.
    *
    * @generated from field: string deck_id = 1;
    */
@@ -103,6 +103,16 @@ export type GetCardsRequest = Message<"review.v1.GetCardsRequest"> & {
    * @generated from field: review.v1.ReviewCardFilter filter = 4;
    */
   filter: ReviewCardFilter;
+
+  /**
+   * @generated from field: string focus = 5;
+   */
+  focus: string;
+
+  /**
+   * @generated from field: string topic = 6;
+   */
+  topic: string;
 };
 
 /**
@@ -147,6 +157,11 @@ export type SubmitReviewRequest = Message<"review.v1.SubmitReviewRequest"> & {
    * @generated from field: review.v1.Rating rating = 2;
    */
   rating: Rating;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp expected_due_at = 3;
+   */
+  expectedDueAt?: Timestamp | undefined;
 };
 
 /**
@@ -319,6 +334,11 @@ export type StatsResponse = Message<"review.v1.StatsResponse"> & {
    * @generated from field: string today = 3;
    */
   today: string;
+
+  /**
+   * @generated from field: review.v1.StudySettings settings = 4;
+   */
+  settings?: StudySettings | undefined;
 };
 
 /**
@@ -327,6 +347,92 @@ export type StatsResponse = Message<"review.v1.StatsResponse"> & {
  */
 export const StatsResponseSchema: GenMessage<StatsResponse> = /*@__PURE__*/
   messageDesc(file_review_v1_review, 10);
+
+/**
+ * @generated from message review.v1.StudySettings
+ */
+export type StudySettings = Message<"review.v1.StudySettings"> & {
+  /**
+   * @generated from field: bool fsrs = 1;
+   */
+  fsrs: boolean;
+
+  /**
+   * @generated from field: int32 retention = 2;
+   */
+  retention: number;
+
+  /**
+   * @generated from field: int32 daily_goal = 3;
+   */
+  dailyGoal: number;
+};
+
+/**
+ * Describes the message review.v1.StudySettings.
+ * Use `create(StudySettingsSchema)` to create a new message.
+ */
+export const StudySettingsSchema: GenMessage<StudySettings> = /*@__PURE__*/
+  messageDesc(file_review_v1_review, 11);
+
+/**
+ * @generated from message review.v1.StudyPlanRequest
+ */
+export type StudyPlanRequest = Message<"review.v1.StudyPlanRequest"> & {
+  /**
+   * @generated from field: review.v1.StudySettings settings = 1;
+   */
+  settings?: StudySettings | undefined;
+
+  /**
+   * @generated from field: bool save = 2;
+   */
+  save: boolean;
+};
+
+/**
+ * Describes the message review.v1.StudyPlanRequest.
+ * Use `create(StudyPlanRequestSchema)` to create a new message.
+ */
+export const StudyPlanRequestSchema: GenMessage<StudyPlanRequest> = /*@__PURE__*/
+  messageDesc(file_review_v1_review, 12);
+
+/**
+ * @generated from message review.v1.StudyPlanResponse
+ */
+export type StudyPlanResponse = Message<"review.v1.StudyPlanResponse"> & {
+  /**
+   * @generated from field: int32 sample = 1;
+   */
+  sample: number;
+
+  /**
+   * @generated from field: int32 classic_week = 2;
+   */
+  classicWeek: number;
+
+  /**
+   * @generated from field: int32 fsrs_week = 3;
+   */
+  fsrsWeek: number;
+
+  /**
+   * @generated from field: int32 classic_month = 4;
+   */
+  classicMonth: number;
+
+  /**
+   * @generated from field: int32 fsrs_month = 5;
+   */
+  fsrsMonth: number;
+};
+
+/**
+ * Describes the message review.v1.StudyPlanResponse.
+ * Use `create(StudyPlanResponseSchema)` to create a new message.
+ */
+export const StudyPlanResponseSchema: GenMessage<StudyPlanResponse> = /*@__PURE__*/
+  messageDesc(file_review_v1_review, 13);
 
 /**
  * @generated from enum review.v1.Rating
@@ -399,6 +505,14 @@ export const ReviewCardFilterSchema: GenEnum<ReviewCardFilter> = /*@__PURE__*/
  * @generated from service review.v1.ReviewService
  */
 export const ReviewService: GenService<{
+  /**
+   * @generated from rpc review.v1.ReviewService.StudyPlan
+   */
+  studyPlan: {
+    methodKind: "unary";
+    input: typeof StudyPlanRequestSchema;
+    output: typeof StudyPlanResponseSchema;
+  },
   /**
    * @generated from rpc review.v1.ReviewService.Stats
    */

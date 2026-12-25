@@ -125,6 +125,13 @@ type ReviewUndo struct {
 	LastReviewedAt sql.NullTime `json:"last_reviewed_at"`
 }
 
+type StudySetting struct {
+	UserID    int64 `json:"user_id"`
+	Fsrs      bool  `json:"fsrs"`
+	Retention int32 `json:"retention"`
+	DailyGoal int32 `json:"daily_goal"`
+}
+
 type TransferJob struct {
 	ID          int64          `json:"id"`
 	PublicID    string         `json:"public_id"`

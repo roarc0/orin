@@ -47,10 +47,14 @@ func (h *ReviewHandler) GetCards(
 		return nil, connect.NewError(connect.CodeInvalidArgument, err)
 	}
 	filter := normalizeReviewCardFilter(req.Msg.Filter)
-	if req.Msg.DeckId == "" && filter != reviewv1.ReviewCardFilter_REVIEW_CARD_FILTER_DUE {
+	focus := req.Msg.Focus
+	if focus != "" && ((focus != "weak" && focus != "recent") || filter != reviewv1.ReviewCardFilter_REVIEW_CARD_FILTER_ALL) || len(req.Msg.Topic) > 500 {
+		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("invalid session"))
+	}
+	if req.Msg.DeckId == "" && focus == "" && filter != reviewv1.ReviewCardFilter_REVIEW_CARD_FILTER_DUE {
 		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("choose a deck for this filter"))
 	}
-	rows, err := h.reviews.GetCards(ctx, u.ID, req.Msg.DeckId, int32(filter), limit+1, offset)
+	rows, err := h.reviews.Queue(ctx, u.ID, req.Msg.DeckId, int32(filter), limit+1, offset, focus, req.Msg.Topic)
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInternal, err)
 	}
@@ -58,9 +62,16 @@ func (h *ReviewHandler) GetCards(
 	if hasNextPage {
 		rows = rows[:limit]
 	}
+	intervals, err := h.reviews.Preview(ctx, u.ID, rows)
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, err)
+	}
 	cards := make([]*reviewv1.ReviewCard, len(rows))
 	for i, r := range rows {
 		cards[i] = reviewCardFromRow(r)
+		if days := intervals[r.PublicID]; days != nil {
+			cards[i].IntervalDays = days
+		}
 	}
 	nextPageToken := ""
 	if hasNextPage {
@@ -84,7 +95,14 @@ func (h *ReviewHandler) SubmitReview(
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInternal, err)
 	}
-	result, err := h.reviews.SubmitReview(ctx, u.ID, req.Msg.CardId, reviews.Rating(req.Msg.Rating))
+	var due time.Time
+	if t := req.Msg.ExpectedDueAt; t != nil {
+		if !t.IsValid() || t.AsTime().IsZero() {
+			return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("invalid due date"))
+		}
+		due = t.AsTime()
+	}
+	result, err := h.reviews.Grade(ctx, u.ID, req.Msg.CardId, reviews.Rating(req.Msg.Rating), due)
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInternal, err)
 	}
@@ -186,4 +204,24 @@ func (h *ReviewHandler) Stats(ctx context.Context, req *connect.Request[reviewv1
 		return nil, connect.NewError(connect.CodeInternal, errors.New("Could not load study history."))
 	}
 	return connect.NewResponse(result), nil
+}
+
+func (h *ReviewHandler) StudyPlan(ctx context.Context, req *connect.Request[reviewv1.StudyPlanRequest]) (*connect.Response[reviewv1.StudyPlanResponse], error) {
+	p, err := requirePrincipal(ctx)
+	if err != nil {
+		return nil, err
+	}
+	settings := req.Msg.Settings
+	if settings == nil || settings.Retention < 75 || settings.Retention > 97 || settings.DailyGoal < 0 || settings.DailyGoal > 1000 {
+		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("invalid study settings"))
+	}
+	u, err := h.users.ProvisionUser(ctx, p)
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, err)
+	}
+	out, err := h.reviews.Plan(ctx, u.ID, settings, req.Msg.Save)
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, err)
+	}
+	return connect.NewResponse(out), nil
 }

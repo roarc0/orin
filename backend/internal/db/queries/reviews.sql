@@ -5,7 +5,7 @@ WITH previous AS (
     JOIN notes n ON n.id = c.note_id
     JOIN decks d ON d.id = n.deck_id
     WHERE c.public_id = sqlc.arg(public_id) AND d.user_id = sqlc.arg(user_id)
-      AND NOT c.retired AND NOT n.suspended AND NOT n.trashed AND c.due_at <= NOW() AND NOT d.archived
+      AND NOT c.retired AND NOT n.suspended AND NOT n.trashed AND c.due_at <= NOW() AND c.due_at=sqlc.arg(expected_due_at)::timestamptz AND NOT d.archived
       AND NOT EXISTS (SELECT 1 FROM held_cards h WHERE h.deck_id=d.id AND h.card_id=c.id)
     FOR UPDATE OF c
 ), graded AS (
@@ -68,3 +68,17 @@ LEFT JOIN cards c ON c.note_id=n.id AND NOT c.retired
     AND c.id NOT IN (SELECT h.card_id FROM held_cards h JOIN decks limited ON limited.id=h.deck_id WHERE limited.user_id=sqlc.arg(owner))
 WHERE d.user_id=sqlc.arg(owner)
 GROUP BY d.public_id,d.name,day_index ORDER BY d.name,d.public_id;
+
+-- name: StudySettingsFor :one
+SELECT * FROM study_settings WHERE user_id = $1;
+
+-- name: SaveStudySettings :exec
+INSERT INTO study_settings (user_id, fsrs, retention, daily_goal) VALUES ($1,$2,$3,$4)
+ON CONFLICT (user_id) DO UPDATE SET fsrs=excluded.fsrs, retention=excluded.retention, daily_goal=excluded.daily_goal;
+
+-- name: RecallHistory :many
+SELECT c.public_id, l.reviewed_at, l.rating
+FROM cards c JOIN review_logs l ON l.card_id=c.id
+JOIN notes n ON n.id=c.note_id JOIN decks d ON d.id=n.deck_id
+WHERE d.user_id=sqlc.arg(owner) AND c.public_id IN (SELECT jsonb_array_elements_text(sqlc.arg(ids)::jsonb))
+ORDER BY l.reviewed_at,l.id;
