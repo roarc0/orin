@@ -9,11 +9,25 @@ import (
 	"context"
 )
 
+const claimPictureRefresh = `-- name: ClaimPictureRefresh :one
+UPDATE users SET picture_checked_at = NOW()
+WHERE external_subject = $1 AND google_refresh IS NOT NULL AND picture_checked_at < NOW() - INTERVAL '1 day'
+RETURNING google_refresh
+`
+
+// Claims the daily profile refresh so concurrent requests fetch Google only once.
+func (q *Queries) ClaimPictureRefresh(ctx context.Context, externalSubject string) ([]byte, error) {
+	row := q.db.QueryRowContext(ctx, claimPictureRefresh, externalSubject)
+	var google_refresh []byte
+	err := row.Scan(&google_refresh)
+	return google_refresh, err
+}
+
 const createUser = `-- name: CreateUser :one
 INSERT INTO users (public_id, external_subject, email, display_name)
 VALUES ($1, $2, $3, $4)
 ON CONFLICT (external_subject) DO UPDATE SET external_subject = EXCLUDED.external_subject
-RETURNING id, public_id, external_subject, email, display_name, created_at, updated_at, theme, primary_color, secondary_color, picture
+RETURNING id, public_id, external_subject, email, display_name, created_at, updated_at, theme, primary_color, secondary_color, picture, google_refresh, picture_checked_at
 `
 
 type CreateUserParams struct {
@@ -43,6 +57,8 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 		&i.PrimaryColor,
 		&i.SecondaryColor,
 		&i.Picture,
+		&i.GoogleRefresh,
+		&i.PictureCheckedAt,
 	)
 	return i, err
 }
@@ -56,8 +72,17 @@ func (q *Queries) EndSession(ctx context.Context, tokenHash []byte) error {
 	return err
 }
 
+const forgetGoogleRefresh = `-- name: ForgetGoogleRefresh :exec
+UPDATE users SET google_refresh = NULL WHERE external_subject = $1
+`
+
+func (q *Queries) ForgetGoogleRefresh(ctx context.Context, externalSubject string) error {
+	_, err := q.db.ExecContext(ctx, forgetGoogleRefresh, externalSubject)
+	return err
+}
+
 const getUserByPublicID = `-- name: GetUserByPublicID :one
-SELECT id, public_id, external_subject, email, display_name, created_at, updated_at, theme, primary_color, secondary_color, picture FROM users WHERE public_id = $1 LIMIT 1
+SELECT id, public_id, external_subject, email, display_name, created_at, updated_at, theme, primary_color, secondary_color, picture, google_refresh, picture_checked_at FROM users WHERE public_id = $1 LIMIT 1
 `
 
 func (q *Queries) GetUserByPublicID(ctx context.Context, publicID string) (User, error) {
@@ -75,12 +100,14 @@ func (q *Queries) GetUserByPublicID(ctx context.Context, publicID string) (User,
 		&i.PrimaryColor,
 		&i.SecondaryColor,
 		&i.Picture,
+		&i.GoogleRefresh,
+		&i.PictureCheckedAt,
 	)
 	return i, err
 }
 
 const getUserBySubject = `-- name: GetUserBySubject :one
-SELECT id, public_id, external_subject, email, display_name, created_at, updated_at, theme, primary_color, secondary_color, picture FROM users WHERE external_subject = $1 LIMIT 1
+SELECT id, public_id, external_subject, email, display_name, created_at, updated_at, theme, primary_color, secondary_color, picture, google_refresh, picture_checked_at FROM users WHERE external_subject = $1 LIMIT 1
 `
 
 func (q *Queries) GetUserBySubject(ctx context.Context, externalSubject string) (User, error) {
@@ -98,8 +125,24 @@ func (q *Queries) GetUserBySubject(ctx context.Context, externalSubject string) 
 		&i.PrimaryColor,
 		&i.SecondaryColor,
 		&i.Picture,
+		&i.GoogleRefresh,
+		&i.PictureCheckedAt,
 	)
 	return i, err
+}
+
+const savePicture = `-- name: SavePicture :exec
+UPDATE users SET picture = $2, updated_at = NOW() WHERE external_subject = $1
+`
+
+type SavePictureParams struct {
+	ExternalSubject string `json:"external_subject"`
+	Picture         string `json:"picture"`
+}
+
+func (q *Queries) SavePicture(ctx context.Context, arg SavePictureParams) error {
+	_, err := q.db.ExecContext(ctx, savePicture, arg.ExternalSubject, arg.Picture)
+	return err
 }
 
 const saveTheme = `-- name: SaveTheme :execrows
@@ -127,7 +170,7 @@ func (q *Queries) SaveTheme(ctx context.Context, arg SaveThemeParams) (int64, er
 }
 
 const sessionUser = `-- name: SessionUser :one
-SELECT u.id, u.public_id, u.external_subject, u.email, u.display_name, u.created_at, u.updated_at, u.theme, u.primary_color, u.secondary_color, u.picture FROM login_sessions s JOIN users u ON u.id=s.user_id
+SELECT u.id, u.public_id, u.external_subject, u.email, u.display_name, u.created_at, u.updated_at, u.theme, u.primary_color, u.secondary_color, u.picture, u.google_refresh, u.picture_checked_at FROM login_sessions s JOIN users u ON u.id=s.user_id
 WHERE s.token_hash=$1 AND s.expires_at > NOW()
 `
 
@@ -146,16 +189,19 @@ func (q *Queries) SessionUser(ctx context.Context, tokenHash []byte) (User, erro
 		&i.PrimaryColor,
 		&i.SecondaryColor,
 		&i.Picture,
+		&i.GoogleRefresh,
+		&i.PictureCheckedAt,
 	)
 	return i, err
 }
 
 const startSession = `-- name: StartSession :exec
 WITH account AS (
-    INSERT INTO users(public_id, external_subject, email, display_name, picture)
-    VALUES ($1, $2, $3, $4, $6)
+    INSERT INTO users(public_id, external_subject, email, display_name, picture, google_refresh)
+    VALUES ($1, $2, $3, $4, $6, $7)
     ON CONFLICT (external_subject) DO UPDATE SET
-        email = EXCLUDED.email, display_name = EXCLUDED.display_name, picture = EXCLUDED.picture, updated_at = NOW()
+        email = EXCLUDED.email, display_name = EXCLUDED.display_name, picture = EXCLUDED.picture,
+        google_refresh = COALESCE(EXCLUDED.google_refresh, users.google_refresh), picture_checked_at = NOW(), updated_at = NOW()
     RETURNING id
 )
 INSERT INTO login_sessions(token_hash, user_id, expires_at)
@@ -169,6 +215,7 @@ type StartSessionParams struct {
 	DisplayName     string `json:"display_name"`
 	TokenHash       []byte `json:"token_hash"`
 	Picture         string `json:"picture"`
+	GoogleRefresh   []byte `json:"google_refresh"`
 }
 
 func (q *Queries) StartSession(ctx context.Context, arg StartSessionParams) error {
@@ -179,13 +226,14 @@ func (q *Queries) StartSession(ctx context.Context, arg StartSessionParams) erro
 		arg.DisplayName,
 		arg.TokenHash,
 		arg.Picture,
+		arg.GoogleRefresh,
 	)
 	return err
 }
 
 const updateUser = `-- name: UpdateUser :one
 UPDATE users SET email = $2, display_name = $3, updated_at = NOW()
-WHERE id = $1 RETURNING id, public_id, external_subject, email, display_name, created_at, updated_at, theme, primary_color, secondary_color, picture
+WHERE id = $1 RETURNING id, public_id, external_subject, email, display_name, created_at, updated_at, theme, primary_color, secondary_color, picture, google_refresh, picture_checked_at
 `
 
 type UpdateUserParams struct {
@@ -209,6 +257,8 @@ func (q *Queries) UpdateUser(ctx context.Context, arg UpdateUserParams) (User, e
 		&i.PrimaryColor,
 		&i.SecondaryColor,
 		&i.Picture,
+		&i.GoogleRefresh,
+		&i.PictureCheckedAt,
 	)
 	return i, err
 }

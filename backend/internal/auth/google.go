@@ -2,6 +2,8 @@ package auth
 
 import (
 	"context"
+	"crypto/aes"
+	"crypto/cipher"
 	"crypto/rand"
 	"crypto/sha256"
 	"database/sql"
@@ -25,6 +27,8 @@ type Google struct {
 	q                        *db.Queries
 	oauth                    oauth2.Config
 	origin, userinfo, prefix string
+	// seal encrypts stored refresh tokens with a key derived from the client secret.
+	seal cipher.AEAD
 }
 
 func NewGoogle(q *db.Queries, origin, id, secret string) (*Google, error) {
@@ -44,6 +48,9 @@ func NewGoogle(q *db.Queries, origin, id, secret string) (*Google, error) {
 	if u.Scheme == "https" {
 		g.prefix = "__Host-"
 	}
+	key := sha256.Sum256([]byte("orin google refresh token\x00" + secret))
+	block, _ := aes.NewCipher(key[:])
+	g.seal, _ = cipher.NewGCM(block)
 	return g, nil
 }
 
@@ -54,19 +61,26 @@ func (g *Google) cookie(w http.ResponseWriter, name, value string, seconds int) 
 func (g *Google) login(w http.ResponseWriter, r *http.Request) {
 	state, verifier := rand.Text(), oauth2.GenerateVerifier()
 	g.cookie(w, "flow", state+"."+verifier, 600)
-	http.Redirect(w, r, g.oauth.AuthCodeURL(state, oauth2.S256ChallengeOption(verifier), oauth2.SetAuthURLParam("prompt", "select_account")), http.StatusFound)
+	// Consent makes Google return a refresh token on every sign-in, which keeps the profile picture current.
+	http.Redirect(w, r, g.oauth.AuthCodeURL(state, oauth2.S256ChallengeOption(verifier), oauth2.AccessTypeOffline,
+		oauth2.SetAuthURLParam("prompt", "consent select_account")), http.StatusFound)
 }
 
-func (g *Google) identify(ctx context.Context, code, verifier string) (Principal, error) {
+func (g *Google) identify(ctx context.Context, code, verifier string) (Principal, string, error) {
 	token, err := g.oauth.Exchange(ctx, code, oauth2.VerifierOption(verifier))
 	if err != nil {
-		return Principal{}, err
+		return Principal{}, "", err
 	}
+	p, err := g.profile(ctx, g.oauth.TokenSource(ctx, token))
+	return p, token.RefreshToken, err
+}
+
+func (g *Google) profile(ctx context.Context, tokens oauth2.TokenSource) (Principal, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, g.userinfo, nil)
 	if err != nil {
 		return Principal{}, err
 	}
-	res, err := g.oauth.Client(ctx, token).Do(req)
+	res, err := oauth2.NewClient(ctx, tokens).Do(req)
 	if err != nil {
 		return Principal{}, err
 	}
@@ -86,6 +100,48 @@ func (g *Google) identify(ctx context.Context, code, verifier string) (Principal
 
 // maxAccounts bounds how many Google accounts one browser keeps signed in.
 const maxAccounts = 5
+
+func (g *Google) encrypt(token string) []byte {
+	if token == "" {
+		return nil
+	}
+	nonce := make([]byte, g.seal.NonceSize())
+	rand.Read(nonce)
+	return g.seal.Seal(nonce, nonce, []byte(token), nil)
+}
+
+func (g *Google) decrypt(sealed []byte) (string, error) {
+	n := g.seal.NonceSize()
+	if len(sealed) < n {
+		return "", errors.New("short refresh token")
+	}
+	token, err := g.seal.Open(nil, sealed[:n], sealed[n:], nil)
+	return string(token), err
+}
+
+// refreshPicture updates the stored Google picture at most once a day per account.
+func (g *Google) refreshPicture(ctx context.Context, subject string) {
+	sealed, err := g.q.ClaimPictureRefresh(ctx, subject)
+	if err != nil {
+		return
+	}
+	token, err := g.decrypt(sealed)
+	if err != nil {
+		g.q.ForgetGoogleRefresh(ctx, subject)
+		return
+	}
+	ctx, cancel := context.WithTimeout(ctx, 3*time.Second)
+	defer cancel()
+	p, err := g.profile(ctx, g.oauth.TokenSource(ctx, &oauth2.Token{RefreshToken: token}))
+	var revoked *oauth2.RetrieveError
+	if errors.As(err, &revoked) && revoked.ErrorCode == "invalid_grant" {
+		g.q.ForgetGoogleRefresh(ctx, subject)
+		return
+	}
+	if err == nil && p.Subject == subject {
+		g.q.SavePicture(ctx, db.SavePictureParams{ExternalSubject: subject, Picture: p.Picture})
+	}
+}
 
 func digest(token string) []byte {
 	hash := sha256.Sum256([]byte(token))
@@ -242,14 +298,14 @@ func (g *Google) callback(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 15*time.Second)
 	defer cancel()
-	p, err := g.identify(ctx, query.Get("code"), verifier)
+	p, refresh, err := g.identify(ctx, query.Get("code"), verifier)
 	if err != nil {
 		fail("failed")
 		return
 	}
 	list, err := g.accounts(ctx, r)
 	token := rand.Text()
-	if err != nil || g.q.StartSession(ctx, db.StartSessionParams{PublicID: xid.New().String(), ExternalSubject: p.Subject, Email: p.Email, DisplayName: p.DisplayName, Picture: p.Picture, TokenHash: digest(token)}) != nil {
+	if err != nil || g.q.StartSession(ctx, db.StartSessionParams{PublicID: xid.New().String(), ExternalSubject: p.Subject, Email: p.Email, DisplayName: p.DisplayName, Picture: p.Picture, TokenHash: digest(token), GoogleRefresh: g.encrypt(refresh)}) != nil {
 		fail("failed")
 		return
 	}
@@ -296,6 +352,9 @@ func (g *Google) Handler(app http.Handler) http.Handler {
 		if r.URL.Path != userrpc.UserServiceGetCurrentUserProcedure && r.Header.Get("X-Orin-Account") != u.PublicID {
 			http.Error(w, "Account changed", 401)
 			return
+		}
+		if r.URL.Path == userrpc.UserServiceGetCurrentUserProcedure {
+			g.refreshPicture(r.Context(), u.ExternalSubject)
 		}
 		p := Principal{Mode: "google", Subject: u.ExternalSubject, Email: u.Email, DisplayName: u.DisplayName, Picture: u.Picture}
 		app.ServeHTTP(w, r.WithContext(WithPrincipal(r.Context(), p)))

@@ -19,10 +19,11 @@ UPDATE users SET theme = $2, primary_color = $3, secondary_color = $4, updated_a
 
 -- name: StartSession :exec
 WITH account AS (
-    INSERT INTO users(public_id, external_subject, email, display_name, picture)
-    VALUES ($1, $2, $3, $4, $6)
+    INSERT INTO users(public_id, external_subject, email, display_name, picture, google_refresh)
+    VALUES ($1, $2, $3, $4, $6, sqlc.narg(google_refresh))
     ON CONFLICT (external_subject) DO UPDATE SET
-        email = EXCLUDED.email, display_name = EXCLUDED.display_name, picture = EXCLUDED.picture, updated_at = NOW()
+        email = EXCLUDED.email, display_name = EXCLUDED.display_name, picture = EXCLUDED.picture,
+        google_refresh = COALESCE(EXCLUDED.google_refresh, users.google_refresh), picture_checked_at = NOW(), updated_at = NOW()
     RETURNING id
 )
 INSERT INTO login_sessions(token_hash, user_id, expires_at)
@@ -34,3 +35,15 @@ WHERE s.token_hash=$1 AND s.expires_at > NOW();
 
 -- name: EndSession :exec
 DELETE FROM login_sessions WHERE token_hash=$1 OR expires_at <= NOW();
+
+-- name: ClaimPictureRefresh :one
+-- Claims the daily profile refresh so concurrent requests fetch Google only once.
+UPDATE users SET picture_checked_at = NOW()
+WHERE external_subject = $1 AND google_refresh IS NOT NULL AND picture_checked_at < NOW() - INTERVAL '1 day'
+RETURNING google_refresh;
+
+-- name: SavePicture :exec
+UPDATE users SET picture = $2, updated_at = NOW() WHERE external_subject = $1;
+
+-- name: ForgetGoogleRefresh :exec
+UPDATE users SET google_refresh = NULL WHERE external_subject = $1;

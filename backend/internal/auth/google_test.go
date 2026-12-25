@@ -94,7 +94,7 @@ func TestGoogleSession(t *testing.T) {
 		}
 		state := dest.Query().Get("state")
 		challenge = dest.Query().Get("code_challenge")
-		if state == "" || challenge == "" || dest.Query().Get("redirect_uri") != origin+"/auth/callback" || dest.Query().Get("prompt") != "select_account" {
+		if state == "" || challenge == "" || dest.Query().Get("redirect_uri") != origin+"/auth/callback" || dest.Query().Get("prompt") != "consent select_account" || dest.Query().Get("access_type") != "offline" {
 			t.Fatal("incorrect login redirect")
 		}
 		flow := res.Cookies()[0]
@@ -168,14 +168,24 @@ func TestGoogleAccounts(t *testing.T) {
 	}
 	sub := xid.New().String()
 	defer conn.Exec("DELETE FROM users WHERE external_subject LIKE $1", "google:"+sub+"%")
+	photo := "http://insecure.example/a.png"
 	fake := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		if r.URL.Path == "/token" {
-			fmt.Fprintf(w, `{"access_token":%q,"token_type":"Bearer"}`, r.FormValue("code"))
+			code := r.FormValue("code")
+			if r.FormValue("grant_type") == "refresh_token" {
+				code = strings.TrimPrefix(r.FormValue("refresh_token"), "refresh-")
+				if code == "bea" {
+					w.WriteHeader(400)
+					fmt.Fprint(w, `{"error":"invalid_grant"}`)
+					return
+				}
+			}
+			fmt.Fprintf(w, `{"access_token":%q,"refresh_token":"refresh-%s","token_type":"Bearer","expires_in":3600}`, code, code)
 			return
 		}
 		code := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
-		fmt.Fprintf(w, `{"sub":%q,"email":"%s@example.test","email_verified":true,"name":%q,"picture":"http://insecure.example/a.png"}`, sub+code, code, code)
+		fmt.Fprintf(w, `{"sub":%q,"email":"%s@example.test","email_verified":true,"name":%q,"picture":%q}`, sub+code, code, code, photo)
 	}))
 	defer fake.Close()
 	g.oauth.Endpoint.TokenURL = fake.URL + "/token"
@@ -236,6 +246,32 @@ func TestGoogleAccounts(t *testing.T) {
 		t.Fatalf("unexpected accounts %+v", got)
 	}
 	ana, bea := got[0].ID, got[1].ID
+	var sealed []byte
+	if conn.QueryRow("SELECT google_refresh FROM users WHERE public_id=$1", ana).Scan(&sealed); strings.Contains(string(sealed), "refresh-ana") {
+		t.Fatal("refresh token stored in plain text")
+	}
+	// The picture refreshes once a day when the profile is fetched, and a revoked grant is forgotten.
+	photo = "https://lh3.example/new.png"
+	const profile = "/user.v1.UserService/GetCurrentUser"
+	picture := func(id string) (pic string, revoked bool) {
+		conn.QueryRow("SELECT picture, google_refresh IS NULL FROM users WHERE public_id=$1", id).Scan(&pic, &revoked)
+		return
+	}
+	do("POST", profile, ana)
+	if pic, _ := picture(ana); pic != "" {
+		t.Fatal("refreshed before a day passed")
+	}
+	conn.Exec("UPDATE users SET picture_checked_at = NOW() - INTERVAL '2 days' WHERE external_subject LIKE $1", "google:"+sub+"%")
+	do("POST", profile, ana)
+	if pic, _ := picture(ana); pic != photo {
+		t.Fatal("picture not refreshed", pic)
+	}
+	do("POST", "/auth/switch?account="+bea, "")
+	do("POST", profile, bea)
+	if pic, revoked := picture(bea); pic != "" || !revoked {
+		t.Fatal("revoked grant kept", pic, revoked)
+	}
+	do("POST", "/auth/switch?account="+ana, "")
 	if do("POST", "/auth/switch?account=missing", "").Code != 404 || do("POST", "/auth/switch?account="+bea, "").Code != 204 {
 		t.Fatal("switch failed")
 	}

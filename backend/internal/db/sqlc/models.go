@@ -131,15 +131,17 @@ type TransferJob struct {
 }
 
 type User struct {
-	ID              int64     `json:"id"`
-	PublicID        string    `json:"public_id"`
-	ExternalSubject string    `json:"external_subject"`
-	Email           string    `json:"email"`
-	DisplayName     string    `json:"display_name"`
-	CreatedAt       time.Time `json:"created_at"`
-	UpdatedAt       time.Time `json:"updated_at"`
-	Theme           string    `json:"theme"`
-	PrimaryColor    string    `json:"primary_color"`
-	SecondaryColor  string    `json:"secondary_color"`
-	Picture         string    `json:"picture"`
+	ID               int64     `json:"id"`
+	PublicID         string    `json:"public_id"`
+	ExternalSubject  string    `json:"external_subject"`
+	Email            string    `json:"email"`
+	DisplayName      string    `json:"display_name"`
+	CreatedAt        time.Time `json:"created_at"`
+	UpdatedAt        time.Time `json:"updated_at"`
+	Theme            string    `json:"theme"`
+	PrimaryColor     string    `json:"primary_color"`
+	SecondaryColor   string    `json:"secondary_color"`
+	Picture          string    `json:"picture"`
+	GoogleRefresh    []byte    `json:"google_refresh"`
+	PictureCheckedAt time.Time `json:"picture_checked_at"`
 }
