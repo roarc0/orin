@@ -34,6 +34,7 @@ func TestClaim(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	exec("INSERT INTO study_settings(user_id,fsrs,retention,daily_goal) VALUES($1,true,91,15)", src)
 	exec("UPDATE users SET theme='rose' WHERE id=$1", src)
 	exec("INSERT INTO decks(public_id,user_id,name) VALUES($1,$2,'test')", local, src)
 	exec("INSERT INTO agent_jobs(id,user_id,title,model,endpoint,target,status,step,total,work) VALUES($1,$2,'test','','',5,'cancelled','',1,'{}')", local, dst)
@@ -48,7 +49,7 @@ func TestClaim(t *testing.T) {
 	if err := claim(ctx, conn, local, target); err != nil {
 		t.Fatal(err)
 	}
-	if err := conn.QueryRowContext(ctx, "SELECT d.user_id FROM decks d JOIN agent_jobs j ON j.user_id=d.user_id JOIN users u ON u.id=d.user_id WHERE d.public_id=$1 AND u.theme='rose'", local).Scan(&id); err != nil || id != dst {
+	if err := conn.QueryRowContext(ctx, "SELECT d.user_id FROM decks d JOIN agent_jobs j ON j.user_id=d.user_id JOIN users u ON u.id=d.user_id JOIN study_settings s ON s.user_id=u.id AND s.fsrs AND s.daily_goal=15 WHERE d.public_id=$1 AND u.theme='rose'", local).Scan(&id); err != nil || id != dst {
 		t.Fatal("missing data", err)
 	}
 	if claim(ctx, conn, local, target) == nil {

@@ -9,7 +9,7 @@ export function topicColor(name:string) {
 // Keep card contents off disk. Resume fetches current, account-scoped fields again.
 export type Bookmark = {
   deck:string; practice:boolean; quick:boolean; completed:number; ratings:number[];
-  ids:string[]; offset:string; revealed:boolean; mode:string;
+  elapsed?:number; ids:string[]; offset:string; revealed:boolean; mode:string;
 };
 export function bookmark(owner:string, value?:Bookmark|null): Bookmark|undefined {
   const key='orin:review:'+owner;

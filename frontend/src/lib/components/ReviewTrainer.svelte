@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, untrack } from 'svelte';
   import { Code, ConnectError } from '@connectrpc/connect';
   import { timestampDate } from '@bufbuild/protobuf/wkt';
   import Undo from '@lucide/svelte/icons/undo';
@@ -16,6 +16,9 @@
   import StudyPrompt from './StudyPrompt.svelte';
   import { page } from '$app/state';
   import { bookmark, type Bookmark } from '#lib/library.ts';
+  import { grades } from '#lib/ratings.ts';
+  import RatingBar from './RatingBar.svelte';
+  import { swipe } from '#lib/swipe.ts';
   const owner=$derived(page.data.user!.id);
   let mode=$state('standard');
   let rate=$state(1);
@@ -32,9 +35,6 @@
   const next = $derived(deck && decks.find(d => d.id !== deck.id && d.dueCount));
   const names = $derived(new Map(decks.map(d => [d.id, d.name])));
   const due = $derived(deck?.dueCount ?? decks.reduce((sum, d) => sum + d.dueCount, 0));
-  import { grades } from '#lib/ratings.ts';
-  import RatingBar from './RatingBar.svelte';
-  import { swipe } from '#lib/swipe.ts';
   let cards = $state.raw<ReviewCard[]>([]);
   let missed = $state.raw<ReviewCard[]>([]);
   let retrying = $state(false);
@@ -108,6 +108,7 @@
       completed=initialDone=resume.completed;
       ratings=resume.ratings;
       mode=resume.mode;
+      elapsed=resume.elapsed ?? 0;
       pageToken=resume.offset;
     }
     void loadCards();
@@ -119,7 +120,7 @@
 
   $effect(()=>{
     if(custom || loading || error || retrying) return;
-    bookmark(owner,card?{deck:deck?.id??'',practice,quick,completed,ratings,ids:cards.map(c=>c.id),offset,revealed,mode}:null);
+    bookmark(owner,card?{deck:deck?.id??'',practice,quick,completed,ratings,ids:cards.map(c=>c.id),offset,revealed,mode,elapsed:untrack(()=>elapsed)}:null);
   });
 
   function clearUndo() {

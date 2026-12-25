@@ -28,11 +28,13 @@ func (s *Service) Queue(ctx context.Context, userID int64, deckPublicID string, 
 	defer span.End()
 
 	rows, err := s.q.GetReviewCards(ctx, dbsqlc.GetReviewCardsParams{
-		DeckPublicID: deckPublicID, Focus: focus, Topic: topic,
-		UserID:      userID,
-		Filter:      filter,
-		LimitCount:  limit,
-		OffsetCount: offset,
+		DeckPublicID: deckPublicID,
+		Focus:        focus,
+		Topic:        topic,
+		UserID:       userID,
+		Filter:       filter,
+		LimitCount:   limit,
+		OffsetCount:  offset,
 	})
 	if err != nil {
 		span.RecordError(err)
@@ -93,15 +95,16 @@ func (s *Service) Grade(ctx context.Context, userID int64, cardPublicID string, 
 	dueAt := NextDueAt(next, now)
 
 	id, err := s.q.RecordReview(ctx, dbsqlc.RecordReviewParams{
-		UserID:   userID,
-		Rating:   int32(rating),
-		PublicID: cardPublicID,
-		DueAt:    dueAt, ExpectedDueAt: card.DueAt,
-		IntervalDays: next.IntervalDays,
-		EaseFactor:   next.EaseFactor,
-		Repetitions:  int32(next.Repetitions),
-		Lapses:       int32(next.Lapses),
-		ReviewedAt:   sql.NullTime{Time: now, Valid: true},
+		UserID:        userID,
+		Rating:        int32(rating),
+		PublicID:      cardPublicID,
+		DueAt:         dueAt,
+		ExpectedDueAt: card.DueAt,
+		IntervalDays:  next.IntervalDays,
+		EaseFactor:    next.EaseFactor,
+		Repetitions:   int32(next.Repetitions),
+		Lapses:        int32(next.Lapses),
+		ReviewedAt:    sql.NullTime{Time: now, Valid: true},
 	})
 	if err == sql.ErrNoRows {
 		// Another tab or a retry already moved the card out of the due queue.

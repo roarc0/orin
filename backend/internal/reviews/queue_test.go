@@ -158,6 +158,29 @@ func TestMixedDueQueue(t *testing.T) {
 	if stats.Decks[0].Forecast[1]+stats.Decks[1].Forecast[1] != 1 {
 		t.Fatal(stats)
 	}
+	// Ratings made under Classic should inform FSRS without rewriting the due date.
+	if _, err := conn.ExecContext(ctx, "UPDATE review_logs SET reviewed_at=NOW()-interval '30 days' WHERE id=$1", secondGrade.ReviewID); err != nil {
+		t.Fatal(err)
+	}
+	prefs := &pb.StudySettings{Fsrs: true, Retention: 90}
+	if _, err := trainer.Plan(ctx, owner, prefs, true); err != nil {
+		t.Fatal(err)
+	}
+	intervals, err := trainer.Preview(ctx, owner, queue)
+	if err != nil || intervals[cardID][3] <= intervals[queue[1].PublicID][3] {
+		t.Fatal("history did not affect interval", intervals, err)
+	}
+	if otherStats, e := trainer.Stats(ctx, other, time.Now(), time.UTC); e != nil || otherStats.Settings.Fsrs {
+		t.Fatal("preferences leaked", e)
+	}
+	prefs.Retention = 97
+	if _, err := trainer.Plan(ctx, owner, prefs, true); err != nil {
+		t.Fatal(err)
+	}
+	shorter, e := trainer.Preview(ctx, owner, queue)
+	if e != nil || shorter[cardID][3] >= intervals[cardID][3] {
+		t.Fatal("retention did not shorten interval", shorter, e)
+	}
 }
 
 func TestDailyLimitAndArchive(t *testing.T) {
