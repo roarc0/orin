@@ -52,6 +52,8 @@ Squirrel paths below are relative to `~/repos/squirrel`.
 - [x] **New decks.** Review, edit and select cards before creating a deck in one transaction. Test double submission and cross-account access.
 - [x] **Agent workspace.** Search requests and replies, filter active jobs and pending approvals, reuse documents and summaries, and review live proposals beside the conversation. Follow-ups keep earlier turns.
 - [x] **Tutor handoff.** Open a saved Agent conversation with the selected card and optional recent discussion. Review proposals without leaving study.
+- [x] **Deck maintenance.** Highlight repeated misses, practice weak cards, compare and merge repeated basic questions with undo, and preview Agent corrections side by side.
+- [x] **Local model evaluation.** Run document and translation exercises with `just evaluate`. See [results and limits](docs/agent-evaluation.md).
 - [x] **Deck audit.** Inspect each batch for ambiguity, answer leaks, repeated prompts, gaps and uncertain facts. Show reasons and allow individual or bulk review.
 - [x] **Full Agent mode.** Choose Plan first, edit the outline and search query, combine sources, restrict edits and approve proposals as they arrive.
 - [x] **Draft sync.** Save a new request’s text, unsent follow-ups, rejection feedback, deck details and edited proposals per account. Keep uploaded files local until submission.
@@ -76,6 +78,8 @@ Squirrel paths below are relative to `~/repos/squirrel`.
 - [x] **Coach picks.** Recommend practice across decks and topics using recent scheduled ratings.
 - [x] **Leech rescue.** List cards with repeated lapses, and offer to split, rewrite (optionally with the agent) or pause each one.
 - [x] **Card browser and quick search.** Use ⌘K to search both sides, decks and jobs. Filter by schedule, type, status or repeated fronts. Edit in a drawer and undo bulk moves, replacements, flags, suspension and trash.
+- [x] **Review layout.** Keep all four ratings visible after reveal and dock the tutor beside a card on desktop.
+- [x] **Pronunciation.** Switch voices between phrases, remember each language, compare a short local recording and optionally connect a local neural speech service.
 - [x] **Study tools.** Standard review, reverse sides, listening, typing and local read-aloud with per-deck voice overrides. Keep the same underlying notes. Display formatting and tutor edits during review.
 - [ ] **Templates.** Support note types beyond basic and cloze, and keep imported fields intact on edit and export.
 - [x] **Custom sessions.** Set a goal, limit by count or time, choose a topic and practice weak or recently missed cards.

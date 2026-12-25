@@ -81,6 +81,10 @@ migrate-up:
 migrate-down:
     cd backend && go run ./cmd/migrate down
 
+# Run fixed study exercises on the local Gemma endpoint with isolated PostgreSQL
+evaluate:
+    sh scripts/verify.sh evaluate
+
 # Check both applications with disposable PostgreSQL
 verify:
     sh scripts/verify.sh

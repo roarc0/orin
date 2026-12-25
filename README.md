@@ -79,7 +79,19 @@ Open **/offline** to unlock the download, including after a restart. Swipe the r
 
 Standard review is the default for every subject. Choose **Reverse sides** or **Listen first** to practice from the first line of the answer. Cloze cards keep the blank as the prompt. **Type answer** compares your text to the first answer line or the hidden words. You still decide the rating.
 
-The speaker opens local voice and speed controls. Automatic selection checks the first line against the writing system, so a translated example cannot change a term’s voice. For ambiguous text Orin uses on-device detection where available and falls back to the browser language. Auto shows the local voice and locale. Manual overrides are stored separately for different recognized scripts. For short or ambiguous text, choose the voice manually. Orin remembers it on this device for that deck, account and side. Without a local voice the other modes still work.
+Open the speaker to change speed or choose a voice. Orin splits sentences and changes in writing system, then checks each phrase using the browser’s installed language detector when available. A script hint prevents a translated example from switching a term to an unrelated voice. Short phrases and languages sharing a script can be ambiguous. Auto shows the selected local voice and falls back to the browser language for unrecognized text. Manual choices stay on this device by account, deck, side and detected language. Use **Include example** when the reading or mixed-language example was left out.
+
+**Record yourself** requests microphone permission for up to 15 seconds. Listen to the recording, compare it with the original, and discard it. Leaving the card clears it. Recording requires a supported browser on localhost or HTTPS. Orin never uploads the clip.
+
+For optional neural voices, run an OpenAI-compatible speech service on the browser device. Allow requests from Orin’s origin and set these public Vite variables before starting or building the frontend. Replace the sample values with your service’s model and voice IDs.
+
+```sh
+VITE_LOCAL_TTS_URL=http://127.0.0.1:8000/v1/audio/speech
+VITE_LOCAL_TTS_MODEL=tts-1
+VITE_LOCAL_TTS_VOICES=en=english_voice,it=italian_voice
+```
+
+Only loopback URLs are accepted. Selecting **Local AI** sends the played phrases for that language to the configured endpoint as JSON and expects WAV audio. Choose a service you trust. Gemma chat alone does not provide speech synthesis.
 
 Select text in the editor and use **B**, **I** or a color dot. Insert a list, a table or a LaTeX formula and check the live preview. Drop, paste or upload a small PNG, JPEG or WebP. Orin scales uploaded images to at most 1200 pixels and stores them as JPEG. A separate line beginning with `Pronunciation: ` provides an optional reading. These remain ordinary front and back fields.
 
@@ -89,7 +101,7 @@ Orin converts notes to basic or cloze. Legacy and compressed Anki packages suppo
 
 ### Card tutor
 
-Reveal a card and choose **Ask tutor**, or use **Help with last miss** after rating a card Again. Ask a question, get examples or a mnemonic, or request a rewrite, split or related cards. The configured model receives the current cue, answer, template, question and up to four exchanges from this card. Ordinary chat stays in the review tab. Choose **Save card & open Agent** to start a saved conversation inside review. You can include up to four exchanges, ask follow-ups and approve related cards without leaving the session. Proposals and their requests are saved to the Agent inbox. Approve an edit to keep the current schedule. Cloze and legacy cards without separate front and back fields get new basic cards to protect the original.
+On wide screens the tutor opens beside the card. On smaller screens close the panel to rate. Reveal a card and choose **Ask tutor**, or use **Help with last miss** after rating a card Again. Ask a question, get examples or a mnemonic, or request a rewrite, split or related cards. The configured model receives the current cue, answer, template, question and up to four exchanges from this card. Ordinary chat stays in the review tab. Choose **Save card & open Agent** to start a saved conversation inside review. You can include up to four exchanges, ask follow-ups and approve related cards without leaving the session. Proposals and their requests are saved to the Agent inbox. Approve an edit to keep the current schedule. Cloze and legacy cards without separate front and back fields get new basic cards to protect the original.
 
 Use **Improve answer** to turn a follow-up discussion into a proposed answer. The current question stays in place for editable basic cards. From **Decks**, open **Rescue difficult cards** or filter the browser by **Difficult**. Choose **Rescue** beside a note with two or more lapses, then **Diagnose and simplify** to request a proposal. Compare it with the original, approve or reject it, or use **Split**. For a note with several blanks the tutor focuses on the most frequently missed one.
 
@@ -125,7 +137,9 @@ To recover, list snapshots with `docker compose exec backups ls /var/lib/postgre
 
 Each account can have three queued or running generation jobs. Plans waiting for approval do not use a slot.
 
-From a deck, choose **Audit deck** and confirm the model before starting. Orin checks the deck for repeated prompts and sends note text in batches to the configured model. Review suggested corrections, possible gaps and uncertain claims. Audit findings are suggestions and may be incorrect. Check dated facts against your sources. Only basic text cards support direct corrections. Approve or reject individual proposals or review up to 100 at once.
+**Deck health** appears when a deck has repeated questions or active notes with at least two lapses. Practice weak cards without changing schedules. For repeated basic text questions, compare up to 40 notes at once, pick the question and schedule to keep and edit the combined answer. Other copies and their review history go to Trash. The merged note keeps only the selected source. **Undo merge** restores the last batch until you leave the deck or merge again.
+
+From a deck, choose **Audit deck** and confirm the model before starting. Orin checks the deck for repeated prompts and sends note text in batches to the configured model. Editable cards with two or more lapses carry a repeated-miss marker. Expand an edit to compare the original with the proposed card. Review suggested corrections, possible gaps and uncertain claims. Audit findings are suggestions and may be incorrect. Check dated facts against your sources. Only basic text cards support direct corrections. Approve or reject individual proposals or review up to 100 at once.
 
 Orin syncs the unsent text of a new request opened from **Agent**, along with edits to proposals and follow-ups for the current review version. Uploads and search settings stay on the original device until submission. Reopen the job to load changes from another device.
 
@@ -180,6 +194,7 @@ Development Agent requests require a loopback connection. For hosted use, choose
 just dev         # start everything (see Justfile for details)
 just test        # run backend tests
 just verify      # disposable PostgreSQL, Go tests and vet, frontend checks, tests and build
+just evaluate    # local Gemma exercises, see docs/agent-evaluation.md
 just proto       # regenerate proto → Go + TypeScript
 just sqlc        # regenerate DB queries
 just migrate-up  # apply migrations

@@ -20,10 +20,15 @@ done
 (
     cd backend
     go run ./cmd/migrate
+    if [ "${1:-}" = evaluate ]; then
+        ORIN_EVAL=1 go test -timeout 15m -count=1 -v ./internal/agent -run '^TestLiveGemma$'
+        exit
+    fi
     go test -count=1 ./...
     go vet ./...
 )
 (
+    [ "${1:-}" != evaluate ] || exit 0
     cd frontend
     npm run check
     node --experimental-strip-types --test tests/*.test.mjs
