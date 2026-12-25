@@ -33,6 +33,15 @@ const (
 // reflection-formatted method names, remove the leading slash and convert the remaining slash to a
 // period.
 const (
+	// AgentServiceListDocumentsProcedure is the fully-qualified name of the AgentService's
+	// ListDocuments RPC.
+	AgentServiceListDocumentsProcedure = "/agent.v1.AgentService/ListDocuments"
+	// AgentServiceGetDocumentProcedure is the fully-qualified name of the AgentService's GetDocument
+	// RPC.
+	AgentServiceGetDocumentProcedure = "/agent.v1.AgentService/GetDocument"
+	// AgentServiceDeleteDocumentProcedure is the fully-qualified name of the AgentService's
+	// DeleteDocument RPC.
+	AgentServiceDeleteDocumentProcedure = "/agent.v1.AgentService/DeleteDocument"
 	// AgentServiceGetModelProcedure is the fully-qualified name of the AgentService's GetModel RPC.
 	AgentServiceGetModelProcedure = "/agent.v1.AgentService/GetModel"
 	// AgentServiceStartModelProcedure is the fully-qualified name of the AgentService's StartModel RPC.
@@ -55,6 +64,9 @@ const (
 
 // AgentServiceClient is a client for the agent.v1.AgentService service.
 type AgentServiceClient interface {
+	ListDocuments(context.Context, *connect.Request[v1.ListDocumentsRequest]) (*connect.Response[v1.ListDocumentsResponse], error)
+	GetDocument(context.Context, *connect.Request[v1.GetDocumentRequest]) (*connect.Response[v1.Document], error)
+	DeleteDocument(context.Context, *connect.Request[v1.DeleteDocumentRequest]) (*connect.Response[v1.DeleteDocumentResponse], error)
 	GetModel(context.Context, *connect.Request[v1.GetModelRequest]) (*connect.Response[v1.Model], error)
 	StartModel(context.Context, *connect.Request[v1.StartModelRequest]) (*connect.Response[v1.Model], error)
 	CreateJob(context.Context, *connect.Request[v1.CreateJobRequest]) (*connect.Response[v1.Job], error)
@@ -77,6 +89,24 @@ func NewAgentServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 	baseURL = strings.TrimRight(baseURL, "/")
 	agentServiceMethods := v1.File_agent_v1_agent_proto.Services().ByName("AgentService").Methods()
 	return &agentServiceClient{
+		listDocuments: connect.NewClient[v1.ListDocumentsRequest, v1.ListDocumentsResponse](
+			httpClient,
+			baseURL+AgentServiceListDocumentsProcedure,
+			connect.WithSchema(agentServiceMethods.ByName("ListDocuments")),
+			connect.WithClientOptions(opts...),
+		),
+		getDocument: connect.NewClient[v1.GetDocumentRequest, v1.Document](
+			httpClient,
+			baseURL+AgentServiceGetDocumentProcedure,
+			connect.WithSchema(agentServiceMethods.ByName("GetDocument")),
+			connect.WithClientOptions(opts...),
+		),
+		deleteDocument: connect.NewClient[v1.DeleteDocumentRequest, v1.DeleteDocumentResponse](
+			httpClient,
+			baseURL+AgentServiceDeleteDocumentProcedure,
+			connect.WithSchema(agentServiceMethods.ByName("DeleteDocument")),
+			connect.WithClientOptions(opts...),
+		),
 		getModel: connect.NewClient[v1.GetModelRequest, v1.Model](
 			httpClient,
 			baseURL+AgentServiceGetModelProcedure,
@@ -136,15 +166,33 @@ func NewAgentServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 
 // agentServiceClient implements AgentServiceClient.
 type agentServiceClient struct {
-	getModel   *connect.Client[v1.GetModelRequest, v1.Model]
-	startModel *connect.Client[v1.StartModelRequest, v1.Model]
-	createJob  *connect.Client[v1.CreateJobRequest, v1.Job]
-	listJobs   *connect.Client[v1.ListJobsRequest, v1.ListJobsResponse]
-	getJob     *connect.Client[v1.GetJobRequest, v1.Job]
-	cancelJob  *connect.Client[v1.CancelJobRequest, v1.Job]
-	retryJob   *connect.Client[v1.RetryJobRequest, v1.Job]
-	deleteJob  *connect.Client[v1.DeleteJobRequest, v1.DeleteJobResponse]
-	publishJob *connect.Client[v1.PublishJobRequest, v1.PublishJobResponse]
+	listDocuments  *connect.Client[v1.ListDocumentsRequest, v1.ListDocumentsResponse]
+	getDocument    *connect.Client[v1.GetDocumentRequest, v1.Document]
+	deleteDocument *connect.Client[v1.DeleteDocumentRequest, v1.DeleteDocumentResponse]
+	getModel       *connect.Client[v1.GetModelRequest, v1.Model]
+	startModel     *connect.Client[v1.StartModelRequest, v1.Model]
+	createJob      *connect.Client[v1.CreateJobRequest, v1.Job]
+	listJobs       *connect.Client[v1.ListJobsRequest, v1.ListJobsResponse]
+	getJob         *connect.Client[v1.GetJobRequest, v1.Job]
+	cancelJob      *connect.Client[v1.CancelJobRequest, v1.Job]
+	retryJob       *connect.Client[v1.RetryJobRequest, v1.Job]
+	deleteJob      *connect.Client[v1.DeleteJobRequest, v1.DeleteJobResponse]
+	publishJob     *connect.Client[v1.PublishJobRequest, v1.PublishJobResponse]
+}
+
+// ListDocuments calls agent.v1.AgentService.ListDocuments.
+func (c *agentServiceClient) ListDocuments(ctx context.Context, req *connect.Request[v1.ListDocumentsRequest]) (*connect.Response[v1.ListDocumentsResponse], error) {
+	return c.listDocuments.CallUnary(ctx, req)
+}
+
+// GetDocument calls agent.v1.AgentService.GetDocument.
+func (c *agentServiceClient) GetDocument(ctx context.Context, req *connect.Request[v1.GetDocumentRequest]) (*connect.Response[v1.Document], error) {
+	return c.getDocument.CallUnary(ctx, req)
+}
+
+// DeleteDocument calls agent.v1.AgentService.DeleteDocument.
+func (c *agentServiceClient) DeleteDocument(ctx context.Context, req *connect.Request[v1.DeleteDocumentRequest]) (*connect.Response[v1.DeleteDocumentResponse], error) {
+	return c.deleteDocument.CallUnary(ctx, req)
 }
 
 // GetModel calls agent.v1.AgentService.GetModel.
@@ -194,6 +242,9 @@ func (c *agentServiceClient) PublishJob(ctx context.Context, req *connect.Reques
 
 // AgentServiceHandler is an implementation of the agent.v1.AgentService service.
 type AgentServiceHandler interface {
+	ListDocuments(context.Context, *connect.Request[v1.ListDocumentsRequest]) (*connect.Response[v1.ListDocumentsResponse], error)
+	GetDocument(context.Context, *connect.Request[v1.GetDocumentRequest]) (*connect.Response[v1.Document], error)
+	DeleteDocument(context.Context, *connect.Request[v1.DeleteDocumentRequest]) (*connect.Response[v1.DeleteDocumentResponse], error)
 	GetModel(context.Context, *connect.Request[v1.GetModelRequest]) (*connect.Response[v1.Model], error)
 	StartModel(context.Context, *connect.Request[v1.StartModelRequest]) (*connect.Response[v1.Model], error)
 	CreateJob(context.Context, *connect.Request[v1.CreateJobRequest]) (*connect.Response[v1.Job], error)
@@ -212,6 +263,24 @@ type AgentServiceHandler interface {
 // and JSON codecs. They also support gzip compression.
 func NewAgentServiceHandler(svc AgentServiceHandler, opts ...connect.HandlerOption) (string, http.Handler) {
 	agentServiceMethods := v1.File_agent_v1_agent_proto.Services().ByName("AgentService").Methods()
+	agentServiceListDocumentsHandler := connect.NewUnaryHandler(
+		AgentServiceListDocumentsProcedure,
+		svc.ListDocuments,
+		connect.WithSchema(agentServiceMethods.ByName("ListDocuments")),
+		connect.WithHandlerOptions(opts...),
+	)
+	agentServiceGetDocumentHandler := connect.NewUnaryHandler(
+		AgentServiceGetDocumentProcedure,
+		svc.GetDocument,
+		connect.WithSchema(agentServiceMethods.ByName("GetDocument")),
+		connect.WithHandlerOptions(opts...),
+	)
+	agentServiceDeleteDocumentHandler := connect.NewUnaryHandler(
+		AgentServiceDeleteDocumentProcedure,
+		svc.DeleteDocument,
+		connect.WithSchema(agentServiceMethods.ByName("DeleteDocument")),
+		connect.WithHandlerOptions(opts...),
+	)
 	agentServiceGetModelHandler := connect.NewUnaryHandler(
 		AgentServiceGetModelProcedure,
 		svc.GetModel,
@@ -268,6 +337,12 @@ func NewAgentServiceHandler(svc AgentServiceHandler, opts ...connect.HandlerOpti
 	)
 	return "/agent.v1.AgentService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
+		case AgentServiceListDocumentsProcedure:
+			agentServiceListDocumentsHandler.ServeHTTP(w, r)
+		case AgentServiceGetDocumentProcedure:
+			agentServiceGetDocumentHandler.ServeHTTP(w, r)
+		case AgentServiceDeleteDocumentProcedure:
+			agentServiceDeleteDocumentHandler.ServeHTTP(w, r)
 		case AgentServiceGetModelProcedure:
 			agentServiceGetModelHandler.ServeHTTP(w, r)
 		case AgentServiceStartModelProcedure:
@@ -294,6 +369,18 @@ func NewAgentServiceHandler(svc AgentServiceHandler, opts ...connect.HandlerOpti
 
 // UnimplementedAgentServiceHandler returns CodeUnimplemented from all methods.
 type UnimplementedAgentServiceHandler struct{}
+
+func (UnimplementedAgentServiceHandler) ListDocuments(context.Context, *connect.Request[v1.ListDocumentsRequest]) (*connect.Response[v1.ListDocumentsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("agent.v1.AgentService.ListDocuments is not implemented"))
+}
+
+func (UnimplementedAgentServiceHandler) GetDocument(context.Context, *connect.Request[v1.GetDocumentRequest]) (*connect.Response[v1.Document], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("agent.v1.AgentService.GetDocument is not implemented"))
+}
+
+func (UnimplementedAgentServiceHandler) DeleteDocument(context.Context, *connect.Request[v1.DeleteDocumentRequest]) (*connect.Response[v1.DeleteDocumentResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("agent.v1.AgentService.DeleteDocument is not implemented"))
+}
 
 func (UnimplementedAgentServiceHandler) GetModel(context.Context, *connect.Request[v1.GetModelRequest]) (*connect.Response[v1.Model], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("agent.v1.AgentService.GetModel is not implemented"))

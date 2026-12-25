@@ -18,13 +18,18 @@ import (
 
 const batchSize = 8
 
-type section struct{ Name, Text string }
+type section struct{ Name, Text, Document, Index string }
 type work struct {
-	Instructions string
-	Search       string
-	Sections     []section
-	Sources      []*pb.Source
-	Cards        []*pb.DraftCard
+	LanguagePractice                            bool
+	Planning                                    bool
+	Query, Notice, Destination, DestinationName string
+	Turns                                       []*pb.Turn
+	Previous, Existing                          []*pb.DraftCard
+	Instructions                                string
+	Search                                      string
+	Sections                                    []section
+	Sources                                     []*pb.Source
+	Cards                                       []*pb.DraftCard
 }
 
 func clip(s string, n int) string {
@@ -63,6 +68,9 @@ func split(doc *pb.Document) []section {
 }
 
 func (w *work) next() string {
+	if w.Planning {
+		return "Planning your draft"
+	}
 	if w.Search != "" {
 		return "Searching the web"
 	}
@@ -113,16 +121,17 @@ func (s *Service) runStep(parent context.Context, j db.AgentJob) {
 		}
 	}()
 	var w work
-	save := db.SaveAgentStepParams{ID: j.ID, Claim: j.Claim, Status: "failed", Step: j.Step, Completed: j.Completed, Work: j.Work}
+	save := db.SaveAgentStepParams{ID: j.ID, Claim: j.Claim, Status: "failed", Step: j.Step, Completed: j.Completed, Work: j.Work, Title: j.Title, Target: j.Target, Total: j.Total}
 	switch {
 	case json.Unmarshal(j.Work, &w) != nil:
 		save.Error = "Cannot read this job. Start a new draft."
 	case j.Endpoint != s.provider.endpoint || j.Model != s.provider.model:
 		save.Error = "The selected provider changed. Restore the original connection to resume."
 	default:
-		if err := s.advance(ctx, j, &w); err != nil {
+		if err := s.advance(ctx, &j, &w); err != nil {
 			save.Error = err.Error()
 		} else {
+			save.Title, save.Target, save.Total = j.Title, j.Target, j.Total
 			save.Completed++
 			save.Status = "queued"
 			save.Step = w.next()
@@ -131,6 +140,12 @@ func (s *Service) runStep(parent context.Context, j db.AgentJob) {
 				save.Step = "Ready to review"
 				save.Completed = j.Total
 				w.Instructions = ""
+				w.Previous = nil
+				w.Existing = nil
+				if len(w.Turns) > 0 {
+					last := w.Turns[len(w.Turns)-1]
+					last.Reply = strings.TrimSpace(last.Reply + fmt.Sprintf(" Drafted %d of %d cards.", len(w.Cards), j.Target))
+				}
 			}
 			save.Work, _ = json.Marshal(w)
 		}
@@ -143,32 +158,99 @@ func (s *Service) runStep(parent context.Context, j db.AgentJob) {
 	}
 }
 
-func (s *Service) advance(ctx context.Context, j db.AgentJob, w *work) error {
+func (s *Service) advance(ctx context.Context, j *db.AgentJob, w *work) error {
 	p := s.provider
+	if w.Planning {
+		var plan struct {
+			Title, Query, Reply string
+			LanguagePractice    bool
+			Count               int
+		}
+		// Keep the search planner separate from documents and private deck contents.
+		contextData := map[string]any{"request": w.Instructions, "previous_card_count": len(w.Previous), "source_sections": len(w.Sources) + len(w.Sections)}
+		if w.Search == "" {
+			contextData["deck"] = w.DestinationName
+			if len(w.Turns) > 1 {
+				contextData["original_request"] = clip(w.Turns[0].Request, 1500)
+				contextData["last_request"] = clip(w.Turns[len(w.Turns)-2].Request, 1500)
+				var sample []string
+				for _, c := range w.Previous[:min(4, len(w.Previous))] {
+					sample = append(sample, clip(c.Front+" → "+c.Back, 250))
+				}
+				contextData["previous_cards"] = sample
+			}
+			if len(w.Sections) > 0 {
+				contextData["source_preview"] = clip(w.Sections[0].Text, 800)
+			} else if len(w.Sources) > 0 && w.Sources[0].Url == "" {
+				contextData["source_preview"] = clip(w.Sources[0].Summary, 800)
+			}
+		}
+		err := p.generate(ctx, `Plan a useful flashcard draft. Choose a short deck title in the user's language. Honor the requested number of cards, otherwise choose a suitable count (1 to 100). Keep the same subject and language during refinement unless explicitly changed. A revision replaces the prior proposal, so keep its size unless asked to change it. Query must be a short public encyclopedia subject in English, not a request, private name or deck title. For example "Hebrew language". Set languagePractice true for requests to learn, practice or translate a language, including casual requests like "learn Hebrew". Plan useful words, everyday phrases and pronunciation. Give a brief conversational reply describing your approach. Return {"title":"...","count":10,"languagePractice":false,"query":"...","reply":"..."}.`, contextData, &plan)
+		if err != nil {
+			return err
+		}
+		if title := clip(plan.Title, 100); title != "" {
+			j.Title = title
+		}
+		if plan.Count < 1 {
+			plan.Count = max(8, len(w.Previous))
+		}
+		if plan.Count > 100 {
+			w.Notice = "This draft is limited to 100 cards."
+		}
+		j.Target = int32(min(plan.Count, 100))
+		j.Total += (j.Target + batchSize - 1) / batchSize
+		w.Planning = false
+		w.LanguagePractice = plan.LanguagePractice || w.LanguagePractice
+		w.Turns[len(w.Turns)-1].Reply = clip(plan.Reply, 500)
+		if w.Search != "" {
+			w.Query = clip(plan.Query, 100)
+		}
+		return nil
+	}
 	if w.Search != "" {
 		if p.searchName() != w.Search {
 			return errors.New("Search provider changed. Start a new search.")
 		}
-		sources, err := p.search(ctx, j.Title)
-		if err != nil {
-			return err
+		if w.Query == "" {
+			var result struct{ Query string }
+			if err := p.generate(ctx, `Extract only a short public encyclopedia topic from this study request. Exclude personal information and deck titles. Return {"query":"topic"}.`, j.Title, &result); err == nil {
+				w.Query = clip(result.Query, 100)
+			}
 		}
-		w.Sources = sources
+		var sources []*pb.Source
+		if w.Query != "" && len(strings.Fields(w.Query)) <= 10 && !strings.Contains(w.Query, "@") {
+			sources, _ = p.search(ctx, w.Query)
+		}
+		if len(sources) == 0 {
+			w.Notice = "Web search found no usable sources. I continued with the model’s own knowledge. Check the answers before saving."
+		} else {
+			w.Sources = append(w.Sources, sources...)
+			if w.LanguagePractice && w.Search == "Wikipedia" {
+				w.Notice = "Wikipedia links are background reading. Vocabulary and translations come from the model."
+			}
+		}
 		w.Search = ""
 		return nil
 	}
-	input := map[string]any{"topic": j.Title, "instructions": w.Instructions}
+	input := map[string]any{"topic": j.Title}
 	if len(w.Sections) > 0 {
 		part := w.Sections[0]
-		input["excerpt"] = part.Text
+		input = map[string]any{"excerpt": part.Text}
 		var result struct{ Summary string }
-		err := p.generate(ctx, `Extract the key facts relevant to the study goal from this excerpt. Keep specific names, numbers, definitions and examples. Use the excerpt language unless instructed otherwise. Return {"summary":"concise study notes up to 1200 characters"}.`, input, &result)
+		err := p.generate(ctx, `Extract the key facts from this excerpt as reusable study material. Keep specific names, numbers, definitions and examples. Use the excerpt language unless instructed otherwise. Return {"summary":"concise study notes up to 1200 characters"}.`, input, &result)
 		if err != nil {
 			return err
 		}
 		summary := clip(result.Summary, 1500)
 		if summary == "" {
 			return errors.New("Empty summary. Retry this section.")
+		}
+		if part.Document != "" {
+			raw, _ := json.Marshal(map[string]string{part.Index: summary})
+			if err := s.q.SaveDocumentSummary(ctx, db.SaveDocumentSummaryParams{ID: part.Document, UserID: j.UserID, Summary: raw}); err != nil {
+				return errors.New("Could not save this section. Retry to continue.")
+			}
 		}
 		w.Sources = append(w.Sources, &pb.Source{Name: part.Name, Summary: summary})
 		w.Sections = w.Sections[1:]
@@ -178,6 +260,9 @@ func (s *Service) advance(ctx context.Context, j db.AgentJob, w *work) error {
 	var avoid []string
 	for _, c := range w.Cards {
 		seen[normalize(c.Front)] = true
+		if c.NoteId != "" {
+			seen["id:"+c.NoteId] = true
+		}
 		avoid = append(avoid, clip(c.Front, 100))
 	}
 	input["already_covered"] = avoid
@@ -197,13 +282,52 @@ func (s *Service) advance(ctx context.Context, j db.AgentJob, w *work) error {
 		}
 		input["sources"] = sources
 	}
-	var result struct {
-		Cards []struct {
-			Front, Back string
-			Source      int
+	document := len(w.Sources) > 0 && w.Sources[0].Url == ""
+	if document {
+		input["source_type"] = "documents"
+	} else if len(w.Sources) > 0 {
+		input["source_type"] = "web snippets"
+	}
+	input["request"] = w.Instructions
+	if len(w.Turns) > 0 {
+		input["study_plan"] = w.Turns[len(w.Turns)-1].Reply
+	}
+	if len(w.Turns) > 1 {
+		var history []string
+		for _, t := range w.Turns[max(0, len(w.Turns)-5) : len(w.Turns)-1] {
+			history = append(history, clip(t.Request, 800))
+		}
+		input["prior_requests"] = history
+	}
+	if len(w.Previous) > 0 {
+		prior := make([]string, 0, len(w.Previous))
+		for _, c := range w.Previous {
+			prior = append(prior, clip(c.Front+" → "+c.Back, 12000/len(w.Previous)))
+		}
+		input["previous_draft"] = prior
+	}
+	if len(w.Existing) > 0 {
+		current := map[int]string{}
+		for i, c := range w.Existing {
+			current[i+1] = clip(c.Front+" → "+c.Back, 250)
+		}
+		input["existing_cards"] = current
+	}
+	if w.LanguagePractice {
+		input["goal"] = "Practice the language itself through useful translations. Use the learner's language on front and the target script, pronunciation in Latin letters and a natural example on back unless requested otherwise. No questions about the history or facts about the language."
+		if !document && len(w.Sources) > 0 && strings.HasPrefix(w.Sources[0].Url, "https://en.wikipedia.org/") {
+			delete(input, "sources")
+			delete(input, "source_type")
+			sources = nil
 		}
 	}
-	err := p.generate(ctx, `Create up to count distinct factual, self-contained flashcards. One specific question per front, a short accurate answer per back. Respect the learner's language and level. For vocabulary include natural translations. Avoid duplicates and trivia. When sources are supplied use only supported facts and give the numeric source key for each. If no sources use general knowledge and source 0. Return {"cards":[{"front":"...","back":"...","source":0}]}.`, input, &result)
+	var result struct {
+		Cards []struct {
+			Front, Back  string
+			Source, Edit int
+		}
+	}
+	err := p.generate(ctx, `Write exactly count distinct, self-contained flashcards for this batch. The latest request controls the content, language and level. Use prior_requests and previous_draft for context and return the revised proposal when provided. Respect the batch count even if the request describes a larger set. Never repeat already_covered. One specific question per front, a short accurate answer per back. For language learning, teach everyday vocabulary and phrases with native script and pronunciation. Never include bracketed references in the front or back. With documents use only supported facts. Web snippets are optional background, use general knowledge when needed. Cite a numeric source key only for facts supported by it, otherwise use 0. If asked to fix existing_cards, set edit to the exact numeric key of the card being changed. For all additions use edit 0. Never duplicate an existing question. Return {"cards":[{"front":"...","back":"...","source":0,"edit":0}]}.`, input, &result)
 	if err != nil {
 		return err
 	}
@@ -217,16 +341,39 @@ func (s *Service) advance(ctx context.Context, j db.AgentJob, w *work) error {
 		if len(sources) == 0 {
 			src = 0
 		}
-		if len(sources) == 1 {
+		if document && len(sources) == 1 {
 			for id := range sources {
 				src = id
 			}
 		}
-		if len(sources) > 0 && sources[src] == "" {
+		if (document || src != 0) && sources[src] == "" {
 			continue
 		}
+		draft := &pb.DraftCard{Front: front, Back: back, Source: int32(src)}
+		if card.Edit != 0 {
+			if card.Edit < 1 || card.Edit > len(w.Existing) {
+				continue
+			}
+			old := w.Existing[card.Edit-1]
+			if seen["id:"+old.NoteId] || old.Front == front && old.Back == back {
+				continue
+			}
+			draft.NoteId, draft.OriginalFront, draft.OriginalBack = old.NoteId, old.Front, old.Back
+			seen["id:"+old.NoteId] = true
+		} else {
+			duplicate := false
+			for _, old := range w.Existing {
+				if normalize(old.Front) == normalize(front) {
+					duplicate = true
+					break
+				}
+			}
+			if duplicate {
+				continue
+			}
+		}
 		seen[normalize(front)] = true
-		w.Cards = append(w.Cards, &pb.DraftCard{Front: front, Back: back, Source: int32(src)})
+		w.Cards = append(w.Cards, draft)
 		if len(w.Cards)-before == n {
 			break
 		}

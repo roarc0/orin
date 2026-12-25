@@ -35,7 +35,7 @@ func agentResponse[T any](msg *T, err error) (*connect.Response[T], error) {
 		return connect.NewResponse(msg), nil
 	case errors.Is(err, sql.ErrNoRows):
 		return nil, connect.NewError(connect.CodeNotFound, errors.New("Job unavailable or already changed."))
-	case errors.Is(err, agent.ErrInvalid), errors.Is(err, agent.ErrChanged), errors.Is(err, agent.ErrDraft):
+	case errors.Is(err, agent.ErrDuplicate), errors.Is(err, agent.ErrStale), errors.Is(err, agent.ErrInvalid), errors.Is(err, agent.ErrChanged), errors.Is(err, agent.ErrDraft):
 		return nil, connect.NewError(connect.CodeInvalidArgument, err)
 	default:
 		return nil, connect.NewError(connect.CodeInternal, errors.New("Could not save or load this job. Please retry."))
@@ -114,4 +114,28 @@ func (h *AgentHandler) PublishJob(ctx context.Context, req *connect.Request[pb.P
 		return nil, err
 	}
 	return agentResponse(h.service.Publish(ctx, uid, req.Msg))
+}
+
+func (h *AgentHandler) ListDocuments(ctx context.Context, _ *connect.Request[pb.ListDocumentsRequest]) (*connect.Response[pb.ListDocumentsResponse], error) {
+	uid, err := h.owner(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return agentResponse(h.service.Documents(ctx, uid))
+}
+
+func (h *AgentHandler) GetDocument(ctx context.Context, req *connect.Request[pb.GetDocumentRequest]) (*connect.Response[pb.Document], error) {
+	uid, err := h.owner(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return agentResponse(h.service.Document(ctx, uid, req.Msg.Id))
+}
+
+func (h *AgentHandler) DeleteDocument(ctx context.Context, req *connect.Request[pb.DeleteDocumentRequest]) (*connect.Response[pb.DeleteDocumentResponse], error) {
+	uid, err := h.owner(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return agentResponse(&pb.DeleteDocumentResponse{}, h.service.DeleteDocument(ctx, uid, req.Msg.Id))
 }

@@ -56,7 +56,7 @@ func claim(ctx context.Context, conn *sql.DB, localSubject, account string) erro
 		return fmt.Errorf("Google account lookup: %w", err)
 	}
 	var moved int64
-	for _, table := range []string{"decks", "transfer_jobs", "review_undo", "agent_jobs"} {
+	for _, table := range []string{"decks", "transfer_jobs", "review_undo", "agent_jobs", "agent_documents"} {
 		var used bool
 		if err := tx.QueryRowContext(ctx, "SELECT EXISTS (SELECT FROM "+table+" WHERE user_id=$1)", dst).Scan(&used); err != nil {
 			return err

@@ -122,6 +122,10 @@ func TestJobLifecycle(t *testing.T) {
 			fmt.Fprint(w, `{"choices":[{"message":{"content":"{\"summary\":\"A fact\"}"}}]}`)
 		case 2:
 			http.Error(w, "private error body", 500)
+		case 4:
+			fmt.Fprint(w, `{"choices":[{"message":{"content":"{\"title\":\"Test deck\",\"count\":2,\"reply\":\"Updating two cards.\"}"}}]}`)
+		case 5:
+			fmt.Fprint(w, `{"choices":[{"message":{"content":"{\"cards\":[{\"front\":\"Third\",\"back\":\"C\",\"source\":1},{\"front\":\"Updated\",\"back\":\"New\",\"edit\":1,\"source\":1}]}"}}]}`)
 		default:
 			fmt.Fprint(w, `{"choices":[{"message":{"content":"{\"cards\":[{\"Front\":\"First\",\"Back\":\"A\"},{\"front\":\" first \",\"back\":\"duplicate\"},{\"front\":\"Second\",\"back\":\"B\"}]}"}}]}`)
 		}
@@ -207,6 +211,66 @@ func TestJobLifecycle(t *testing.T) {
 		t.Fatal(err)
 	}
 	checkCount(ctx, t, conn, uid, 1, 2)
+	docs, err := s.Documents(ctx, uid)
+	if err != nil || len(docs.Documents) != 1 || !docs.Documents[0].Analyzed {
+		t.Fatal("missing saved document", err)
+	}
+	docID := docs.Documents[0].Id
+	doc, err := s.Document(ctx, uid, docID)
+	if err != nil || doc.Text != "example fact" || len(doc.Summaries) != 1 || doc.Summaries[0].Summary != "A fact" {
+		t.Fatal("document and summary", doc, err)
+	}
+	if _, err = s.Document(ctx, -1, docID); !errors.Is(err, sql.ErrNoRows) {
+		t.Fatal("foreign document read")
+	}
+	if err = s.DeleteDocument(ctx, -1, docID); !errors.Is(err, sql.ErrNoRows) {
+		t.Fatal("foreign document delete")
+	}
+	next := &pb.CreateJobRequest{Endpoint: p.endpoint, Model: p.model, Prompt: "Improve this deck", Destination: result.DeckId, Documents: []*pb.Document{{Id: docID}}}
+	if _, err = s.Create(ctx, -1, next); !errors.Is(err, sql.ErrNoRows) {
+		t.Fatal("foreign deck")
+	}
+	job, err = s.Create(ctx, uid, next)
+	if err != nil || len(job.Sources) != 1 || job.Total != 1 {
+		t.Fatal("did not reuse summaries", job, err)
+	}
+	if planned := step(); planned.Target != 2 || planned.Total != 2 {
+		t.Fatal(planned)
+	}
+	proposal := step()
+	if proposal.Status != "ready" || len(proposal.Cards) != 2 || proposal.Cards[1].NoteId == "" {
+		t.Fatal(proposal)
+	}
+	edit := proposal.Cards[1]
+	var cardID int64
+	if err = conn.QueryRow("SELECT c.id FROM cards c JOIN notes n ON n.id=c.note_id WHERE n.public_id=$1", edit.NoteId).Scan(&cardID); err != nil {
+		t.Fatal(err)
+	}
+	// An intervening edit must roll back even an earlier addition in the same approval.
+	approve := &pb.PublishJobRequest{Id: proposal.Id, Title: proposal.Title, Cards: proposal.Cards}
+	setBack := func(back string) {
+		if _, err := conn.Exec("UPDATE notes SET fields=fields || jsonb_build_object('back',$1::text) WHERE public_id=$2", back, edit.NoteId); err != nil {
+			t.Fatal(err)
+		}
+	}
+	setBack("changed in another tab")
+	if _, err = s.Publish(ctx, uid, approve); !errors.Is(err, ErrStale) {
+		t.Fatal("stale edit", err)
+	}
+	checkCount(ctx, t, conn, uid, 1, 2)
+	setBack(edit.OriginalBack)
+	if saved, err := s.Publish(ctx, uid, approve); err != nil || saved.DeckId != result.DeckId {
+		t.Fatal(saved, err)
+	}
+	checkCount(ctx, t, conn, uid, 1, 3)
+	var answer string
+	if err = conn.QueryRow("SELECT n.fields->>'back' FROM cards c JOIN notes n ON n.id=c.note_id WHERE c.id=$1", cardID).Scan(&answer); err != nil || answer != "New" {
+		t.Fatal("card changed identity", err)
+	}
+	if err = s.DeleteDocument(ctx, uid, docID); err != nil {
+		t.Fatal(err)
+	}
+
 }
 
 func checkCount(ctx context.Context, t *testing.T, conn *sql.DB, uid int64, decks, cards int) {
@@ -261,4 +325,17 @@ exec /bin/sleep 1
 		time.Sleep(10 * time.Millisecond)
 	}
 	t.Fatal("expected one launch with the configured model")
+}
+
+func TestEmptySearchStillDrafts(t *testing.T) {
+	p := &Provider{client: &http.Client{Transport: fakeSearch(func(r *http.Request) (*http.Response, error) {
+		if r.URL.Query().Get("q") != "Hebrew language" {
+			t.Fatal("unexpected search query")
+		}
+		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(`{"pages":[]}`))}, nil
+	})}}
+	w := work{Search: "Wikipedia", Query: "Hebrew language"}
+	if err := New(nil, p).advance(t.Context(), &db.AgentJob{Title: "private instructions"}, &w); err != nil || w.Notice == "" || w.next() != "Writing cards" {
+		t.Fatal("search blocked drafting", err)
+	}
 }

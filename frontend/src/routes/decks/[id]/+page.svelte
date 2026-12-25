@@ -1,5 +1,6 @@
 <script lang="ts">
   import { goto, invalidateAll } from '$app/navigation';
+  import Sparkles from '@lucide/svelte/icons/sparkles';
   import ArrowLeft from '@lucide/svelte/icons/arrow-left';
   import NoteEditor from '#lib/components/NoteEditor.svelte';
   import Trash2 from '@lucide/svelte/icons/trash';
@@ -96,6 +97,9 @@
         />
       </div>
     </div>
+    {#if data.deck}
+      <a class="btn btn-soft w-full md:w-auto" href="/agent?deck={data.deck.id}"><Sparkles size={16}/> Improve with AI</a>
+    {/if}
     {#if data.deck?.cardCount}
       <a class="btn btn-primary w-full md:w-auto" href="/review?deck={data.deck.id}{data.deck.dueCount ? '' : '&practice=1'}">
         {data.deck.dueCount ? 'Study ' + data.deck.dueCount + ' due' : 'Practice'}

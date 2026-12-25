@@ -3,18 +3,23 @@
   import { goto } from '$app/navigation';
   import { Code, ConnectError } from '@connectrpc/connect';
   import { agentClient } from '#lib/api/client.ts';
-  import type { Job } from '$api/agent/v1/agent_pb.js';
+  import type { Job, Model } from '$api/agent/v1/agent_pb.js';
   import { isActive, refreshJobs } from '#lib/agent.svelte.ts';
   import ArrowRight from '@lucide/svelte/icons/arrow-right';
   import Trash from '@lucide/svelte/icons/trash';
+  import Composer from './Composer.svelte';
   import Draft from './Draft.svelte';
 
-  let { id, ready }: { id: string; ready: boolean } = $props();
+  let { id, model }: { id: string; model: Model | null } = $props();
+  const ready = $derived(model?.status === 'ready');
   let job = $state.raw<Job | null>(null);
   let busy = $state(false);
   let error = $state('');
   let confirmDelete = $state(false);
   let timer: ReturnType<typeof setTimeout>;
+  function latest(el: HTMLElement) {
+    el.scrollTop = el.scrollHeight;
+  }
   let mounted = false;
   let revision = 0;
 
@@ -54,24 +59,38 @@
   });
 </script>
 
-<section class="surface space-y-5 rounded-2xl p-5 shadow-none sm:p-7">
+<section class="surface space-y-5 rounded-2xl p-4 shadow-none sm:p-6" class:reviewing={job?.status === 'ready'}>
   {#if error}
     <div role="alert" class="alert alert-error">{error}<button class="btn btn-sm" onclick={() => update()}>Refresh</button></div>
   {:else if !job}
     <span class="loading loading-spinner" aria-label="Loading draft"></span>
   {/if}
   {#if job}
+    <article class="min-w-0 space-y-4">
     <div>
       <p class="mb-2 text-xs font-semibold tracking-widest text-base-content/65 uppercase">{job.status === 'ready' ? 'Review draft' : job.status}</p>
       <h2 class="text-2xl font-semibold tracking-tight [overflow-wrap:anywhere]">{job.title}</h2>
-      <p class="mt-1 text-sm text-base-content/70">{job.model}
-        {#if job.status !== 'published'} · {job.cards.length} of {job.target} cards drafted{/if}
-      </p>
+      {#if job.destinationName}
+        <p class="mt-1 text-sm text-primary [overflow-wrap:anywhere]">For {job.destinationName}</p>
+      {/if}
     </div>
+    {#if job.turns.length}
+      <div class="max-h-80 space-y-3 overflow-y-auto text-sm leading-relaxed [overflow-wrap:anywhere]" use:latest>
+        {#each job.turns as turn}
+          <div class="ml-auto w-fit max-w-[90%] rounded-2xl rounded-br-sm bg-primary/10 px-4 py-2.5 whitespace-pre-wrap" dir="auto">{turn.request}</div>
+          {#if turn.reply}<p dir="auto" class="whitespace-pre-wrap">{turn.reply}</p>{/if}
+          {#if turn.jobId !== job.id}
+            <a href="/agent?job={turn.jobId}" class="inline-block text-xs font-medium text-primary hover:underline">View earlier draft</a>
+          {/if}
+        {/each}
+      </div>
+    {/if}
+    {#if job.query}<p class="text-xs text-base-content/65 [overflow-wrap:anywhere]">Web query · {job.query}</p>{/if}
+    {#if job.notice}<p class="rounded-xl bg-base-200 p-3 text-sm" role="status">{job.notice}</p>{/if}
     {#if isActive(job)}
       <div class="rounded-xl bg-base-200 p-4" role="status">
         <div class="flex items-center justify-between gap-3 text-sm font-medium">
-          <span class="min-w-0 [overflow-wrap:anywhere]">{job.step}</span>
+          <span class="min-w-0 [overflow-wrap:anywhere]">{job.step}{job.target && job.step === 'Writing cards' ? ' · ' + job.cards.length + ' of ' + job.target : ''}</span>
           <span class="shrink-0 tabular-nums">{job.completed} / {job.total}</span>
         </div>
         <progress class="progress progress-primary mt-3 h-2" value={job.completed} max={job.total} aria-label="Completed steps"></progress>
@@ -83,8 +102,13 @@
         <a class="btn btn-primary" href="/decks/{job.deckId}">Open deck <ArrowRight size={16} /></a>
       {:else}<p>This deck was deleted.</p>{/if}
     {:else if job.status !== 'ready'}
-      <p class="text-sm" role="status">{job.error || 'Generation cancelled.'} {job.completed} of {job.total} steps saved.</p>
-      <button class="btn btn-primary" disabled={busy || !ready} onclick={() => update('retry')}>Resume from saved step</button>
+      {#if job.error.startsWith('No usable web results') && !job.turns.length}
+        <p class="text-sm" role="status">Search didn’t find useful results. Send your request again below. You can choose an existing deck and continue without web search.</p>
+        <Composer {model} initial={job.title}/>
+      {:else}
+        <p class="text-sm" role="status">{job.error || 'Generation cancelled.'} {job.completed} of {job.total} steps saved.</p>
+        <button class="btn btn-primary" disabled={busy || !ready} onclick={() => update('retry')}>Resume from saved step</button>
+      {/if}
     {/if}
     {#if job.sources.length}
       <details class="rounded-xl border border-base-300 p-4 text-sm">
@@ -100,13 +124,14 @@
         {/each}
       </details>
     {/if}
+    </article>
     {#if job.status === 'ready'}
-      <Draft {job} />
+      <Draft {job} {model} />
     {/if}
     {#if !isActive(job)}
       <div class="border-t border-base-300 pt-3">
         {#if confirmDelete}
-          <p class="mb-2 text-sm">Delete this job and its saved material? Published decks will stay in your library.</p>
+          <p class="mb-2 text-sm">Delete this draft and its conversation? Saved documents, other versions and published decks will stay.</p>
           <button class="btn btn-error btn-sm" disabled={busy} onclick={() => update('delete')}>Delete job</button>
           <button class="btn btn-ghost btn-sm" disabled={busy} onclick={() => confirmDelete = false}>Keep</button>
         {:else}
@@ -116,3 +141,21 @@
     {/if}
   {/if}
 </section>
+
+<style>
+  @media (min-width: 1024px) {
+    .reviewing {
+      display: grid;
+      grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+      grid-template-rows: auto auto 1fr;
+      column-gap: 2rem;
+    }
+    .reviewing :global(.proposal) {
+      grid-area: 1 / 2 / 4 / 3;
+      max-height: max(34rem, calc(100dvh - 16rem));
+      overflow-y: auto;
+      padding-right: .4rem;
+      margin-bottom: 0;
+    }
+  }
+</style>

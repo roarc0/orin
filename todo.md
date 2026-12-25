@@ -9,7 +9,7 @@ Squirrel paths below are relative to `~/repos/squirrel`.
 1. **Deck library quick wins.** Rename, export, color and icon. The backend already supports most of this, so it is mostly UI work.
 2. **Trustworthy backup and restore.** This has to work before any migration touches real data.
 3. **Account isolation.** Extend two-user tests to every transfer and review operation.
-4. **Agent approval inbox.** Extend the [deck builder](README.md#deck-builder) to propose additions to existing decks and show near-duplicates before approval.
+4. **Agent approval inbox.** Highlight near-duplicates and pending changes from the deck list.
 
 ## Deck library
 
@@ -33,7 +33,7 @@ Squirrel paths below are relative to `~/repos/squirrel`.
 - [x] **Sign-in.** Follow Squirrel’s sign-in flow using Google’s stable subject ID, state and PKCE. Use revocable PostgreSQL sessions and HTTP-only cookies. Test expiry, sign-out and stale tabs.
 - [x] **Claim existing data.** The operator can move a local library to an empty Google account with `just claim-google`. Test successful transfer and rollback on conflict using a disposable database.
 - [x] **Switch accounts.** Show the active identity and synchronize account changes across tabs. Save themes by account. Block stale writes and clear local draft edits when the owner changes.
-- [ ] **Activation.** Configure the installation’s Google client, verify live consent, and rehearse a restore and ownership transfer on a copy before moving personal data.
+- [x] **Activation.** Verify Google login, rehearse a restore and ownership transfer on a copy, then compare counts after the transfer.
 - [ ] **Isolation.** Filter by owner on the server. Test two users against every read and write, including import, export, undo, jobs and publishing. Only operators can start the model or change credentials.
 - [ ] **Privacy and limits.** Add per-user queue budgets, job retention, and account export and deletion, with cascade tests. Users share inference capacity and nothing else.
 
@@ -45,6 +45,7 @@ Squirrel paths below are relative to `~/repos/squirrel`.
 - [x] **Durable jobs.** Save each section and batch in PostgreSQL under the owner. Reopen jobs from history, the dashboard or a URL. Support cancellation, resume and deletion. Verified recovery after a backend restart. See Squirrel’s `backend/internal/service/continuous_refresh.go`.
 - [x] **New decks.** Review, edit and select cards before creating a deck in one transaction. Test double submission and cross-account access.
 - [ ] **Draft sync.** Save manual edits and selections across devices. Today generated drafts live on the server and manual changes stay in the current tab.
+- [x] **Requests and revisions.** Use a single request to plan the size and topic. Reuse saved documents and summaries. Review the conversation beside proposed additions or edits to an existing deck. Keep the original schedule and reject stale edits.
 - [ ] **Approve proposed entries.** Agent output is only ever a proposal. Proposals for a new deck, or for additions to an existing one, wait in a **To review** inbox with a badge on the deck. Each entry shows the card preview, its source excerpt and any near-duplicate already in the deck. Approve, edit and approve, or reject one entry at a time, or approve all at once. Shortcuts: A approves, R rejects, E edits. Approved entries are written in one transaction and enter the schedule as new cards. Rejections, with an optional reason, feed into the next generation run. Nothing reaches the library without approval. Test double approval and cross-account access.
 - [ ] **Explain this card.** During review, ask the model about the current card only, without history or other decks. After a miss, offer a rewrite, which goes through the same approval as other proposals. This pairs with leech rescue.
 - [ ] **Measure.** Run a representative textbook and track coverage, unsupported answers, time per section and retries. Never log source text.

@@ -16,7 +16,9 @@ import (
 	"github.com/rs/xid"
 )
 
-var ErrInvalid = errors.New("Check the title, card count and source limits.")
+var ErrDuplicate = errors.New("A question already exists in this deck. Edit or deselect it before saving.")
+var ErrStale = errors.New("An original card changed or was removed. Deselect that edit or request a fresh draft.")
+var ErrInvalid = errors.New("Check the request and source limits.")
 var ErrChanged = errors.New("The provider changed. Refresh before sending your material.")
 var ErrDraft = errors.New("Select distinct cards with a question and answer, and give the deck a title.")
 
@@ -47,47 +49,105 @@ func validTitle(title string) bool {
 }
 
 func (s *Service) Create(ctx context.Context, uid int64, req *pb.CreateJobRequest) (*pb.Job, error) {
-	title := strings.TrimSpace(req.Title)
-	if req.Endpoint != s.provider.endpoint || req.Model != s.provider.model {
+	if req.Endpoint != s.provider.endpoint || req.Model != s.provider.model || req.SearchProvider != "" && req.SearchProvider != s.provider.searchName() {
 		return nil, ErrChanged
 	}
-	if !validTitle(title) || req.Target < 1 || req.Target > 40 || utf8.RuneCountInString(req.Instructions) > 2000 ||
-		strings.ContainsRune(req.Instructions, 0) || len(req.Documents) > 8 || req.SearchProvider != "" && len(req.Documents) > 0 {
+	prompt := strings.TrimSpace(req.Prompt)
+	title := strings.TrimSpace(req.Title)
+	w := work{Instructions: strings.TrimSpace(req.Instructions), Search: req.SearchProvider, Destination: req.Destination}
+	target := req.Target
+	if prompt != "" {
+		title = clip(prompt, 100)
+		target = 0
+		w.Planning = true
+		w.Instructions = prompt
+	}
+	if !validTitle(title) || target < 0 || target > 100 || !w.Planning && target == 0 || utf8.RuneCountInString(w.Instructions) > 4000 || strings.ContainsRune(w.Instructions, 0) || len(req.Documents) > 8 || len(req.Documents) > 0 && w.Search != "" {
 		return nil, ErrInvalid
 	}
-	w := work{Instructions: strings.TrimSpace(req.Instructions)}
-	total := (req.Target + batchSize - 1) / batchSize
-	if req.SearchProvider != "" {
-		if req.SearchProvider != s.provider.searchName() {
+	tx, err := s.conn.BeginTx(ctx, nil)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+	q := s.q.WithTx(tx)
+	if req.ParentId != "" {
+		prev, err := q.LockAgentJob(ctx, db.LockAgentJobParams{ID: req.ParentId, UserID: uid})
+		if err != nil {
+			return nil, err
+		}
+		if prev.Endpoint != req.Endpoint || prev.Model != req.Model {
 			return nil, ErrChanged
 		}
-		w.Search = req.SearchProvider
+		if prev.Status != "ready" || !w.Planning || len(req.Previous) > int(prev.Target) || len(req.Documents) > 0 || w.Search != "" {
+			return nil, ErrInvalid
+		}
+		var prior work
+		if err = json.Unmarshal(prev.Work, &prior); err != nil {
+			return nil, err
+		}
+		w.Turns = prior.Turns
+		w.LanguagePractice = prior.LanguagePractice
+		w.Notice = prior.Notice
+		w.Query = prior.Query
+		if len(w.Turns) == 0 {
+			w.Turns = []*pb.Turn{{Request: prev.Title, JobId: prev.ID}}
+		}
+		w.Destination = prior.Destination
+		w.Sources = prior.Sources
+		w.Previous = prior.Cards
+		if len(req.Previous) > 0 {
+			w.Previous = nil
+			for _, c := range req.Previous {
+				if !validCard(strings.TrimSpace(c.GetFront()), strings.TrimSpace(c.GetBack())) {
+					return nil, ErrDraft
+				}
+				w.Previous = append(w.Previous, &pb.DraftCard{Front: c.Front, Back: c.Back})
+			}
+		}
+	}
+	if w.Destination != "" {
+		d, err := q.GetDeckByPublicID(ctx, db.GetDeckByPublicIDParams{UserID: uid, PublicID: w.Destination})
+		if err != nil {
+			return nil, err
+		}
+		w.DestinationName = d.Name
+		existing, err := q.AgentDeckNotes(ctx, db.AgentDeckNotesParams{UserID: uid, PublicID: w.Destination})
+		if err != nil {
+			return nil, err
+		}
+		for _, n := range existing {
+			if validCard(n.Front, n.Back) {
+				w.Existing = append(w.Existing, &pb.DraftCard{NoteId: n.PublicID, Front: n.Front, Back: n.Back})
+			}
+		}
+	}
+	if err = w.attach(ctx, q, uid, req.Documents); err != nil {
+		return nil, err
+	}
+	id := xid.New().String()
+	total := int32(len(w.Sections)) + (target+batchSize-1)/batchSize
+	if w.Planning {
+		total++
+		w.Turns = append(w.Turns, &pb.Turn{Request: prompt, JobId: id})
+	}
+	if w.Search != "" {
 		total++
 	}
-	characters := 0
-	for _, doc := range req.Documents {
-		if doc == nil || strings.TrimSpace(doc.Name) == "" || strings.TrimSpace(doc.Text) == "" || strings.ContainsRune(doc.Text, 0) {
-			return nil, ErrInvalid
-		}
-		characters += utf8.RuneCountInString(doc.Text)
-		if characters > 240000 {
-			return nil, ErrInvalid
-		}
-		w.Sections = append(w.Sections, split(doc)...)
-	}
-	total += int32(len(w.Sections))
 	raw, err := json.Marshal(w)
 	if err != nil {
 		return nil, err
 	}
-	job, err := s.q.CreateAgentJob(ctx, db.CreateAgentJobParams{
-		ID: xid.New().String(), UserID: uid, Title: title, Endpoint: req.Endpoint, Model: req.Model,
-		Target: req.Target, Total: total, Step: w.next(), Work: raw,
-	})
-	if err == nil {
-		s.wakeWorker()
+	job, err := q.CreateAgentJob(ctx, db.CreateAgentJobParams{ID: id, UserID: uid, Title: title, Endpoint: req.Endpoint, Model: req.Model,
+		Target: target, Total: total, Step: w.next(), Work: raw, ParentID: sql.NullString{String: req.ParentId, Valid: req.ParentId != ""}})
+	if err != nil {
+		return nil, err
 	}
-	return detail(job, err)
+	if err = tx.Commit(); err != nil {
+		return nil, err
+	}
+	s.wakeWorker()
+	return detail(job, nil)
 }
 
 func detail(row db.AgentJob, err error) (*pb.Job, error) {
@@ -100,7 +160,7 @@ func detail(row db.AgentJob, err error) (*pb.Job, error) {
 	}
 	return &pb.Job{Id: row.ID, Title: row.Title, Status: row.Status, Step: row.Step,
 		Completed: row.Completed, Total: row.Total, Target: row.Target, Model: row.Model, Error: row.Error,
-		DeckId: row.DeckID.String, CreatedAt: row.CreatedAt.Format(time.RFC3339), Sources: w.Sources, Cards: w.Cards}, nil
+		DeckId: row.DeckID.String, CreatedAt: row.CreatedAt.Format(time.RFC3339), Sources: w.Sources, Cards: w.Cards, Turns: w.Turns, Notice: w.Notice, Destination: w.Destination, DestinationName: w.DestinationName, Query: w.Query}, nil
 }
 
 func (s *Service) List(ctx context.Context, uid int64) (*pb.ListJobsResponse, error) {
@@ -159,11 +219,25 @@ func (s *Service) Publish(ctx context.Context, uid int64, req *pb.PublishJobRequ
 	if err = json.Unmarshal(j.Work, &w); err != nil {
 		return nil, err
 	}
-	deck, err := decks.NewService(q).CreateDeck(ctx, uid, title, "")
-	if err != nil {
-		return nil, err
+	deckID := w.Destination
+	if deckID == "" {
+		deck, err := decks.NewService(q).CreateDeck(ctx, uid, title, "")
+		if err != nil {
+			return nil, err
+		}
+		deckID = deck.PublicID
+	} else {
+		if err := tx.QueryRowContext(ctx, "SELECT name FROM decks WHERE public_id=$1 AND user_id=$2 FOR UPDATE", deckID, uid).Scan(&title); err != nil {
+			return nil, err
+		}
 	}
 	seen := map[string]bool{}
+	edits := map[string]*pb.DraftCard{}
+	for _, c := range w.Cards {
+		if c.NoteId != "" {
+			edits[c.NoteId] = c
+		}
+	}
 	for _, card := range req.Cards {
 		front, back := strings.TrimSpace(card.GetFront()), strings.TrimSpace(card.GetBack())
 		if !validCard(front, back) || seen[normalize(front)] || card.Source < 0 || int(card.Source) > len(w.Sources) {
@@ -178,13 +252,39 @@ func (s *Service) Publish(ctx context.Context, uid int64, req *pb.PublishJobRequ
 				fields["source_url"] = src.Url
 			}
 		}
-		if _, err = notes.CreateNoteTx(ctx, q, uid, deck.PublicID, "basic0000000000000000001", fields); err != nil {
+		if w.Destination != "" {
+			exists, err := q.AgentFrontExists(ctx, db.AgentFrontExistsParams{UserID: uid, PublicID: deckID, PublicID_2: card.NoteId, Front: front})
+			if err != nil {
+				return nil, err
+			}
+			if exists {
+				return nil, ErrDuplicate
+			}
+		}
+		if card.NoteId != "" {
+			original := edits[card.NoteId]
+			if original == nil || w.Destination == "" {
+				return nil, ErrDraft
+			}
+			delete(edits, card.NoteId)
+			changes, _ := json.Marshal(fields)
+			n, err := q.ApplyAgentEdit(ctx, db.ApplyAgentEditParams{UserID: uid, PublicID: deckID, PublicID_2: card.NoteId, OriginalFront: original.OriginalFront, OriginalBack: original.OriginalBack, Changes: changes})
+			if err != nil {
+				return nil, err
+			}
+			if n != 1 {
+				return nil, ErrStale
+			}
+			continue
+		}
+		if _, err = notes.CreateNoteTx(ctx, q, uid, deckID, "basic0000000000000000001", fields); err != nil {
 			return nil, err
 		}
 	}
-	err = q.PublishAgentJob(ctx, db.PublishAgentJobParams{ID: req.Id, UserID: uid, Title: title, DeckID: sql.NullString{String: deck.PublicID, Valid: true}})
+	history, _ := json.Marshal(work{Turns: w.Turns, Notice: w.Notice, Query: w.Query})
+	err = q.PublishAgentJob(ctx, db.PublishAgentJobParams{ID: req.Id, UserID: uid, Title: title, DeckID: sql.NullString{String: deckID, Valid: true}, Work: history})
 	if err != nil {
 		return nil, err
 	}
-	return &pb.PublishJobResponse{DeckId: deck.PublicID}, tx.Commit()
+	return &pb.PublishJobResponse{DeckId: deckID}, tx.Commit()
 }

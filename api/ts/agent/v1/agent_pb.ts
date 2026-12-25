@@ -10,7 +10,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file agent/v1/agent.proto.
  */
 export const file_agent_v1_agent: GenFile = /*@__PURE__*/
-  fileDesc("ChRhZ2VudC92MS9hZ2VudC5wcm90bxIIYWdlbnQudjEicgoFTW9kZWwSEAoIZW5kcG9pbnQYASABKAkSDAoEbmFtZRgCIAEoCRIOCgZzdGF0dXMYAyABKAkSDQoFbG9jYWwYBCABKAgSEQoJY2FuX3N0YXJ0GAUgASgIEhcKD3NlYXJjaF9wcm92aWRlchgGIAEoCSImCghEb2N1bWVudBIMCgRuYW1lGAEgASgJEgwKBHRleHQYAiABKAkiNAoGU291cmNlEgwKBG5hbWUYASABKAkSDwoHc3VtbWFyeRgCIAEoCRILCgN1cmwYAyABKAkiOAoJRHJhZnRDYXJkEg0KBWZyb250GAEgASgJEgwKBGJhY2sYAiABKAkSDgoGc291cmNlGAMgASgFIvoBCgNKb2ISCgoCaWQYASABKAkSDQoFdGl0bGUYAiABKAkSDgoGc3RhdHVzGAMgASgJEgwKBHN0ZXAYBCABKAkSEQoJY29tcGxldGVkGAUgASgFEg0KBXRvdGFsGAYgASgFEg0KBWVycm9yGAcgASgJEg8KB2RlY2tfaWQYCCABKAkSDQoFbW9kZWwYCSABKAkSEgoKY3JlYXRlZF9hdBgKIAEoCRIhCgdzb3VyY2VzGAsgAygLMhAuYWdlbnQudjEuU291cmNlEiIKBWNhcmRzGAwgAygLMhMuYWdlbnQudjEuRHJhZnRDYXJkEg4KBnRhcmdldBgNIAEoBSIRCg9HZXRNb2RlbFJlcXVlc3QiEwoRU3RhcnRNb2RlbFJlcXVlc3QiqAEKEENyZWF0ZUpvYlJlcXVlc3QSDQoFdGl0bGUYASABKAkSFAoMaW5zdHJ1Y3Rpb25zGAIgASgJEiUKCWRvY3VtZW50cxgDIAMoCzISLmFnZW50LnYxLkRvY3VtZW50EhcKD3NlYXJjaF9wcm92aWRlchgEIAEoCRIOCgZ0YXJnZXQYBSABKAUSEAoIZW5kcG9pbnQYBiABKAkSDQoFbW9kZWwYByABKAkiEQoPTGlzdEpvYnNSZXF1ZXN0Ii8KEExpc3RKb2JzUmVzcG9uc2USGwoEam9icxgBIAMoCzINLmFnZW50LnYxLkpvYiIbCg1HZXRKb2JSZXF1ZXN0EgoKAmlkGAEgASgJIh4KEENhbmNlbEpvYlJlcXVlc3QSCgoCaWQYASABKAkiHQoPUmV0cnlKb2JSZXF1ZXN0EgoKAmlkGAEgASgJIh4KEERlbGV0ZUpvYlJlcXVlc3QSCgoCaWQYASABKAkiEwoRRGVsZXRlSm9iUmVzcG9uc2UiUgoRUHVibGlzaEpvYlJlcXVlc3QSCgoCaWQYASABKAkSDQoFdGl0bGUYAiABKAkSIgoFY2FyZHMYAyADKAsyEy5hZ2VudC52MS5EcmFmdENhcmQiJQoSUHVibGlzaEpvYlJlc3BvbnNlEg8KB2RlY2tfaWQYASABKAkyrAQKDEFnZW50U2VydmljZRI2CghHZXRNb2RlbBIZLmFnZW50LnYxLkdldE1vZGVsUmVxdWVzdBoPLmFnZW50LnYxLk1vZGVsEjoKClN0YXJ0TW9kZWwSGy5hZ2VudC52MS5TdGFydE1vZGVsUmVxdWVzdBoPLmFnZW50LnYxLk1vZGVsEjYKCUNyZWF0ZUpvYhIaLmFnZW50LnYxLkNyZWF0ZUpvYlJlcXVlc3QaDS5hZ2VudC52MS5Kb2ISQQoITGlzdEpvYnMSGS5hZ2VudC52MS5MaXN0Sm9ic1JlcXVlc3QaGi5hZ2VudC52MS5MaXN0Sm9ic1Jlc3BvbnNlEjAKBkdldEpvYhIXLmFnZW50LnYxLkdldEpvYlJlcXVlc3QaDS5hZ2VudC52MS5Kb2ISNgoJQ2FuY2VsSm9iEhouYWdlbnQudjEuQ2FuY2VsSm9iUmVxdWVzdBoNLmFnZW50LnYxLkpvYhI0CghSZXRyeUpvYhIZLmFnZW50LnYxLlJldHJ5Sm9iUmVxdWVzdBoNLmFnZW50LnYxLkpvYhJECglEZWxldGVKb2ISGi5hZ2VudC52MS5EZWxldGVKb2JSZXF1ZXN0GhsuYWdlbnQudjEuRGVsZXRlSm9iUmVzcG9uc2USRwoKUHVibGlzaEpvYhIbLmFnZW50LnYxLlB1Ymxpc2hKb2JSZXF1ZXN0GhwuYWdlbnQudjEuUHVibGlzaEpvYlJlc3BvbnNlQooBCgxjb20uYWdlbnQudjFCCkFnZW50UHJvdG9QAVotZ2l0aHViLmNvbS9yb2FyYy9vcmluL2FwaS9nby9hZ2VudC92MTthZ2VudHYxogIDQVhYqgIIQWdlbnQuVjHKAghBZ2VudFxWMeICFEFnZW50XFYxXEdQQk1ldGFkYXRh6gIJQWdlbnQ6OlYxYgZwcm90bzM");
+  fileDesc("ChRhZ2VudC92MS9hZ2VudC5wcm90bxIIYWdlbnQudjEicgoFTW9kZWwSEAoIZW5kcG9pbnQYASABKAkSDAoEbmFtZRgCIAEoCRIOCgZzdGF0dXMYAyABKAkSDQoFbG9jYWwYBCABKAgSEQoJY2FuX3N0YXJ0GAUgASgIEhcKD3NlYXJjaF9wcm92aWRlchgGIAEoCSJ9CghEb2N1bWVudBIMCgRuYW1lGAEgASgJEgwKBHRleHQYAiABKAkSCgoCaWQYAyABKAkSEgoKY2hhcmFjdGVycxgEIAEoBRIQCghhbmFseXplZBgFIAEoCBIjCglzdW1tYXJpZXMYBiADKAsyEC5hZ2VudC52MS5Tb3VyY2UiNAoGU291cmNlEgwKBG5hbWUYASABKAkSDwoHc3VtbWFyeRgCIAEoCRILCgN1cmwYAyABKAkieAoJRHJhZnRDYXJkEg0KBWZyb250GAEgASgJEgwKBGJhY2sYAiABKAkSDgoGc291cmNlGAMgASgFEg8KB25vdGVfaWQYBCABKAkSFgoOb3JpZ2luYWxfZnJvbnQYBSABKAkSFQoNb3JpZ2luYWxfYmFjaxgGIAEoCSI2CgRUdXJuEg8KB3JlcXVlc3QYASABKAkSDQoFcmVwbHkYAiABKAkSDgoGam9iX2lkGAMgASgJIucCCgNKb2ISCgoCaWQYASABKAkSDQoFdGl0bGUYAiABKAkSDgoGc3RhdHVzGAMgASgJEgwKBHN0ZXAYBCABKAkSEQoJY29tcGxldGVkGAUgASgFEg0KBXRvdGFsGAYgASgFEg0KBWVycm9yGAcgASgJEg8KB2RlY2tfaWQYCCABKAkSDQoFbW9kZWwYCSABKAkSEgoKY3JlYXRlZF9hdBgKIAEoCRIhCgdzb3VyY2VzGAsgAygLMhAuYWdlbnQudjEuU291cmNlEiIKBWNhcmRzGAwgAygLMhMuYWdlbnQudjEuRHJhZnRDYXJkEg4KBnRhcmdldBgNIAEoBRIdCgV0dXJucxgOIAMoCzIOLmFnZW50LnYxLlR1cm4SDgoGbm90aWNlGA8gASgJEhMKC2Rlc3RpbmF0aW9uGBAgASgJEhgKEGRlc3RpbmF0aW9uX25hbWUYESABKAkSDQoFcXVlcnkYEiABKAkiEQoPR2V0TW9kZWxSZXF1ZXN0IhMKEVN0YXJ0TW9kZWxSZXF1ZXN0IocCChBDcmVhdGVKb2JSZXF1ZXN0Eg0KBXRpdGxlGAEgASgJEhQKDGluc3RydWN0aW9ucxgCIAEoCRIlCglkb2N1bWVudHMYAyADKAsyEi5hZ2VudC52MS5Eb2N1bWVudBIXCg9zZWFyY2hfcHJvdmlkZXIYBCABKAkSDgoGdGFyZ2V0GAUgASgFEhAKCGVuZHBvaW50GAYgASgJEg0KBW1vZGVsGAcgASgJEg4KBnByb21wdBgIIAEoCRITCgtkZXN0aW5hdGlvbhgJIAEoCRIRCglwYXJlbnRfaWQYCiABKAkSJQoIcHJldmlvdXMYCyADKAsyEy5hZ2VudC52MS5EcmFmdENhcmQiEQoPTGlzdEpvYnNSZXF1ZXN0Ii8KEExpc3RKb2JzUmVzcG9uc2USGwoEam9icxgBIAMoCzINLmFnZW50LnYxLkpvYiIbCg1HZXRKb2JSZXF1ZXN0EgoKAmlkGAEgASgJIh4KEENhbmNlbEpvYlJlcXVlc3QSCgoCaWQYASABKAkiHQoPUmV0cnlKb2JSZXF1ZXN0EgoKAmlkGAEgASgJIh4KEERlbGV0ZUpvYlJlcXVlc3QSCgoCaWQYASABKAkiEwoRRGVsZXRlSm9iUmVzcG9uc2UiUgoRUHVibGlzaEpvYlJlcXVlc3QSCgoCaWQYASABKAkSDQoFdGl0bGUYAiABKAkSIgoFY2FyZHMYAyADKAsyEy5hZ2VudC52MS5EcmFmdENhcmQiJQoSUHVibGlzaEpvYlJlc3BvbnNlEg8KB2RlY2tfaWQYASABKAkiFgoUTGlzdERvY3VtZW50c1JlcXVlc3QiPgoVTGlzdERvY3VtZW50c1Jlc3BvbnNlEiUKCWRvY3VtZW50cxgBIAMoCzISLmFnZW50LnYxLkRvY3VtZW50IiAKEkdldERvY3VtZW50UmVxdWVzdBIKCgJpZBgBIAEoCSIjChVEZWxldGVEb2N1bWVudFJlcXVlc3QSCgoCaWQYASABKAkiGAoWRGVsZXRlRG9jdW1lbnRSZXNwb25zZTKUBgoMQWdlbnRTZXJ2aWNlElAKDUxpc3REb2N1bWVudHMSHi5hZ2VudC52MS5MaXN0RG9jdW1lbnRzUmVxdWVzdBofLmFnZW50LnYxLkxpc3REb2N1bWVudHNSZXNwb25zZRI/CgtHZXREb2N1bWVudBIcLmFnZW50LnYxLkdldERvY3VtZW50UmVxdWVzdBoSLmFnZW50LnYxLkRvY3VtZW50ElMKDkRlbGV0ZURvY3VtZW50Eh8uYWdlbnQudjEuRGVsZXRlRG9jdW1lbnRSZXF1ZXN0GiAuYWdlbnQudjEuRGVsZXRlRG9jdW1lbnRSZXNwb25zZRI2CghHZXRNb2RlbBIZLmFnZW50LnYxLkdldE1vZGVsUmVxdWVzdBoPLmFnZW50LnYxLk1vZGVsEjoKClN0YXJ0TW9kZWwSGy5hZ2VudC52MS5TdGFydE1vZGVsUmVxdWVzdBoPLmFnZW50LnYxLk1vZGVsEjYKCUNyZWF0ZUpvYhIaLmFnZW50LnYxLkNyZWF0ZUpvYlJlcXVlc3QaDS5hZ2VudC52MS5Kb2ISQQoITGlzdEpvYnMSGS5hZ2VudC52MS5MaXN0Sm9ic1JlcXVlc3QaGi5hZ2VudC52MS5MaXN0Sm9ic1Jlc3BvbnNlEjAKBkdldEpvYhIXLmFnZW50LnYxLkdldEpvYlJlcXVlc3QaDS5hZ2VudC52MS5Kb2ISNgoJQ2FuY2VsSm9iEhouYWdlbnQudjEuQ2FuY2VsSm9iUmVxdWVzdBoNLmFnZW50LnYxLkpvYhI0CghSZXRyeUpvYhIZLmFnZW50LnYxLlJldHJ5Sm9iUmVxdWVzdBoNLmFnZW50LnYxLkpvYhJECglEZWxldGVKb2ISGi5hZ2VudC52MS5EZWxldGVKb2JSZXF1ZXN0GhsuYWdlbnQudjEuRGVsZXRlSm9iUmVzcG9uc2USRwoKUHVibGlzaEpvYhIbLmFnZW50LnYxLlB1Ymxpc2hKb2JSZXF1ZXN0GhwuYWdlbnQudjEuUHVibGlzaEpvYlJlc3BvbnNlQi9aLWdpdGh1Yi5jb20vcm9hcmMvb3Jpbi9hcGkvZ28vYWdlbnQvdjE7YWdlbnR2MWIGcHJvdG8z");
 
 /**
  * @generated from message agent.v1.Model
@@ -67,6 +67,26 @@ export type Document = Message<"agent.v1.Document"> & {
    * @generated from field: string text = 2;
    */
   text: string;
+
+  /**
+   * @generated from field: string id = 3;
+   */
+  id: string;
+
+  /**
+   * @generated from field: int32 characters = 4;
+   */
+  characters: number;
+
+  /**
+   * @generated from field: bool analyzed = 5;
+   */
+  analyzed: boolean;
+
+  /**
+   * @generated from field: repeated agent.v1.Source summaries = 6;
+   */
+  summaries: Source[];
 };
 
 /**
@@ -123,6 +143,21 @@ export type DraftCard = Message<"agent.v1.DraftCard"> & {
    * @generated from field: int32 source = 3;
    */
   source: number;
+
+  /**
+   * @generated from field: string note_id = 4;
+   */
+  noteId: string;
+
+  /**
+   * @generated from field: string original_front = 5;
+   */
+  originalFront: string;
+
+  /**
+   * @generated from field: string original_back = 6;
+   */
+  originalBack: string;
 };
 
 /**
@@ -131,6 +166,33 @@ export type DraftCard = Message<"agent.v1.DraftCard"> & {
  */
 export const DraftCardSchema: GenMessage<DraftCard> = /*@__PURE__*/
   messageDesc(file_agent_v1_agent, 3);
+
+/**
+ * @generated from message agent.v1.Turn
+ */
+export type Turn = Message<"agent.v1.Turn"> & {
+  /**
+   * @generated from field: string request = 1;
+   */
+  request: string;
+
+  /**
+   * @generated from field: string reply = 2;
+   */
+  reply: string;
+
+  /**
+   * @generated from field: string job_id = 3;
+   */
+  jobId: string;
+};
+
+/**
+ * Describes the message agent.v1.Turn.
+ * Use `create(TurnSchema)` to create a new message.
+ */
+export const TurnSchema: GenMessage<Turn> = /*@__PURE__*/
+  messageDesc(file_agent_v1_agent, 4);
 
 /**
  * @generated from message agent.v1.Job
@@ -200,6 +262,31 @@ export type Job = Message<"agent.v1.Job"> & {
    * @generated from field: int32 target = 13;
    */
   target: number;
+
+  /**
+   * @generated from field: repeated agent.v1.Turn turns = 14;
+   */
+  turns: Turn[];
+
+  /**
+   * @generated from field: string notice = 15;
+   */
+  notice: string;
+
+  /**
+   * @generated from field: string destination = 16;
+   */
+  destination: string;
+
+  /**
+   * @generated from field: string destination_name = 17;
+   */
+  destinationName: string;
+
+  /**
+   * @generated from field: string query = 18;
+   */
+  query: string;
 };
 
 /**
@@ -207,7 +294,7 @@ export type Job = Message<"agent.v1.Job"> & {
  * Use `create(JobSchema)` to create a new message.
  */
 export const JobSchema: GenMessage<Job> = /*@__PURE__*/
-  messageDesc(file_agent_v1_agent, 4);
+  messageDesc(file_agent_v1_agent, 5);
 
 /**
  * @generated from message agent.v1.GetModelRequest
@@ -220,7 +307,7 @@ export type GetModelRequest = Message<"agent.v1.GetModelRequest"> & {
  * Use `create(GetModelRequestSchema)` to create a new message.
  */
 export const GetModelRequestSchema: GenMessage<GetModelRequest> = /*@__PURE__*/
-  messageDesc(file_agent_v1_agent, 5);
+  messageDesc(file_agent_v1_agent, 6);
 
 /**
  * @generated from message agent.v1.StartModelRequest
@@ -233,7 +320,7 @@ export type StartModelRequest = Message<"agent.v1.StartModelRequest"> & {
  * Use `create(StartModelRequestSchema)` to create a new message.
  */
 export const StartModelRequestSchema: GenMessage<StartModelRequest> = /*@__PURE__*/
-  messageDesc(file_agent_v1_agent, 6);
+  messageDesc(file_agent_v1_agent, 7);
 
 /**
  * @generated from message agent.v1.CreateJobRequest
@@ -273,6 +360,26 @@ export type CreateJobRequest = Message<"agent.v1.CreateJobRequest"> & {
    * @generated from field: string model = 7;
    */
   model: string;
+
+  /**
+   * @generated from field: string prompt = 8;
+   */
+  prompt: string;
+
+  /**
+   * @generated from field: string destination = 9;
+   */
+  destination: string;
+
+  /**
+   * @generated from field: string parent_id = 10;
+   */
+  parentId: string;
+
+  /**
+   * @generated from field: repeated agent.v1.DraftCard previous = 11;
+   */
+  previous: DraftCard[];
 };
 
 /**
@@ -280,7 +387,7 @@ export type CreateJobRequest = Message<"agent.v1.CreateJobRequest"> & {
  * Use `create(CreateJobRequestSchema)` to create a new message.
  */
 export const CreateJobRequestSchema: GenMessage<CreateJobRequest> = /*@__PURE__*/
-  messageDesc(file_agent_v1_agent, 7);
+  messageDesc(file_agent_v1_agent, 8);
 
 /**
  * @generated from message agent.v1.ListJobsRequest
@@ -293,7 +400,7 @@ export type ListJobsRequest = Message<"agent.v1.ListJobsRequest"> & {
  * Use `create(ListJobsRequestSchema)` to create a new message.
  */
 export const ListJobsRequestSchema: GenMessage<ListJobsRequest> = /*@__PURE__*/
-  messageDesc(file_agent_v1_agent, 8);
+  messageDesc(file_agent_v1_agent, 9);
 
 /**
  * @generated from message agent.v1.ListJobsResponse
@@ -310,7 +417,7 @@ export type ListJobsResponse = Message<"agent.v1.ListJobsResponse"> & {
  * Use `create(ListJobsResponseSchema)` to create a new message.
  */
 export const ListJobsResponseSchema: GenMessage<ListJobsResponse> = /*@__PURE__*/
-  messageDesc(file_agent_v1_agent, 9);
+  messageDesc(file_agent_v1_agent, 10);
 
 /**
  * @generated from message agent.v1.GetJobRequest
@@ -327,7 +434,7 @@ export type GetJobRequest = Message<"agent.v1.GetJobRequest"> & {
  * Use `create(GetJobRequestSchema)` to create a new message.
  */
 export const GetJobRequestSchema: GenMessage<GetJobRequest> = /*@__PURE__*/
-  messageDesc(file_agent_v1_agent, 10);
+  messageDesc(file_agent_v1_agent, 11);
 
 /**
  * @generated from message agent.v1.CancelJobRequest
@@ -344,7 +451,7 @@ export type CancelJobRequest = Message<"agent.v1.CancelJobRequest"> & {
  * Use `create(CancelJobRequestSchema)` to create a new message.
  */
 export const CancelJobRequestSchema: GenMessage<CancelJobRequest> = /*@__PURE__*/
-  messageDesc(file_agent_v1_agent, 11);
+  messageDesc(file_agent_v1_agent, 12);
 
 /**
  * @generated from message agent.v1.RetryJobRequest
@@ -361,7 +468,7 @@ export type RetryJobRequest = Message<"agent.v1.RetryJobRequest"> & {
  * Use `create(RetryJobRequestSchema)` to create a new message.
  */
 export const RetryJobRequestSchema: GenMessage<RetryJobRequest> = /*@__PURE__*/
-  messageDesc(file_agent_v1_agent, 12);
+  messageDesc(file_agent_v1_agent, 13);
 
 /**
  * @generated from message agent.v1.DeleteJobRequest
@@ -378,7 +485,7 @@ export type DeleteJobRequest = Message<"agent.v1.DeleteJobRequest"> & {
  * Use `create(DeleteJobRequestSchema)` to create a new message.
  */
 export const DeleteJobRequestSchema: GenMessage<DeleteJobRequest> = /*@__PURE__*/
-  messageDesc(file_agent_v1_agent, 13);
+  messageDesc(file_agent_v1_agent, 14);
 
 /**
  * @generated from message agent.v1.DeleteJobResponse
@@ -391,7 +498,7 @@ export type DeleteJobResponse = Message<"agent.v1.DeleteJobResponse"> & {
  * Use `create(DeleteJobResponseSchema)` to create a new message.
  */
 export const DeleteJobResponseSchema: GenMessage<DeleteJobResponse> = /*@__PURE__*/
-  messageDesc(file_agent_v1_agent, 14);
+  messageDesc(file_agent_v1_agent, 15);
 
 /**
  * @generated from message agent.v1.PublishJobRequest
@@ -418,7 +525,7 @@ export type PublishJobRequest = Message<"agent.v1.PublishJobRequest"> & {
  * Use `create(PublishJobRequestSchema)` to create a new message.
  */
 export const PublishJobRequestSchema: GenMessage<PublishJobRequest> = /*@__PURE__*/
-  messageDesc(file_agent_v1_agent, 15);
+  messageDesc(file_agent_v1_agent, 16);
 
 /**
  * @generated from message agent.v1.PublishJobResponse
@@ -435,12 +542,113 @@ export type PublishJobResponse = Message<"agent.v1.PublishJobResponse"> & {
  * Use `create(PublishJobResponseSchema)` to create a new message.
  */
 export const PublishJobResponseSchema: GenMessage<PublishJobResponse> = /*@__PURE__*/
-  messageDesc(file_agent_v1_agent, 16);
+  messageDesc(file_agent_v1_agent, 17);
+
+/**
+ * @generated from message agent.v1.ListDocumentsRequest
+ */
+export type ListDocumentsRequest = Message<"agent.v1.ListDocumentsRequest"> & {
+};
+
+/**
+ * Describes the message agent.v1.ListDocumentsRequest.
+ * Use `create(ListDocumentsRequestSchema)` to create a new message.
+ */
+export const ListDocumentsRequestSchema: GenMessage<ListDocumentsRequest> = /*@__PURE__*/
+  messageDesc(file_agent_v1_agent, 18);
+
+/**
+ * @generated from message agent.v1.ListDocumentsResponse
+ */
+export type ListDocumentsResponse = Message<"agent.v1.ListDocumentsResponse"> & {
+  /**
+   * @generated from field: repeated agent.v1.Document documents = 1;
+   */
+  documents: Document[];
+};
+
+/**
+ * Describes the message agent.v1.ListDocumentsResponse.
+ * Use `create(ListDocumentsResponseSchema)` to create a new message.
+ */
+export const ListDocumentsResponseSchema: GenMessage<ListDocumentsResponse> = /*@__PURE__*/
+  messageDesc(file_agent_v1_agent, 19);
+
+/**
+ * @generated from message agent.v1.GetDocumentRequest
+ */
+export type GetDocumentRequest = Message<"agent.v1.GetDocumentRequest"> & {
+  /**
+   * @generated from field: string id = 1;
+   */
+  id: string;
+};
+
+/**
+ * Describes the message agent.v1.GetDocumentRequest.
+ * Use `create(GetDocumentRequestSchema)` to create a new message.
+ */
+export const GetDocumentRequestSchema: GenMessage<GetDocumentRequest> = /*@__PURE__*/
+  messageDesc(file_agent_v1_agent, 20);
+
+/**
+ * @generated from message agent.v1.DeleteDocumentRequest
+ */
+export type DeleteDocumentRequest = Message<"agent.v1.DeleteDocumentRequest"> & {
+  /**
+   * @generated from field: string id = 1;
+   */
+  id: string;
+};
+
+/**
+ * Describes the message agent.v1.DeleteDocumentRequest.
+ * Use `create(DeleteDocumentRequestSchema)` to create a new message.
+ */
+export const DeleteDocumentRequestSchema: GenMessage<DeleteDocumentRequest> = /*@__PURE__*/
+  messageDesc(file_agent_v1_agent, 21);
+
+/**
+ * @generated from message agent.v1.DeleteDocumentResponse
+ */
+export type DeleteDocumentResponse = Message<"agent.v1.DeleteDocumentResponse"> & {
+};
+
+/**
+ * Describes the message agent.v1.DeleteDocumentResponse.
+ * Use `create(DeleteDocumentResponseSchema)` to create a new message.
+ */
+export const DeleteDocumentResponseSchema: GenMessage<DeleteDocumentResponse> = /*@__PURE__*/
+  messageDesc(file_agent_v1_agent, 22);
 
 /**
  * @generated from service agent.v1.AgentService
  */
 export const AgentService: GenService<{
+  /**
+   * @generated from rpc agent.v1.AgentService.ListDocuments
+   */
+  listDocuments: {
+    methodKind: "unary";
+    input: typeof ListDocumentsRequestSchema;
+    output: typeof ListDocumentsResponseSchema;
+  },
+  /**
+   * @generated from rpc agent.v1.AgentService.GetDocument
+   */
+  getDocument: {
+    methodKind: "unary";
+    input: typeof GetDocumentRequestSchema;
+    output: typeof DocumentSchema;
+  },
+  /**
+   * @generated from rpc agent.v1.AgentService.DeleteDocument
+   */
+  deleteDocument: {
+    methodKind: "unary";
+    input: typeof DeleteDocumentRequestSchema;
+    output: typeof DeleteDocumentResponseSchema;
+  },
   /**
    * @generated from rpc agent.v1.AgentService.GetModel
    */

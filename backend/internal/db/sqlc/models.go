@@ -10,6 +10,15 @@ import (
 	"time"
 )
 
+type AgentDocument struct {
+	ID        string          `json:"id"`
+	UserID    int64           `json:"user_id"`
+	Name      string          `json:"name"`
+	Body      string          `json:"body"`
+	Summaries json.RawMessage `json:"summaries"`
+	CreatedAt time.Time       `json:"created_at"`
+}
+
 type AgentJob struct {
 	ID        string          `json:"id"`
 	UserID    int64           `json:"user_id"`
@@ -27,6 +36,7 @@ type AgentJob struct {
 	DeckID    sql.NullString  `json:"deck_id"`
 	CreatedAt time.Time       `json:"created_at"`
 	UpdatedAt time.Time       `json:"updated_at"`
+	ParentID  sql.NullString  `json:"parent_id"`
 }
 
 type Card struct {

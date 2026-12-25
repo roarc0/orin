@@ -39,13 +39,15 @@ Press **F** or choose **Flag for edit** to keep studying and fix the note later.
 
 ## Deck builder
 
-Open **Agent** and enter a topic or choose **Documents**. You can paste notes and add text-based PDFs, TXT, Markdown or CSV files. Each job accepts up to eight sources, 20 MB per file and 240,000 extracted characters in total. Scans need OCR first. Choose a target of 5–40 cards and give any language or level instructions.
+Open **Agent** and describe what you want in one request. Include a count if you care about size. The model plans up to 100 cards. Choose a destination, or use **Improve with AI** on a deck. With a local model, mentioning one deck by name can preselect it. Check the destination before sending. The model can see up to 40 recent basic cards from that deck.
 
-The browser extracts text locally. Orin sends the extracted text to the configured model in sections, saves summaries and writes cards in batches. **Include web search** sends only the topic to English Wikipedia, or to Google via Serper if you set `ORIN_SERPER_API_KEY`. It uses search snippets and links. Review the sources and answers before creating a deck.
+**Attach** accepts up to eight text-based PDFs, TXT, Markdown or CSV files per request, 20 MB per file and 240,000 extracted characters in total. Scans need OCR first. Orin stores extracted text and reusable section summaries in your account’s **Documents** library. The original file stays in the browser. Deleting a document leaves material already copied to jobs and decks in place.
 
-The server saves each completed step in PostgreSQL. Reopen a job from **Decks** or **Agent → History**. After a server restart, the interrupted step can resume after its 30-second lease expires. Cancelled and failed jobs keep their progress for manual retry. Changing the model or endpoint pauses existing work until you restore the original settings and retry.
+**Web** is opt-in and separate from documents. The model turns your request into a short query for English Wikipedia, or Google via Serper if you set `ORIN_SERPER_API_KEY`. Avoid private information in web requests. Orin shows the query and snippets, and flags missing results. Check generated answers even when links are available.
 
-Draft edits and selections survive a reload in the same tab. Publishing creates the selected cards together and clears the job's working data. Source labels and links remain in the note fields. Deleting a job removes its saved material and leaves published decks intact.
+Orin saves completed steps in PostgreSQL. Reopen jobs from **Decks** or **Agent → History**. After a server restart, the interrupted step can resume after its 30-second lease expires. Cancelled and failed jobs keep progress for manual retry. Changing the model or endpoint pauses existing work until you restore the original settings and retry.
+
+Edit or deselect proposals and send a follow-up to refine the selection. Earlier versions remain accessible through the conversation. Manual changes persist across reloads in the same tab. Only approval writes to your library. New cards start due and edits retain their schedule. Approval is atomic and refuses changes to a card edited since the proposal. Published jobs retain the conversation. Delete individual versions to remove them from history.
 
 ### Model setup
 

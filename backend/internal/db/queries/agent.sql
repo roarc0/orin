@@ -1,11 +1,11 @@
 -- name: CreateAgentJob :one
-INSERT INTO agent_jobs (id, user_id, title, model, endpoint, target, total, step, work)
-VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
+INSERT INTO agent_jobs (id, user_id, title, model, endpoint, target, total, step, work, parent_id)
+VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
 RETURNING *;
 
 -- name: ListAgentJobs :many
 SELECT id, title, status, step, completed, total, model, target, created_at, deck_id, error
-FROM agent_jobs WHERE user_id = $1 ORDER BY created_at DESC;
+FROM agent_jobs j WHERE j.user_id = $1 AND NOT EXISTS (SELECT 1 FROM agent_jobs child WHERE child.parent_id=j.id AND child.user_id=j.user_id) ORDER BY created_at DESC;
 
 -- name: GetAgentJob :one
 SELECT * FROM agent_jobs WHERE id = $1 AND user_id = $2;
@@ -32,12 +32,47 @@ RETURNING *;
 UPDATE agent_jobs SET updated_at=NOW() WHERE id=$1 AND claim=$2 AND status='running';
 
 -- name: SaveAgentStep :execrows
-UPDATE agent_jobs SET status=$3, step=$4, completed=$5, error=$6, work=$7, claim='', updated_at=NOW()
+UPDATE agent_jobs SET status=$3, step=$4, completed=$5, error=$6, work=$7, title=$8, target=$9, total=$10, claim='', updated_at=NOW()
 WHERE id=$1 AND claim=$2 AND status='running';
 
 -- name: LockAgentJob :one
 SELECT * FROM agent_jobs WHERE id=$1 AND user_id=$2 FOR UPDATE;
 
 -- name: PublishAgentJob :exec
-UPDATE agent_jobs SET status='published', deck_id=$3, title=$4, work='{}', updated_at=NOW()
+UPDATE agent_jobs SET status='published', deck_id=$3, title=$4, work=$5, updated_at=NOW()
 WHERE id=$1 AND user_id=$2;
+
+-- name: SaveDocument :exec
+INSERT INTO agent_documents(id,user_id,name,body) VALUES($1,$2,$3,$4);
+
+-- name: ListDocuments :many
+SELECT id,name,char_length(body)::INT AS characters,
+       (summaries <> '{}'::jsonb) AS analyzed
+FROM agent_documents WHERE user_id=$1 ORDER BY created_at DESC;
+
+-- name: GetDocument :one
+SELECT * FROM agent_documents WHERE id=$1 AND user_id=$2;
+
+-- name: SaveDocumentSummary :exec
+UPDATE agent_documents SET summaries=summaries || sqlc.arg(summary)::jsonb
+WHERE id=$1 AND user_id=$2;
+
+-- name: DeleteDocument :execrows
+DELETE FROM agent_documents WHERE id=$1 AND user_id=$2;
+
+-- name: AgentDeckNotes :many
+SELECT n.public_id, COALESCE(n.fields->>'front','')::text AS front, COALESCE(n.fields->>'back','')::text AS back
+FROM notes n JOIN decks d ON n.deck_id=d.id JOIN card_types t ON t.id=n.card_type_id
+WHERE d.user_id=$1 AND d.public_id=$2 AND t.name='basic'
+ORDER BY n.updated_at DESC LIMIT 40;
+
+-- name: ApplyAgentEdit :execrows
+UPDATE notes n SET fields = n.fields || sqlc.arg(changes)::jsonb, updated_at=NOW()
+FROM decks d, card_types t
+WHERE d.id=n.deck_id AND d.user_id=$1 AND d.public_id=$2 AND t.id=n.card_type_id AND t.name='basic'
+AND n.public_id=$3 AND n.fields->>'front'=sqlc.arg(original_front)::text AND n.fields->>'back'=sqlc.arg(original_back)::text;
+
+-- name: AgentFrontExists :one
+SELECT EXISTS(SELECT 1 FROM notes n JOIN decks d ON d.id=n.deck_id
+WHERE d.user_id=$1 AND d.public_id=$2 AND n.public_id<>$3
+AND lower(trim(n.fields->>'front'))=lower(trim(sqlc.arg(front)::text)));

@@ -15,6 +15,10 @@ message Model {
 message Document {
   string name = 1;
   string text = 2;
+  string id = 3;
+  int32 characters = 4;
+  bool analyzed = 5;
+  repeated Source summaries = 6;
 }
 
 message Source {
@@ -28,6 +32,15 @@ message DraftCard {
   string back = 2;
   // One-based index into the sources, or zero for a topic-only draft.
   int32 source = 3;
+  string note_id = 4;
+  string original_front = 5;
+  string original_back = 6;
+}
+
+message Turn {
+  string request = 1;
+  string reply = 2;
+  string job_id = 3;
 }
 
 message Job {
@@ -44,6 +57,11 @@ message Job {
   repeated Source sources = 11;
   repeated DraftCard cards = 12;
   int32 target = 13;
+  repeated Turn turns = 14;
+  string notice = 15;
+  string destination = 16;
+  string destination_name = 17;
+  string query = 18;
 }
 message GetModelRequest {}
 message StartModelRequest {}
@@ -55,6 +73,10 @@ message CreateJobRequest {
   int32 target = 5;
   string endpoint = 6;
   string model = 7;
+  string prompt = 8;
+  string destination = 9;
+  string parent_id = 10;
+  repeated DraftCard previous = 11;
 }
 message ListJobsRequest {}
 message ListJobsResponse { repeated Job jobs = 1; }
@@ -70,7 +92,16 @@ message PublishJobRequest {
 }
 message PublishJobResponse { string deck_id = 1; }
 
+message ListDocumentsRequest {}
+message ListDocumentsResponse { repeated Document documents = 1; }
+message GetDocumentRequest { string id = 1; }
+message DeleteDocumentRequest { string id = 1; }
+message DeleteDocumentResponse {}
+
 service AgentService {
+  rpc ListDocuments(ListDocumentsRequest) returns (ListDocumentsResponse);
+  rpc GetDocument(GetDocumentRequest) returns (Document);
+  rpc DeleteDocument(DeleteDocumentRequest) returns (DeleteDocumentResponse);
   rpc GetModel(GetModelRequest) returns (Model);
   rpc StartModel(StartModelRequest) returns (Model);
   rpc CreateJob(CreateJobRequest) returns (Job);

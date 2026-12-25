@@ -51,13 +51,13 @@
 <header class="mb-6 flex flex-wrap items-center justify-between gap-3">
   <div>
     <h1 class="text-3xl font-semibold tracking-tight">Deck builder</h1>
-    <p class="mt-1 text-base-content/70">Turn a topic or study material into flashcards.</p>
+    <p class="mt-1 text-base-content/70">Create a deck or improve one you already study.</p>
   </div>
-  {#if id}<a class="btn btn-primary" href="/agent"><Plus size={16} /> New draft</a>{/if}
+  {#if id}<a class="btn btn-primary" href="/agent"><Plus size={16} /> New request</a>{/if}
 </header>
 
-<div class="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-6">
-  <aside class="surface min-w-0 rounded-2xl p-4 shadow-none lg:col-start-2 lg:row-start-1 sm:p-5">
+<div class="workspace grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-6">
+  <aside class="surface min-w-0 rounded-2xl px-4 py-2 shadow-none lg:col-start-2 lg:row-start-1 lg:p-5">
     <div class="flex items-center justify-between gap-2">
       <h2 class="flex items-center gap-2 font-semibold"><Cpu size={18} /> Model</h2>
       <span class="ml-auto flex items-center gap-1.5 text-sm" role="status">
@@ -69,8 +69,8 @@
       </button>
     </div>
     {#if model}
-      <p class="mt-2 text-sm font-medium [overflow-wrap:anywhere]">{model.name} · {model.local ? 'Local' : 'Remote'}</p>
-      <p class="mt-1 text-xs text-base-content/65 [overflow-wrap:anywhere]">{model.endpoint}</p>
+      <p class="mb-1 text-xs font-medium [overflow-wrap:anywhere] lg:mt-2 lg:text-sm">{model.name} · {model.local ? 'Local' : 'Remote'}</p>
+      <p class="mt-1 hidden text-xs text-base-content/65 [overflow-wrap:anywhere] lg:block">{model.endpoint}</p>
       {#if model.canStart}
         <button class="btn btn-soft btn-primary mt-3 w-full" disabled={checking} onclick={() => check(true)}>Start local model</button>
       {:else if model.status === 'starting'}
@@ -85,7 +85,7 @@
 
   <div class="min-w-0 lg:col-start-1 lg:row-span-3 lg:row-start-1">
     {#if id}
-      {#key id}<JobDetail {id} ready={model?.status === 'ready'} />{/key}
+      {#key id}<JobDetail {id} {model} />{/key}
     {:else}
       <Composer {model} />
     {/if}
@@ -106,7 +106,7 @@
           aria-current={job.id === id ? 'page' : undefined}>
           <p class="truncate text-sm font-semibold">{job.title}</p>
           <div class="mt-1 flex justify-between gap-2 text-xs text-base-content/75">
-            <span class="capitalize">{isActive(job) ? job.completed + ' of ' + job.total + ' steps' : job.status === 'ready' ? 'Ready to review' : job.status}</span>
+            <span>{isActive(job) ? job.completed + ' of ' + job.total + ' steps' : job.status === 'ready' ? 'Ready to review' : job.status}</span>
             <time datetime={job.createdAt}>{new Date(job.createdAt).toLocaleDateString(undefined,{month:'short',day:'numeric'})}</time>
           </div>
           {#if isActive(job)}
@@ -117,3 +117,15 @@
     </div>
   </aside>
 </div>
+
+<style>
+  @media (min-width: 1024px) {
+    .workspace:has(:global(.proposal)) {
+      grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    }
+    .workspace:has(:global(.proposal)) > div {
+      grid-area: 1 / 1 / 2 / -1;
+    }
+    .workspace:has(:global(.proposal)) > aside:first-child { grid-area: 2 / 1; }
+  }
+</style>
