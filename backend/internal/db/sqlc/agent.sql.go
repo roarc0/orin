@@ -354,9 +354,18 @@ SELECT j.id, j.title, j.status, j.step, j.completed, j.total, j.model, j.target,
     (d.id IS NULL AND COALESCE(NULLIF(j.review->>'Deck',''),j.work->>'Destination','') <> '')::boolean AS missing_deck
 FROM agent_jobs j
 LEFT JOIN decks d ON d.user_id=j.user_id AND d.public_id=COALESCE(j.deck_id,j.work->>'Destination')
-WHERE j.user_id=$1 AND NOT EXISTS (SELECT 1 FROM agent_jobs child WHERE child.parent_id=j.id AND child.user_id=j.user_id)
+WHERE j.user_id=$1
+  AND ($2::text='' OR strpos(lower(concat_ws(' ', j.title, d.name)),lower($2))>0
+       OR EXISTS (SELECT 1 FROM jsonb_array_elements(NULLIF(j.work->'Turns','null'::jsonb)) turn
+                  WHERE strpos(lower(concat_ws(' ', turn->>'request', turn->>'reply')),lower($2))>0))
+  AND NOT EXISTS (SELECT 1 FROM agent_jobs child WHERE child.parent_id=j.id AND child.user_id=j.user_id)
 ORDER BY j.created_at DESC
 `
+
+type ListAgentJobsParams struct {
+	UserID int64  `json:"user_id"`
+	Search string `json:"search"`
+}
 
 type ListAgentJobsRow struct {
 	ID              string         `json:"id"`
@@ -377,8 +386,8 @@ type ListAgentJobsRow struct {
 	MissingDeck     bool           `json:"missing_deck"`
 }
 
-func (q *Queries) ListAgentJobs(ctx context.Context, userID int64) ([]ListAgentJobsRow, error) {
-	rows, err := q.db.QueryContext(ctx, listAgentJobs, userID)
+func (q *Queries) ListAgentJobs(ctx context.Context, arg ListAgentJobsParams) ([]ListAgentJobsRow, error) {
+	rows, err := q.db.QueryContext(ctx, listAgentJobs, arg.UserID, arg.Search)
 	if err != nil {
 		return nil, err
 	}

@@ -77,7 +77,7 @@ func (h *AgentHandler) ListJobs(ctx context.Context, req *connect.Request[pb.Lis
 	if err != nil {
 		return nil, err
 	}
-	return agentResponse(h.service.List(ctx, uid))
+	return agentResponse(h.service.List(ctx, uid, req.Msg.Query))
 }
 
 func (h *AgentHandler) GetJob(ctx context.Context, req *connect.Request[pb.GetJobRequest]) (*connect.Response[pb.Job], error) {

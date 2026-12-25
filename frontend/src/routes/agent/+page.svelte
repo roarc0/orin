@@ -21,9 +21,26 @@
   let query = $state('');
   let filter = $state('All');
   let expanded = $state(false);
+  let results = $state.raw<Set<string>>();
+  let searchFailed = $state(false);
+  $effect(() => {
+    const term = query.trim();
+    const jobs = activity.jobs;
+    results = undefined;
+    searchFailed = false;
+    if (!term || !jobs.length) return;
+    const controller = new AbortController();
+    const timeout = setTimeout(async () => {
+      try {
+        const response = await agentClient.listJobs({query:term}, {signal:controller.signal, timeoutMs:10000});
+        if (!controller.signal.aborted) results = new Set(response.jobs.map(j => j.id));
+      } catch { if (!controller.signal.aborted) searchFailed = true; }
+    }, 200);
+    return () => {clearTimeout(timeout); controller.abort();};
+  });
   const matches = $derived(activity.jobs.filter(job =>
     (filter === 'All' || (filter === 'Running' ? isActive(job) : job.pending > 0)) &&
-    (job.title + ' ' + job.destinationName).toLowerCase().includes(query.trim().toLowerCase())
+    (!query.trim() || results?.has(job.id) || (job.title+' '+job.destinationName).toLowerCase().includes(query.trim().toLowerCase()))
   ));
   let model = $state.raw<Model | null>(null);
   let checking = $state(false);
@@ -98,7 +115,7 @@
           <span class="text-sm font-medium text-primary">{job.pending} pending</span><ArrowRight size={16} class="text-primary"/>
         </a>
       {:else}
-        <p class="p-5" role="status">No pending cards. You can revisit saved decisions in <a class="link" href="/agent">History</a>.</p>
+        <p class="p-5" role="status">No pending cards. You can revisit saved decisions in <a class="link" href="/agent">Conversations</a>.</p>
       {/each}
     {/if}
   </section>
@@ -111,7 +128,7 @@
       <span class="ml-auto text-primary">{expanded ? 'Hide' : 'Browse'}</span>
     </button>
     <div class={['mt-3 space-y-3', { 'max-lg:hidden': !expanded }]}>
-      <input type="search" class="input input-sm w-full" aria-label="Search conversations" placeholder="Search requests or decks" bind:value={query}/>
+      <input type="search" class="input input-sm w-full" aria-label="Search conversations" maxlength="500" placeholder="Search messages or decks" bind:value={query}/>
       <div class="flex gap-1">
         {#each ['All','Running','Pending'] as tab}
           <button class={['btn btn-xs rounded-full',filter === tab ? 'btn-primary btn-soft' : 'btn-ghost']}
@@ -125,6 +142,7 @@
     {:else if !activity.jobs.length}
       <p class="text-sm leading-relaxed text-base-content/65">Your drafts will appear here. You can leave while they run and come back later.</p>
     {/if}
+    {#if searchFailed}<p class="text-xs text-error" role="alert">Message search unavailable. Showing title and deck matches.</p>{/if}
     <div class="max-h-[42dvh] space-y-1 overflow-y-auto">
       {#each matches as job (job.id)}
         <a onclick={() => expanded = false} href="/agent?job={job.id}" class="block rounded-xl p-3 hover:bg-base-200 aria-[current=page]:bg-primary/10"
@@ -140,7 +158,7 @@
           {/if}
         </a>
       {:else}
-        {#if activity.jobs.length}<p class="px-2 py-4 text-sm text-base-content/65">No matching conversations.</p>{/if}
+        {#if activity.jobs.length}<p class="px-2 py-4 text-sm text-base-content/65">{query.trim() && !results && !searchFailed ? 'Searching…' : 'No matching conversations.'}</p>{/if}
       {/each}
     </div>
     </div>

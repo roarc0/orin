@@ -194,8 +194,11 @@ func detail(row db.AgentJob, err error) (*pb.Job, error) {
 	return j, nil
 }
 
-func (s *Service) List(ctx context.Context, uid int64) (*pb.ListJobsResponse, error) {
-	rows, err := s.q.ListAgentJobs(ctx, uid)
+func (s *Service) List(ctx context.Context, uid int64, query string) (*pb.ListJobsResponse, error) {
+	if len(query) > 2000 || strings.ContainsRune(query, 0) {
+		return nil, ErrInvalid
+	}
+	rows, err := s.q.ListAgentJobs(ctx, db.ListAgentJobsParams{UserID: uid, Search: strings.TrimSpace(query)})
 	if err != nil {
 		return nil, err
 	}

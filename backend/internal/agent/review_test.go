@@ -55,7 +55,7 @@ func TestImmediateReview(t *testing.T) {
 	seed(job, w, "running")
 	checkInbox := func(id, deck string, pending int32) {
 		t.Helper()
-		list, err := s.List(ctx, uid)
+		list, err := s.List(ctx, uid, "")
 		if err != nil || len(list.Jobs) != 1 {
 			t.Fatal("expected only the latest revision", list, err)
 		}
@@ -65,7 +65,7 @@ func TestImmediateReview(t *testing.T) {
 		}
 	}
 	checkInbox(job.Id, "", 1)
-	if foreign, err := s.List(ctx, -1); err != nil || len(foreign.Jobs) != 0 {
+	if foreign, err := s.List(ctx, -1, ""); err != nil || len(foreign.Jobs) != 0 {
 		t.Fatal("foreign inbox", foreign, err)
 	}
 	one := &pb.CardDecision{Number: 1, Approve: true, Front: "Good morning", Back: "A"}
@@ -103,7 +103,7 @@ func TestImmediateReview(t *testing.T) {
 		t.Fatal(job)
 	}
 	checkCount(ctx, t, conn, uid, 1, 2)
-	list, err := s.List(ctx, uid)
+	list, err := s.List(ctx, uid, "")
 	if err != nil || !list.Jobs[0].Reviewed {
 		t.Fatal(list, err)
 	}
@@ -157,13 +157,21 @@ func TestImmediateReview(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	original := work{Turns: []*pb.Turn{{JobId: first.Id, Request: "New deck"}}, Cards: []*pb.DraftCard{{Front: "Hi", Back: "A"}}}
+	original := work{Turns: []*pb.Turn{{JobId: first.Id, Request: "New deck", Reply: "Include a 10% discount"}}, Cards: []*pb.DraftCard{{Front: "Hi", Back: "A"}}}
 	seed(first, original, "ready")
 	next, err := s.Create(ctx, uid, &pb.CreateJobRequest{Model: "test", ParentId: first.Id, Prompt: "Revise"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	seed(next, original, "ready")
+	found, e := s.List(ctx, uid, "10% DISCOUNT")
+	if e != nil || len(found.Jobs) != 1 || found.Jobs[0].Id != next.Id {
+		t.Fatal(found, e)
+	}
+	foreign, e := s.List(ctx, -1, "discount")
+	if e != nil || len(foreign.Jobs) != 0 {
+		t.Fatal(foreign, e)
+	}
 	next = reviewJob(next, one)
 	first, err = s.Get(ctx, uid, first.Id)
 	if err != nil || first.Destination != next.Destination || first.ReviewVersion == 0 {

@@ -836,6 +836,7 @@ func (x *CreateJobRequest) GetReviewVersion() int32 {
 
 type ListJobsRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
+	Query         string                 `protobuf:"bytes,1,opt,name=query,proto3" json:"query,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -868,6 +869,13 @@ func (x *ListJobsRequest) ProtoReflect() protoreflect.Message {
 // Deprecated: Use ListJobsRequest.ProtoReflect.Descriptor instead.
 func (*ListJobsRequest) Descriptor() ([]byte, []int) {
 	return file_agent_v1_agent_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *ListJobsRequest) GetQuery() string {
+	if x != nil {
+		return x.Query
+	}
+	return ""
 }
 
 type ListJobsResponse struct {
@@ -1794,8 +1802,9 @@ const file_agent_v1_agent_proto_rawDesc = "" +
 	"\tparent_id\x18\n" +
 	" \x01(\tR\bparentId\x12/\n" +
 	"\bprevious\x18\v \x03(\v2\x13.agent.v1.DraftCardR\bprevious\x12%\n" +
-	"\x0ereview_version\x18\f \x01(\x05R\rreviewVersion\"\x11\n" +
-	"\x0fListJobsRequest\"5\n" +
+	"\x0ereview_version\x18\f \x01(\x05R\rreviewVersion\"'\n" +
+	"\x0fListJobsRequest\x12\x14\n" +
+	"\x05query\x18\x01 \x01(\tR\x05query\"5\n" +
 	"\x10ListJobsResponse\x12!\n" +
 	"\x04jobs\x18\x01 \x03(\v2\r.agent.v1.JobR\x04jobs\"\x1f\n" +
 	"\rGetJobRequest\x12\x0e\n" +
@@ -1859,7 +1868,9 @@ const file_agent_v1_agent_proto_rawDesc = "" +
 	"\tDeleteJob\x12\x1a.agent.v1.DeleteJobRequest\x1a\x1b.agent.v1.DeleteJobResponse\x126\n" +
 	"\tReviewJob\x12\x1a.agent.v1.ReviewJobRequest\x1a\r.agent.v1.Job\x12G\n" +
 	"\n" +
-	"PublishJob\x12\x1b.agent.v1.PublishJobRequest\x1a\x1c.agent.v1.PublishJobResponseB/Z-github.com/roarc/orin/api/go/agent/v1;agentv1b\x06proto3"
+	"PublishJob\x12\x1b.agent.v1.PublishJobRequest\x1a\x1c.agent.v1.PublishJobResponseB\x8a\x01\n" +
+	"\fcom.agent.v1B\n" +
+	"AgentProtoP\x01Z-github.com/roarc/orin/api/go/agent/v1;agentv1\xa2\x02\x03AXX\xaa\x02\bAgent.V1\xca\x02\bAgent\\V1\xe2\x02\x14Agent\\V1\\GPBMetadata\xea\x02\tAgent::V1b\x06proto3"
 
 var (
 	file_agent_v1_agent_proto_rawDescOnce sync.Once

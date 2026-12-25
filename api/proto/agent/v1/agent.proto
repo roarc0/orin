@@ -86,7 +86,7 @@ message CreateJobRequest {
   repeated DraftCard previous = 11;
   int32 review_version = 12;
 }
-message ListJobsRequest {}
+message ListJobsRequest { string query = 1; }
 message ListJobsResponse { repeated Job jobs = 1; }
 message GetJobRequest { string id = 1; }
 message CancelJobRequest { string id = 1; }

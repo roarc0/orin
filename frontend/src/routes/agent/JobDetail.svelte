@@ -114,7 +114,7 @@
           <span class="shrink-0 tabular-nums">{reviewing ? job.cards.length : job.completed} / {reviewing ? job.target : job.total}</span>
         </div>
         <progress class="progress progress-primary mt-2 h-1.5" value={reviewing ? job.cards.length : job.completed} max={reviewing ? job.target : job.total} aria-label={reviewing ? 'Cards drafted' : 'Completed steps'}></progress>
-        <p class="mt-3 hidden text-sm text-base-content/70 lg:block">Orin saves progress automatically. You can leave and return from History.</p>
+        <p class="mt-3 hidden text-sm text-base-content/70 lg:block">Orin saves progress automatically. You can leave and return from Conversations.</p>
       </div>
       <button class="btn btn-soft btn-sm lg:btn-md" disabled={busy} onclick={() => update('cancel')}>Cancel generation</button>
     {:else if job.status === 'published'}
