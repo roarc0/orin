@@ -13,6 +13,7 @@
   let { id, model }: { id: string; model: Model | null } = $props();
   const ready = $derived(model?.status === 'ready');
   let job = $state.raw<Job | null>(null);
+  const reviewing = $derived(job && (job.cards.length > 0 || (isActive(job) && job.step === 'Writing cards')));
   let busy = $state(false);
   let error = $state('');
   let confirmDelete = $state(false);
@@ -41,7 +42,7 @@
       error = '';
       if (action !== 'load' || job?.status !== result.status) void refreshJobs();
       job = result;
-      if (isActive(result)) timer = setTimeout(update, 2500);
+      if (isActive(result)) timer = setTimeout(update, result.step === 'Writing cards' ? 1000 : 2500);
     } catch (e) {
       if (!mounted || current !== revision) return;
       error = e instanceof ConnectError ? e.rawMessage : 'Could not load this job.';
@@ -59,7 +60,7 @@
   });
 </script>
 
-<section class="surface space-y-5 rounded-2xl p-4 shadow-none sm:p-6" class:reviewing={job?.status === 'ready'}>
+<section class={["surface space-y-5 rounded-2xl p-4 shadow-none sm:p-6", { reviewing }]}>
   {#if error}
     <div role="alert" class="alert alert-error">{error}<button class="btn btn-sm" onclick={() => update()}>Refresh</button></div>
   {:else if !job}
@@ -75,7 +76,7 @@
       {/if}
     </div>
     {#if job.turns.length}
-      <div class="max-h-80 space-y-3 overflow-y-auto text-sm leading-relaxed [overflow-wrap:anywhere]" use:latest>
+      <div class="max-h-80 space-y-3 overflow-y-auto text-sm leading-relaxed [overflow-wrap:anywhere]" {@attach latest}>
         {#each job.turns as turn}
           <div class="ml-auto w-fit max-w-[90%] rounded-2xl rounded-br-sm bg-primary/10 px-4 py-2.5 whitespace-pre-wrap" dir="auto">{turn.request}</div>
           {#if turn.reply}<p dir="auto" class="whitespace-pre-wrap">{turn.reply}</p>{/if}
@@ -94,7 +95,7 @@
           <span class="shrink-0 tabular-nums">{job.completed} / {job.total}</span>
         </div>
         <progress class="progress progress-primary mt-3 h-2" value={job.completed} max={job.total} aria-label="Completed steps"></progress>
-        <p class="mt-3 text-sm text-base-content/70">You can close this tab. Orin saves progress after each step.</p>
+        <p class="mt-3 text-sm text-base-content/70">Orin saves progress automatically. You can leave and return from History.</p>
       </div>
       <button class="btn btn-soft" disabled={busy} onclick={() => update('cancel')}>Cancel generation</button>
     {:else if job.status === 'published'}
@@ -125,7 +126,7 @@
       </details>
     {/if}
     </article>
-    {#if job.status === 'ready'}
+    {#if reviewing}
       <Draft {job} {model} />
     {/if}
     {#if !isActive(job)}
@@ -152,9 +153,7 @@
     }
     .reviewing :global(.proposal) {
       grid-area: 1 / 2 / 4 / 3;
-      max-height: max(34rem, calc(100dvh - 16rem));
-      overflow-y: auto;
-      padding-right: .4rem;
+      align-self: start;
       margin-bottom: 0;
     }
   }

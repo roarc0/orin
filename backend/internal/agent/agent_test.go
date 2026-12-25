@@ -339,3 +339,83 @@ func TestEmptySearchStillDrafts(t *testing.T) {
 		t.Fatal("search blocked drafting", err)
 	}
 }
+
+func TestLiveCards(t *testing.T) {
+	ctx := t.Context()
+	url := os.Getenv("DATABASE_URL")
+	if url == "" {
+		t.Skip("DATABASE_URL not set")
+	}
+	conn, err := sql.Open("pgx", url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	var uid int64
+	if err := conn.QueryRowContext(ctx, `INSERT INTO users(public_id,external_subject,email,display_name) VALUES($1,$1,'live@example.test','Live') RETURNING id`, xid.New().String()).Scan(&uid); err != nil {
+		t.Fatal(err)
+	}
+	defer conn.ExecContext(ctx, "DELETE FROM users WHERE id=$1", uid)
+	release := make(chan struct{})
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/models" {
+			fmt.Fprint(w, `{"data":[{"id":"fake"}]}`)
+			return
+		}
+		body, _ := io.ReadAll(r.Body)
+		if !strings.Contains(string(body), `"stream":true`) {
+			t.Error("missing stream flag")
+		}
+		w.Header().Set("Content-Type", "text/event-stream")
+		for _, chunk := range []string{`{"cards":[{"front":"a","back":""},{"front":"He`, `llo","back":"שלום"},{"front":"bye"`} {
+			fmt.Fprintf(w, "data: {\"choices\":[{\"delta\":{\"content\":%q}}]}\n\n", chunk)
+			w.(http.Flusher).Flush()
+		}
+		select {
+		case <-release:
+		case <-r.Context().Done():
+		}
+		fmt.Fprint(w, "data: [DONE]\n\n")
+	}))
+	defer server.Close()
+	p := &Provider{model: "fake", endpoint: server.URL, client: server.Client()}
+	s := New(conn, p)
+	job, err := s.Create(ctx, uid, &pb.CreateJobRequest{Endpoint: p.endpoint, Model: p.model, Title: "Stream", Target: 2})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := conn.ExecContext(ctx, "UPDATE agent_jobs SET status='running', claim=$2 WHERE id=$1", job.Id, xid.New().String()); err != nil {
+		t.Fatal(err)
+	}
+	row, err := s.q.GetAgentJob(ctx, db.GetAgentJobParams{ID: job.Id, UserID: uid})
+	if err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan struct{})
+	go func() { defer close(done); s.runStep(ctx, row) }()
+	defer func() { close(release); <-done }()
+	for deadline := time.Now().Add(4 * time.Second); ; time.Sleep(10 * time.Millisecond) {
+		current, err := s.Get(ctx, uid, job.Id)
+		if err != nil || current.Status != "running" || time.Now().After(deadline) {
+			t.Fatal("no live progress", current, err)
+		}
+		if len(current.Cards) == 0 {
+			continue
+		}
+		if len(current.Cards) != 1 || current.Cards[0].Front != "Hello" || current.Cards[0].Back != "שלום" {
+			t.Fatal("invalid preview", current)
+		}
+		if _, err := s.Publish(ctx, uid, &pb.PublishJobRequest{Id: job.Id, Title: job.Title, Cards: current.Cards}); !errors.Is(err, ErrDraft) {
+			t.Fatal("published partial job", err)
+		}
+		checkCount(ctx, t, conn, uid, 0, 0)
+		break
+	}
+	cancelled, err := s.Cancel(ctx, uid, job.Id)
+	if err != nil || len(cancelled.Cards) != 1 {
+		t.Fatal("lost preview on cancel", err)
+	}
+	if resumed, err := s.Retry(ctx, uid, job.Id); err != nil || len(resumed.Cards) != 1 {
+		t.Fatal("lost preview on resume", err)
+	}
+}

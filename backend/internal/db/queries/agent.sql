@@ -31,6 +31,10 @@ RETURNING *;
 -- name: HeartbeatAgentJob :execrows
 UPDATE agent_jobs SET updated_at=NOW() WHERE id=$1 AND claim=$2 AND status='running';
 
+-- name: SaveAgentCards :execrows
+UPDATE agent_jobs SET work=jsonb_set(work, '{Cards}', sqlc.arg(cards)::jsonb), updated_at=NOW()
+WHERE id=$1 AND claim=$2 AND status='running';
+
 -- name: SaveAgentStep :execrows
 UPDATE agent_jobs SET status=$3, step=$4, completed=$5, error=$6, work=$7, title=$8, target=$9, total=$10, claim='', updated_at=NOW()
 WHERE id=$1 AND claim=$2 AND status='running';

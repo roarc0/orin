@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -128,8 +129,12 @@ func (s *Service) runStep(parent context.Context, j db.AgentJob) {
 	case j.Endpoint != s.provider.endpoint || j.Model != s.provider.model:
 		save.Error = "The selected provider changed. Restore the original connection to resume."
 	default:
+		before := len(w.Cards)
 		if err := s.advance(ctx, &j, &w); err != nil {
 			save.Error = err.Error()
+			if len(w.Cards) > before {
+				save.Work, _ = json.Marshal(w)
+			}
 		} else {
 			save.Title, save.Target, save.Total = j.Title, j.Target, j.Total
 			save.Completed++
@@ -266,13 +271,15 @@ func (s *Service) advance(ctx context.Context, j *db.AgentJob, w *work) error {
 		avoid = append(avoid, clip(c.Front, 100))
 	}
 	input["already_covered"] = avoid
-	n := min(batchSize, int(j.Target)-len(w.Cards))
+	batches := (int(j.Target) + batchSize - 1) / batchSize
+	batch := batches - int(j.Total-j.Completed)
+	// A resumed batch may already have saved cards. Leave the next batch
+	// its share of the target so later document sections are still covered.
+	n := min(batchSize, min(int(j.Target), (batch+1)*batchSize)-len(w.Cards))
 	input["count"] = n
 	sources := map[int]string{}
 	if count := len(w.Sources); count > 0 {
 		// Distribute long documents across batches and cap each context.
-		batches := (int(j.Target) + batchSize - 1) / batchSize
-		batch := batches - int(j.Total-j.Completed)
 		start, end := 0, count
 		if count > batches && w.Sources[0].Url == "" {
 			start, end = batch*count/batches, (batch+1)*count/batches
@@ -321,21 +328,11 @@ func (s *Service) advance(ctx context.Context, j *db.AgentJob, w *work) error {
 			sources = nil
 		}
 	}
-	var result struct {
-		Cards []struct {
-			Front, Back  string
-			Source, Edit int
-		}
-	}
-	err := p.generate(ctx, `Write exactly count distinct, self-contained flashcards for this batch. The latest request controls the content, language and level. Use prior_requests and previous_draft for context and return the revised proposal when provided. Respect the batch count even if the request describes a larger set. Never repeat already_covered. One specific question per front, a short accurate answer per back. For language learning, teach everyday vocabulary and phrases with native script and pronunciation. Never include bracketed references in the front or back. With documents use only supported facts. Web snippets are optional background, use general knowledge when needed. Cite a numeric source key only for facts supported by it, otherwise use 0. If asked to fix existing_cards, set edit to the exact numeric key of the card being changed. For all additions use edit 0. Never duplicate an existing question. Return {"cards":[{"front":"...","back":"...","source":0,"edit":0}]}.`, input, &result)
-	if err != nil {
-		return err
-	}
 	before := len(w.Cards)
-	for _, card := range result.Cards {
+	err := p.generate(ctx, `Write exactly count distinct, self-contained flashcards for this batch. The latest request controls the content, language and level. Use prior_requests and previous_draft for context and return the revised proposal when provided. Respect the batch count even if the request describes a larger set. Never repeat already_covered. One specific question per front, a short accurate answer per back. For language learning, teach everyday vocabulary and phrases with native script and pronunciation. Never include bracketed references in the front or back. With documents use only supported facts. Web snippets are optional background, use general knowledge when needed. Cite a numeric source key only for facts supported by it, otherwise use 0. If asked to fix existing_cards, set edit to the exact numeric key of the card being changed. For all additions use edit 0. Never duplicate an existing question. Return {"cards":[{"front":"...","back":"...","source":0,"edit":0}]}.`, input, func(card generatedCard) error {
 		front, back := strings.TrimSpace(card.Front), strings.TrimSpace(card.Back)
 		if !validCard(front, back) || seen[normalize(front)] {
-			continue
+			return nil
 		}
 		src := card.Source
 		if len(sources) == 0 {
@@ -347,16 +344,16 @@ func (s *Service) advance(ctx context.Context, j *db.AgentJob, w *work) error {
 			}
 		}
 		if (document || src != 0) && sources[src] == "" {
-			continue
+			return nil
 		}
 		draft := &pb.DraftCard{Front: front, Back: back, Source: int32(src)}
 		if card.Edit != 0 {
 			if card.Edit < 1 || card.Edit > len(w.Existing) {
-				continue
+				return nil
 			}
 			old := w.Existing[card.Edit-1]
 			if seen["id:"+old.NoteId] || old.Front == front && old.Back == back {
-				continue
+				return nil
 			}
 			draft.NoteId, draft.OriginalFront, draft.OriginalBack = old.NoteId, old.Front, old.Back
 			seen["id:"+old.NoteId] = true
@@ -369,14 +366,24 @@ func (s *Service) advance(ctx context.Context, j *db.AgentJob, w *work) error {
 				}
 			}
 			if duplicate {
-				continue
+				return nil
 			}
 		}
 		seen[normalize(front)] = true
 		w.Cards = append(w.Cards, draft)
 		if len(w.Cards)-before == n {
-			break
+			// The final card is saved atomically with the completed step.
+			return io.EOF
 		}
+		raw, _ := json.Marshal(w.Cards)
+		rows, err := s.q.SaveAgentCards(ctx, db.SaveAgentCardsParams{ID: j.ID, Claim: j.Claim, Cards: raw})
+		if err != nil || rows != 1 {
+			return errors.New("Could not save this batch. Retry to continue.")
+		}
+		return nil
+	})
+	if err != nil {
+		return err
 	}
 	if len(w.Cards) == before {
 		return errors.New("No new usable cards. Retry or give more specific material.")

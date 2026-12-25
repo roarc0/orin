@@ -528,6 +528,25 @@ func (q *Queries) RetryAgentJob(ctx context.Context, arg RetryAgentJobParams) (A
 	return i, err
 }
 
+const saveAgentCards = `-- name: SaveAgentCards :execrows
+UPDATE agent_jobs SET work=jsonb_set(work, '{Cards}', $3::jsonb), updated_at=NOW()
+WHERE id=$1 AND claim=$2 AND status='running'
+`
+
+type SaveAgentCardsParams struct {
+	ID    string          `json:"id"`
+	Claim string          `json:"claim"`
+	Cards json.RawMessage `json:"cards"`
+}
+
+func (q *Queries) SaveAgentCards(ctx context.Context, arg SaveAgentCardsParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, saveAgentCards, arg.ID, arg.Claim, arg.Cards)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
 const saveAgentStep = `-- name: SaveAgentStep :execrows
 UPDATE agent_jobs SET status=$3, step=$4, completed=$5, error=$6, work=$7, title=$8, target=$9, total=$10, claim='', updated_at=NOW()
 WHERE id=$1 AND claim=$2 AND status='running'

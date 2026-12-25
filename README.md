@@ -47,7 +47,9 @@ Open **Agent** and describe what you want in one request. Include a count if you
 
 Orin saves completed steps in PostgreSQL. Reopen jobs from **Decks** or **Agent → History**. After a server restart, the interrupted step can resume after its 30-second lease expires. Cancelled and failed jobs keep progress for manual retry. Changing the model or endpoint pauses existing work until you restore the original settings and retry.
 
-Edit or deselect proposals and send a follow-up to refine the selection. Earlier versions remain accessible through the conversation. Manual changes persist across reloads in the same tab. Only approval writes to your library. New cards start due and edits retain their schedule. Approval is atomic and refuses changes to a card edited since the proposal. Published jobs retain the conversation. Delete individual versions to remove them from history.
+As cards arrive, open a row to edit it. Use the check mark to approve or the cross to reject. Press the same control again to undo. **Approve all** and **Reject all** affect every card generated so far. Later arrivals start pending. Streaming models show individual cards, while providers returning one response show a batch at a time. Decisions and edits survive reloads in the same tab.
+
+When generation finishes, **Create deck** or **Apply changes** saves only approved cards. You can also send a follow-up to revise the approved cards. With no approvals, the follow-up uses all cards except rejected ones. Earlier versions remain accessible through the conversation. New cards start due and edits retain their schedule. Approval is atomic and refuses changes to a card edited since the proposal. Published jobs retain the conversation. Delete individual versions to remove them from history.
 
 ### Model setup
 
