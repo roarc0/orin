@@ -1,6 +1,7 @@
 <script lang="ts">
   import CardText from '#lib/components/CardText.svelte';
-  import { tick, untrack } from 'svelte';
+  import { Progress } from '#lib/progress.svelte.ts';
+  import { tick, untrack, onMount } from 'svelte';
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
   import { Code, ConnectError } from '@connectrpc/connect';
@@ -17,6 +18,8 @@
     job: Job; model: Model | null; reviewed: (job: Job) => void; reload: () => void; onjob?:(id:string)=>void;
   } = $props();
   const key = untrack(() => 'draft-' + job.id);
+  const sync=new Progress(untrack(()=>'draft/'+job.id));
+  let loaded=$state(false);
   const ready = $derived(!isActive(job));
   const editable = (c: DraftCard) => ({ front:c.front, back:c.back });
   const fresh = () => ({ version:job.reviewVersion, title:job.title, cards:job.cards.map(editable) });
@@ -122,6 +125,39 @@
     try { sessionStorage.setItem(key,JSON.stringify(draft)); } catch { storageWarning = true; }
   });
 
+  // The job already persists generated cards. Only sync unsent changes.
+  function changes() {
+    const edits=draft.cards.flatMap((c,i)=>job.cards[i] && edited(i)?[{i,...c}]:[]);
+    return {version:draft.version,title:draft.title,description,request,feedback,edits};
+  }
+  onMount(()=>{
+    const before=JSON.stringify(changes());
+    void sync.load().then(payload=>{
+      if(payload!==undefined && before===JSON.stringify(changes())){
+        const saved=JSON.parse(payload||'null') as ReturnType<typeof changes>|null;
+        draft=fresh();
+        if(saved?.version===job.reviewVersion && Array.isArray(saved.edits)
+          && [saved.title,saved.description,saved.request,saved.feedback].every(v=>typeof v==='string')){
+          draft.title=saved.title;
+          description=saved.description;
+          request=saved.request;
+          feedback=saved.feedback;
+          for(const edit of saved.edits){
+            if(edit && Number.isInteger(edit.i) && draft.cards[edit.i] && typeof edit.front==='string' && typeof edit.back==='string')
+              draft.cards[edit.i]={front:edit.front,back:edit.back};
+          }
+        }
+      }
+      loaded=true;
+    });
+  });
+  $effect(()=>{
+    if(!loaded || draft.version!==job.reviewVersion) return;
+    const value=changes();
+    const dirty=value.edits.length || request || feedback || value.title!==job.title || description!==(job.suggestedDescription||job.description);
+    sync.save(dirty?JSON.stringify(value):'');
+  });
+
   async function decide(action:'approve'|'reject'|'description', index?:number) {
     if (busy) return;
     const approve = action === 'approve';
@@ -176,6 +212,7 @@
         prompt, parentId: job.id, model: model.name, endpoint: model.endpoint,
         reviewVersion: job.reviewVersion, previous: draft.cards.map(({front,back}) => ({front,back})),
       });
+      request=feedback='';
       void refreshJobs();
       if (onjob) onjob(result.id); else await goto('/agent?job=' + result.id);
     } catch (e) {
@@ -187,6 +224,7 @@
 
 <svelte:window onfocus={() => refresh++} />
 
+{#if sync.warning}<p class="text-sm" role="status">{sync.warning}</p>{/if}
 {#if job.cards.length || isActive(job)}
 <section class="proposal min-w-0 space-y-3">
   {#if !job.destination}
@@ -295,6 +333,7 @@
   </div>
   <div class="flex flex-wrap justify-between gap-1 text-xs text-base-content/70">
     <span role="status">{saving ? 'Saving…' : approved + ' saved · ' + rejected + ' rejected · ' + (job.cards.length - approved - rejected) + ' pending'}</span>
+    {#if sync.status}<span>Draft · {sync.status}</span>{/if}
     {#if storageWarning}<span>Unsaved edits may be lost on refresh.</span>{/if}
   </div>
   {#if visible.length}

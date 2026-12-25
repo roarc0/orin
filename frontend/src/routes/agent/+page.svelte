@@ -192,7 +192,7 @@
     {#if id}
       {#key id}<JobDetail {id} {model} />{/key}
     {:else}
-      <Composer {model} />
+      {#key page.url.search}<Composer {model} />{/key}
     {/if}
   </div>
 </div>

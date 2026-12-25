@@ -42,6 +42,7 @@ message GetCardsRequest {
   ReviewCardFilter filter = 4;
   string focus = 5;
   string topic = 6;
+  repeated string ids = 7;
 }
 
 message GetCardsResponse {

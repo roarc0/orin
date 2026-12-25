@@ -67,6 +67,37 @@ func TestMixedDueQueue(t *testing.T) {
 	if err != nil || len(queue) != 4 {
 		t.Fatalf("want 4 due cards, got %d, %v", len(queue), err)
 	}
+	t.Run("resume is scoped and rejects stale writes", func(t *testing.T) {
+		ids := []string{queue[0].PublicID}
+		if got, e := trainer.ByIDs(ctx, other, ids); e != nil || len(got) != 0 {
+			t.Fatal("cross-account resume", e)
+		}
+		if got, e := trainer.ByIDs(ctx, owner, ids); e != nil || len(got) != 1 || got[0].PublicID != ids[0] {
+			t.Fatal("missing card", e)
+		}
+		svc := users.NewService(q)
+		data := `{"typed":"unfinished"}`
+		saved, e := svc.SyncProgress(ctx, owner, "study", &data, 0)
+		if e != nil || saved.Revision != 1 {
+			t.Fatal("save", e)
+		}
+		if got, e := svc.SyncProgress(ctx, other, "study", nil, 0); e != nil || got.Payload != "" || got.Revision != 0 {
+			t.Fatal("cross-account progress", e)
+		}
+		if _, e := svc.SyncProgress(ctx, owner, "study", &data, 0); !errors.Is(e, users.ErrConflict) {
+			t.Fatal("stale create", e)
+		}
+		empty := ""
+		if got, e := svc.SyncProgress(ctx, owner, "study", &empty, 1); e != nil || got.Revision != 2 {
+			t.Fatal("clear", e)
+		}
+		if _, e := svc.SyncProgress(ctx, owner, "study", &data, 1); !errors.Is(e, users.ErrConflict) {
+			t.Fatal("stale update", e)
+		}
+		if _, e := svc.SyncProgress(ctx, owner, "draft/not-owned", &data, 0); !errors.Is(e, users.ErrConflict) {
+			t.Fatal("unowned draft", e)
+		}
+	})
 	for i, card := range queue {
 		if card.DeckPublicID != first && card.DeckPublicID != second {
 			t.Fatal("returned another user's card")

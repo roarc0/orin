@@ -162,3 +162,11 @@ type User struct {
 	GoogleRefresh    []byte    `json:"google_refresh"`
 	PictureCheckedAt time.Time `json:"picture_checked_at"`
 }
+
+type UserProgress struct {
+	UserID   int64          `json:"user_id"`
+	Slot     string         `json:"slot"`
+	JobID    sql.NullString `json:"job_id"`
+	Payload  string         `json:"payload"`
+	Revision int32          `json:"revision"`
+}

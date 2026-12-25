@@ -15,7 +15,8 @@
   import { clozeIds } from '#lib/cloze.ts';
   import StudyPrompt from './StudyPrompt.svelte';
   import { page } from '$app/state';
-  import { bookmark, type Bookmark } from '#lib/library.ts';
+  import { Progress } from '#lib/progress.svelte.ts';
+  import { bookmark, parseBookmark, type Bookmark } from '#lib/library.ts';
   import { grades } from '#lib/ratings.ts';
   import RatingBar from './RatingBar.svelte';
   import { swipe } from '#lib/swipe.ts';
@@ -24,6 +25,8 @@
   let rate=$state(1);
   let offset=$state('');
   let saved:Bookmark|undefined;
+  const sync=new Progress('study');
+  let typed=$state('');
 
   let { deck, decks, practice, quick, custom }: {
     custom: { minutes:number; count:number; focus:string; topic:string } | null;
@@ -63,10 +66,28 @@
     : Math.max(completed + cards.length, practice && deck ? deck.cardCount - deck.suspendedCount : due+initialDone));
   const checkingRemaining = $derived(quick && completed === 10 && !retrying);
 
+  async function restoreExtras(b:Bookmark) {
+    const ids=[...new Set([...(b.missed??[]),...(b.retrying?b.ids:[]),...(b.last?[b.last.card]:[])])];
+    const byId=new Map<string,ReviewCard>();
+    for(let i=0;i<ids.length;i+=100){
+      const res=await reviewClient.getCards({ids:ids.slice(i,i+100)});
+      for(const row of res.cards) byId.set(row.id,row);
+    }
+    missed=(b.missed??[]).flatMap(id=>byId.get(id)??[]);
+    const prior=b.last && byId.get(b.last.card);
+    if(b.last && prior) last={...b.last,id:BigInt(b.last.id),card:prior};
+    if(b.retrying) cards=b.ids.flatMap(id=>byId.get(id)??[]);
+  }
+
   async function loadCards() {
     loading = true;
     error = '';
     try {
+      if (saved) await restoreExtras(saved);
+      if (retrying) {
+        if (saved) restoreAnswer(saved);
+        return;
+      }
       if (checkingRemaining) {
         const latest = await deckClient.listDecks({});
         remaining = latest.decks.reduce((sum, d) => sum + d.dueCount, 0);
@@ -89,8 +110,7 @@
         const byId=new Map(cards.map(c=>[c.id,c]));
         const current=ids.flatMap(id=>byId.get(id)??[]);
         cards=practice ? current : [...current,...cards.filter(c=>!ids.includes(c.id))];
-        revealed=saved.revealed && cards[0]?.id===ids[0];
-        saved=undefined;
+        restoreAnswer(saved);
       }
     } catch {
       error = checkingRemaining
@@ -101,27 +121,50 @@
     }
   }
 
+  function restoreAnswer(b:Bookmark) {
+    const same=cards[0]?.id===b.ids[0];
+    revealed=same && b.revealed;
+    typed=same && mode==='write'?b.typed??'':'';
+    saved=undefined;
+  }
+
   onMount(() => {
-    const resume=!custom && page.url.searchParams.has('resume') && bookmark(owner);
-    if(resume && resume.deck===(deck?.id??'') && resume.practice===practice && resume.quick===quick){
-      saved=resume;
-      completed=initialDone=resume.completed;
-      ratings=resume.ratings;
-      mode=resume.mode;
-      elapsed=resume.elapsed ?? 0;
-      pageToken=resume.offset;
-    }
-    void loadCards();
+    let disposed=false;
+    void sync.load().then(payload=>{
+      if(disposed) return;
+      const resume=page.url.searchParams.has('resume') && (payload===undefined?bookmark(owner):parseBookmark(payload));
+      if(resume && resume.deck===(deck?.id??'') && resume.practice===practice && resume.quick===quick
+        && JSON.stringify(resume.custom??null)===JSON.stringify(custom)){
+        saved=resume;
+        completed=initialDone=resume.completed;
+        ratings=resume.ratings;
+        mode=resume.mode;
+        elapsed=resume.elapsed ?? 0;
+        pageToken=resume.offset;
+        retrying=!!resume.retrying;
+      }
+      void loadCards();
+    });
     const timer = setInterval(() => {
       if (card && !loading && !saving && !document.hidden) elapsed++;
     },1000);
-    return () => clearInterval(timer);
+    return () => {disposed=true;clearInterval(timer)};
   });
 
-  $effect(()=>{
-    if(custom || loading || error || retrying) return;
-    bookmark(owner,card?{deck:deck?.id??'',practice,quick,completed,ratings,ids:cards.map(c=>c.id),offset,revealed,mode,elapsed:untrack(()=>elapsed)}:null);
-  });
+  function checkpoint() {
+    if(loading || error) return;
+    const base={deck:deck?.id??'',practice,quick,custom,mode,offset};
+    const value:Bookmark|null=card?{
+      ...base,completed,ratings,ids:cards.map(c=>c.id),revealed,typed,retrying,
+      missed:missed.map(c=>c.id),elapsed:untrack(()=>elapsed),
+      last:last?{card:last.card.id,id:String(last.id),rating:last.rating,next:last.next}:undefined
+    }:missed.length?{
+      ...base,completed:0,ratings:[],ids:missed.map(c=>c.id),revealed:false,retrying:true
+    }:null;
+    bookmark(owner,value);
+    sync.save(value?JSON.stringify(value):'',typed && !revealed?300:0);
+  }
+  $effect(checkpoint);
 
   function clearUndo() {
     last = null;
@@ -198,6 +241,7 @@
     undoError = '';
     try {
       await reviewClient.undoReview({ reviewId: previous.id });
+      typed='';
       cards = [previous.card, ...cards];
       completed--;
       remaining = 0;
@@ -251,6 +295,7 @@
       }
     }
     flagError = '';
+    typed='';
     completed++;
     revealed = false;
     const finished = !retrying && custom && (custom.count ? completed>=custom.count : left===0);
@@ -303,15 +348,19 @@
   {#if undoError}<p class="mt-2 text-center text-sm text-error" role="alert">{undoError}</p>{/if}
 {/snippet}
 
+<svelte:document onvisibilitychange={()=>{if(document.hidden && card && duration) checkpoint()}}/>
 <section class="trainer mx-auto max-w-3xl">
   <header class="mb-4 flex items-center justify-between gap-3">
-    <a class="btn btn-ghost btn-sm -ml-2" href="/decks"><ArrowLeft size={17} /> Exit</a>
+    <a class="btn btn-ghost btn-sm -ml-2" href="/decks" onclick={()=>{if(duration) checkpoint()}}><ArrowLeft size={17} /> Exit</a>
     <h1 class="truncate text-base font-semibold">{deck?.name ?? (custom ? custom.topic || (practice?'Focused practice':'Custom review') : quick ? 'Quick review' : 'Daily review')}</h1>
     <span class="shrink-0 text-sm font-medium tabular-nums text-base-content/70">
       {#if card && duration && !retrying}{completed} done · {left ? Math.floor(left/60)+':'+String(left%60).padStart(2,'0') : 'Last card'}
       {:else if card}{completed + 1} of {total}{:else}{completed} done{/if}
     </span>
   </header>
+  {#if sync.warning}
+    <p class="mb-3 text-center text-sm" role="status">{sync.warning} <a class="link" href="/decks">Back to decks</a></p>
+  {/if}
 
   {#if loading}
     <div class="grid min-h-64 place-items-center" role="status">
@@ -329,8 +378,9 @@
     <div class="mb-3 h-1.5 overflow-hidden rounded-full bg-base-300">
       <div class="h-full bg-primary motion-safe:transition-all" style:width={(duration && !retrying ? 100*(1-left/duration) : 100*completed/total) + '%'}></div>
     </div>
-    <div class="mb-3 flex justify-end">
-      <select class="select select-sm w-auto border-base-300 bg-base-100" aria-label="Study mode" bind:value={mode} disabled={saving} onchange={()=>revealed=false}>
+    <div class="mb-3 flex items-center justify-between gap-2">
+      <span class="text-xs text-base-content/65" title="Study progress in this account">{sync.status}</span>
+      <select class="select select-sm w-auto border-base-300 bg-base-100" aria-label="Study mode" bind:value={mode} disabled={saving} onchange={()=>{revealed=false;typed=''}}>
         <option value="standard">Standard review</option>
         <option value="reverse">Reverse sides</option>
         <option value="listen">Listen first</option>
@@ -355,7 +405,7 @@
       {/if}
       <div class="my-auto py-6 [overflow-wrap:anywhere]" aria-live="polite" aria-atomic="true">
         {#key card.id+mode}
-          <StudyPrompt {front} {back} {active} {mode} bind:revealed deckId={card.deckId} bind:rate/>
+          <StudyPrompt {front} {back} {active} {mode} bind:typed bind:revealed deckId={card.deckId} bind:rate/>
         {/key}
         {#if revealed}
           <div class="mt-5">{#key card.id}<CardTutor {card} onedit={tutorEdit}/>{/key}</div>

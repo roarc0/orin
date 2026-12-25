@@ -3,10 +3,9 @@
   import CardText from './CardText.svelte';
   import ReadAloud from './ReadAloud.svelte';
   import { compare,sides } from '#lib/practice.ts';
-  let {front,back,active,mode,revealed=$bindable(),deckId,rate=$bindable()}:{
-    front:string; back:string;active?:number;mode:string;revealed:boolean;deckId:string;rate:number;
+  let {front,back,active,mode,typed=$bindable(''),revealed=$bindable(),deckId,rate=$bindable()}:{
+    front:string; back:string;active?:number;mode:string;typed?:string;revealed:boolean;deckId:string;rate:number;
   }=$props();
-  let typed=$state('');
   const content=$derived(sides(front,back,active));
   const reversed=$derived(!active && !!content.answer && (mode==='reverse'||mode==='listen'));
   const listening=$derived(mode==='listen' && reversed);

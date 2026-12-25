@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Progress } from '#lib/progress.svelte.ts';
   import { onMount, untrack } from 'svelte';
   import { page } from '$app/state';
   import { goto } from '$app/navigation';
@@ -39,7 +40,19 @@
   });
   const selected = $derived(decks.find(d => d.id === destination));
 
+  const sync=new Progress('composer');
+  let loaded=$state(false);
+  $effect(()=>{
+    if(loaded && !audit) sync.save(prompt?JSON.stringify({prompt}):'');
+  });
   onMount(() => {
+    if(!initial && !audit && !page.url.searchParams.has('deck')){
+      void sync.load().then(payload=>{
+        const text=JSON.parse(payload || '{}').prompt;
+        if(!prompt && typeof text==='string') prompt=text;
+        loaded=true;
+      });
+    }
     deckClient.listDecks({}).then(r => decks = r.decks).catch(() => error = 'Could not load decks. Refresh to try again.').finally(() => loading = false);
   });
 
@@ -77,6 +90,7 @@
         audit, prompt:audit?"":prompt.trim(), destination, documents:files.map(({id,name,text}) => ({id,name,text})),
         searchProvider: search ? model.searchProvider : '', endpoint:model.endpoint, model:model.name,
       });
+      if(loaded){prompt='';sync.save('',0)}
       void refreshJobs();
       await goto('/agent?job=' + job.id);
     } catch (e) {
@@ -102,6 +116,8 @@
       aria-label="Request" maxlength="4000" required bind:value={prompt}
       placeholder="What should we study? Try “Teach me everyday Hebrew with pronunciation and short examples.”"
       onkeydown={e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) e.currentTarget.form?.requestSubmit(); }}></textarea>
+    {#if sync.warning}<p role="status" class="text-sm">{sync.warning}</p>
+    {:else if sync.status}<p class="mb-2 text-xs text-base-content/65">Request text · {sync.status}</p>{/if}
     {#each files as file}
       <div class="mb-2 flex min-w-0 items-center gap-2 rounded-lg bg-base-200 px-2 text-sm">
         <FileText size={16} /><span class="min-w-0 flex-1 truncate">{file.name}</span>

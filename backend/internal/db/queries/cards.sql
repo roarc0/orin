@@ -24,7 +24,8 @@ JOIN notes n ON n.id = c.note_id
 JOIN card_types ct ON ct.id = n.card_type_id
 JOIN decks d ON d.id = n.deck_id
 WHERE (d.public_id = sqlc.arg(deck_public_id)
-       OR (sqlc.arg(deck_public_id)::text = '' AND NOT d.archived AND (sqlc.arg(filter)::int = 1 OR sqlc.arg(focus)::text <> '')))
+       OR (sqlc.arg(deck_public_id)::text = '' AND NOT d.archived AND (sqlc.arg(filter)::int = 1 OR sqlc.arg(focus)::text <> '' OR sqlc.arg(selected)::text <> '')))
+  AND (sqlc.arg(selected)::text = '' OR c.public_id = ANY(string_to_array(sqlc.arg(selected), ',')))
   AND (sqlc.arg(topic)::text = '' OR sqlc.arg(topic) = ANY(regexp_split_to_array(trim(d.topics), '\s*,\s*')))
   AND (sqlc.arg(focus)::text = '' OR (sqlc.arg(focus)='weak' AND c.lapses >= 2)
        OR (sqlc.arg(focus)='recent' AND EXISTS (SELECT 1 FROM review_logs l

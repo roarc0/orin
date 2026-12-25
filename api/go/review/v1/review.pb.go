@@ -255,6 +255,7 @@ type GetCardsRequest struct {
 	Filter        ReviewCardFilter `protobuf:"varint,4,opt,name=filter,proto3,enum=review.v1.ReviewCardFilter" json:"filter,omitempty"`
 	Focus         string           `protobuf:"bytes,5,opt,name=focus,proto3" json:"focus,omitempty"`
 	Topic         string           `protobuf:"bytes,6,opt,name=topic,proto3" json:"topic,omitempty"`
+	Ids           []string         `protobuf:"bytes,7,rep,name=ids,proto3" json:"ids,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -329,6 +330,13 @@ func (x *GetCardsRequest) GetTopic() string {
 		return x.Topic
 	}
 	return ""
+}
+
+func (x *GetCardsRequest) GetIds() []string {
+	if x != nil {
+		return x.Ids
+	}
+	return nil
 }
 
 type GetCardsResponse struct {
@@ -1051,7 +1059,7 @@ const file_review_v1_review_proto_rawDesc = "" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\x1a?\n" +
 	"\x11IntervalDaysEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\x05R\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\x01R\x05value:\x028\x01\"\xc0\x01\n" +
+	"\x05value\x18\x02 \x01(\x01R\x05value:\x028\x01\"\xd2\x01\n" +
 	"\x0fGetCardsRequest\x12\x17\n" +
 	"\adeck_id\x18\x01 \x01(\tR\x06deckId\x12\x14\n" +
 	"\x05limit\x18\x02 \x01(\x05R\x05limit\x12\x1d\n" +
@@ -1059,7 +1067,8 @@ const file_review_v1_review_proto_rawDesc = "" +
 	"page_token\x18\x03 \x01(\tR\tpageToken\x123\n" +
 	"\x06filter\x18\x04 \x01(\x0e2\x1b.review.v1.ReviewCardFilterR\x06filter\x12\x14\n" +
 	"\x05focus\x18\x05 \x01(\tR\x05focus\x12\x14\n" +
-	"\x05topic\x18\x06 \x01(\tR\x05topic\"g\n" +
+	"\x05topic\x18\x06 \x01(\tR\x05topic\x12\x10\n" +
+	"\x03ids\x18\a \x03(\tR\x03ids\"g\n" +
 	"\x10GetCardsResponse\x12+\n" +
 	"\x05cards\x18\x01 \x03(\v2\x15.review.v1.ReviewCardR\x05cards\x12&\n" +
 	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"\x9d\x01\n" +

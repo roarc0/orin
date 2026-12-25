@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"strings"
 	"time"
 
 	dbsqlc "github.com/roarc/orin/backend/internal/db/sqlc"
@@ -42,6 +43,10 @@ func (s *Service) Queue(ctx context.Context, userID int64, deckPublicID string, 
 		return nil, fmt.Errorf("get cards: %w", err)
 	}
 	return rows, nil
+}
+
+func (s *Service) ByIDs(ctx context.Context, userID int64, ids []string) ([]dbsqlc.GetReviewCardsRow, error) {
+	return s.q.GetReviewCards(ctx, dbsqlc.GetReviewCardsParams{UserID: userID, Filter: 2, Selected: strings.Join(ids, ","), LimitCount: int32(len(ids))})
 }
 
 type Result struct {

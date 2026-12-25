@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file user/v1/user.proto.
  */
 export const file_user_v1_user: GenFile = /*@__PURE__*/
-  fileDesc("ChJ1c2VyL3YxL3VzZXIucHJvdG8SB3VzZXIudjEitwEKBFVzZXISCgoCaWQYASABKAkSDQoFZW1haWwYAiABKAkSFAoMZGlzcGxheV9uYW1lGAMgASgJEi4KCmNyZWF0ZWRfYXQYBCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEg0KBXRoZW1lGAUgASgJEhUKDXByaW1hcnlfY29sb3IYBiABKAkSFwoPc2Vjb25kYXJ5X2NvbG9yGAcgASgJEg8KB3BpY3R1cmUYCCABKAkiFwoVR2V0Q3VycmVudFVzZXJSZXF1ZXN0IkMKFkdldEN1cnJlbnRVc2VyUmVzcG9uc2USGwoEdXNlchgBIAEoCzINLnVzZXIudjEuVXNlchIMCgRtb2RlGAIgASgJIlAKD1NldFRoZW1lUmVxdWVzdBINCgV0aGVtZRgBIAEoCRIVCg1wcmltYXJ5X2NvbG9yGAIgASgJEhcKD3NlY29uZGFyeV9jb2xvchgDIAEoCSISChBTZXRUaGVtZVJlc3BvbnNlMqEBCgtVc2VyU2VydmljZRI/CghTZXRUaGVtZRIYLnVzZXIudjEuU2V0VGhlbWVSZXF1ZXN0GhkudXNlci52MS5TZXRUaGVtZVJlc3BvbnNlElEKDkdldEN1cnJlbnRVc2VyEh4udXNlci52MS5HZXRDdXJyZW50VXNlclJlcXVlc3QaHy51c2VyLnYxLkdldEN1cnJlbnRVc2VyUmVzcG9uc2VCggEKC2NvbS51c2VyLnYxQglVc2VyUHJvdG9QAVorZ2l0aHViLmNvbS9yb2FyYy9vcmluL2FwaS9nby91c2VyL3YxO3VzZXJ2MaICA1VYWKoCB1VzZXIuVjHKAgdVc2VyXFYx4gITVXNlclxWMVxHUEJNZXRhZGF0YeoCCFVzZXI6OlYxYgZwcm90bzM", [file_google_protobuf_timestamp]);
+  fileDesc("ChJ1c2VyL3YxL3VzZXIucHJvdG8SB3VzZXIudjEitwEKBFVzZXISCgoCaWQYASABKAkSDQoFZW1haWwYAiABKAkSFAoMZGlzcGxheV9uYW1lGAMgASgJEi4KCmNyZWF0ZWRfYXQYBCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEg0KBXRoZW1lGAUgASgJEhUKDXByaW1hcnlfY29sb3IYBiABKAkSFwoPc2Vjb25kYXJ5X2NvbG9yGAcgASgJEg8KB3BpY3R1cmUYCCABKAkiFwoVR2V0Q3VycmVudFVzZXJSZXF1ZXN0IkMKFkdldEN1cnJlbnRVc2VyUmVzcG9uc2USGwoEdXNlchgBIAEoCzINLnVzZXIudjEuVXNlchIMCgRtb2RlGAIgASgJIlAKD1NldFRoZW1lUmVxdWVzdBINCgV0aGVtZRgBIAEoCRIVCg1wcmltYXJ5X2NvbG9yGAIgASgJEhcKD3NlY29uZGFyeV9jb2xvchgDIAEoCSISChBTZXRUaGVtZVJlc3BvbnNlIlcKE1N5bmNQcm9ncmVzc1JlcXVlc3QSDAoEc2xvdBgBIAEoCRIUCgdwYXlsb2FkGAIgASgJSACIAQESEAoIcmV2aXNpb24YAyABKAVCCgoIX3BheWxvYWQiOQoUU3luY1Byb2dyZXNzUmVzcG9uc2USDwoHcGF5bG9hZBgBIAEoCRIQCghyZXZpc2lvbhgCIAEoBTLuAQoLVXNlclNlcnZpY2USSwoMU3luY1Byb2dyZXNzEhwudXNlci52MS5TeW5jUHJvZ3Jlc3NSZXF1ZXN0Gh0udXNlci52MS5TeW5jUHJvZ3Jlc3NSZXNwb25zZRI/CghTZXRUaGVtZRIYLnVzZXIudjEuU2V0VGhlbWVSZXF1ZXN0GhkudXNlci52MS5TZXRUaGVtZVJlc3BvbnNlElEKDkdldEN1cnJlbnRVc2VyEh4udXNlci52MS5HZXRDdXJyZW50VXNlclJlcXVlc3QaHy51c2VyLnYxLkdldEN1cnJlbnRVc2VyUmVzcG9uc2VCggEKC2NvbS51c2VyLnYxQglVc2VyUHJvdG9QAVorZ2l0aHViLmNvbS9yb2FyYy9vcmluL2FwaS9nby91c2VyL3YxO3VzZXJ2MaICA1VYWKoCB1VzZXIuVjHKAgdVc2VyXFYx4gITVXNlclxWMVxHUEJNZXRhZGF0YeoCCFVzZXI6OlYxYgZwcm90bzM", [file_google_protobuf_timestamp]);
 
 /**
  * @generated from message user.v1.User
@@ -142,9 +142,68 @@ export const SetThemeResponseSchema: GenMessage<SetThemeResponse> = /*@__PURE__*
   messageDesc(file_user_v1_user, 4);
 
 /**
+ * @generated from message user.v1.SyncProgressRequest
+ */
+export type SyncProgressRequest = Message<"user.v1.SyncProgressRequest"> & {
+  /**
+   * @generated from field: string slot = 1;
+   */
+  slot: string;
+
+  /**
+   * Omit to read, send an empty string to clear without resetting the revision.
+   *
+   * @generated from field: optional string payload = 2;
+   */
+  payload?: string | undefined;
+
+  /**
+   * @generated from field: int32 revision = 3;
+   */
+  revision: number;
+};
+
+/**
+ * Describes the message user.v1.SyncProgressRequest.
+ * Use `create(SyncProgressRequestSchema)` to create a new message.
+ */
+export const SyncProgressRequestSchema: GenMessage<SyncProgressRequest> = /*@__PURE__*/
+  messageDesc(file_user_v1_user, 5);
+
+/**
+ * @generated from message user.v1.SyncProgressResponse
+ */
+export type SyncProgressResponse = Message<"user.v1.SyncProgressResponse"> & {
+  /**
+   * @generated from field: string payload = 1;
+   */
+  payload: string;
+
+  /**
+   * @generated from field: int32 revision = 2;
+   */
+  revision: number;
+};
+
+/**
+ * Describes the message user.v1.SyncProgressResponse.
+ * Use `create(SyncProgressResponseSchema)` to create a new message.
+ */
+export const SyncProgressResponseSchema: GenMessage<SyncProgressResponse> = /*@__PURE__*/
+  messageDesc(file_user_v1_user, 6);
+
+/**
  * @generated from service user.v1.UserService
  */
 export const UserService: GenService<{
+  /**
+   * @generated from rpc user.v1.UserService.SyncProgress
+   */
+  syncProgress: {
+    methodKind: "unary";
+    input: typeof SyncProgressRequestSchema;
+    output: typeof SyncProgressResponseSchema;
+  },
   /**
    * @generated from rpc user.v1.UserService.SetTheme
    */

@@ -306,6 +306,119 @@ func (*SetThemeResponse) Descriptor() ([]byte, []int) {
 	return file_user_v1_user_proto_rawDescGZIP(), []int{4}
 }
 
+type SyncProgressRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Slot  string                 `protobuf:"bytes,1,opt,name=slot,proto3" json:"slot,omitempty"`
+	// Omit to read, send an empty string to clear without resetting the revision.
+	Payload       *string `protobuf:"bytes,2,opt,name=payload,proto3,oneof" json:"payload,omitempty"`
+	Revision      int32   `protobuf:"varint,3,opt,name=revision,proto3" json:"revision,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SyncProgressRequest) Reset() {
+	*x = SyncProgressRequest{}
+	mi := &file_user_v1_user_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SyncProgressRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SyncProgressRequest) ProtoMessage() {}
+
+func (x *SyncProgressRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_user_v1_user_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SyncProgressRequest.ProtoReflect.Descriptor instead.
+func (*SyncProgressRequest) Descriptor() ([]byte, []int) {
+	return file_user_v1_user_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *SyncProgressRequest) GetSlot() string {
+	if x != nil {
+		return x.Slot
+	}
+	return ""
+}
+
+func (x *SyncProgressRequest) GetPayload() string {
+	if x != nil && x.Payload != nil {
+		return *x.Payload
+	}
+	return ""
+}
+
+func (x *SyncProgressRequest) GetRevision() int32 {
+	if x != nil {
+		return x.Revision
+	}
+	return 0
+}
+
+type SyncProgressResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Payload       string                 `protobuf:"bytes,1,opt,name=payload,proto3" json:"payload,omitempty"`
+	Revision      int32                  `protobuf:"varint,2,opt,name=revision,proto3" json:"revision,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SyncProgressResponse) Reset() {
+	*x = SyncProgressResponse{}
+	mi := &file_user_v1_user_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SyncProgressResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SyncProgressResponse) ProtoMessage() {}
+
+func (x *SyncProgressResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_user_v1_user_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SyncProgressResponse.ProtoReflect.Descriptor instead.
+func (*SyncProgressResponse) Descriptor() ([]byte, []int) {
+	return file_user_v1_user_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *SyncProgressResponse) GetPayload() string {
+	if x != nil {
+		return x.Payload
+	}
+	return ""
+}
+
+func (x *SyncProgressResponse) GetRevision() int32 {
+	if x != nil {
+		return x.Revision
+	}
+	return 0
+}
+
 var File_user_v1_user_proto protoreflect.FileDescriptor
 
 const file_user_v1_user_proto_rawDesc = "" +
@@ -329,8 +442,18 @@ const file_user_v1_user_proto_rawDesc = "" +
 	"\x05theme\x18\x01 \x01(\tR\x05theme\x12#\n" +
 	"\rprimary_color\x18\x02 \x01(\tR\fprimaryColor\x12'\n" +
 	"\x0fsecondary_color\x18\x03 \x01(\tR\x0esecondaryColor\"\x12\n" +
-	"\x10SetThemeResponse2\xa1\x01\n" +
-	"\vUserService\x12?\n" +
+	"\x10SetThemeResponse\"p\n" +
+	"\x13SyncProgressRequest\x12\x12\n" +
+	"\x04slot\x18\x01 \x01(\tR\x04slot\x12\x1d\n" +
+	"\apayload\x18\x02 \x01(\tH\x00R\apayload\x88\x01\x01\x12\x1a\n" +
+	"\brevision\x18\x03 \x01(\x05R\brevisionB\n" +
+	"\n" +
+	"\b_payload\"L\n" +
+	"\x14SyncProgressResponse\x12\x18\n" +
+	"\apayload\x18\x01 \x01(\tR\apayload\x12\x1a\n" +
+	"\brevision\x18\x02 \x01(\x05R\brevision2\xee\x01\n" +
+	"\vUserService\x12K\n" +
+	"\fSyncProgress\x12\x1c.user.v1.SyncProgressRequest\x1a\x1d.user.v1.SyncProgressResponse\x12?\n" +
 	"\bSetTheme\x12\x18.user.v1.SetThemeRequest\x1a\x19.user.v1.SetThemeResponse\x12Q\n" +
 	"\x0eGetCurrentUser\x12\x1e.user.v1.GetCurrentUserRequest\x1a\x1f.user.v1.GetCurrentUserResponseB\x82\x01\n" +
 	"\vcom.user.v1B\tUserProtoP\x01Z+github.com/roarc/orin/api/go/user/v1;userv1\xa2\x02\x03UXX\xaa\x02\aUser.V1\xca\x02\aUser\\V1\xe2\x02\x13User\\V1\\GPBMetadata\xea\x02\bUser::V1b\x06proto3"
@@ -347,24 +470,28 @@ func file_user_v1_user_proto_rawDescGZIP() []byte {
 	return file_user_v1_user_proto_rawDescData
 }
 
-var file_user_v1_user_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
+var file_user_v1_user_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
 var file_user_v1_user_proto_goTypes = []any{
 	(*User)(nil),                   // 0: user.v1.User
 	(*GetCurrentUserRequest)(nil),  // 1: user.v1.GetCurrentUserRequest
 	(*GetCurrentUserResponse)(nil), // 2: user.v1.GetCurrentUserResponse
 	(*SetThemeRequest)(nil),        // 3: user.v1.SetThemeRequest
 	(*SetThemeResponse)(nil),       // 4: user.v1.SetThemeResponse
-	(*timestamppb.Timestamp)(nil),  // 5: google.protobuf.Timestamp
+	(*SyncProgressRequest)(nil),    // 5: user.v1.SyncProgressRequest
+	(*SyncProgressResponse)(nil),   // 6: user.v1.SyncProgressResponse
+	(*timestamppb.Timestamp)(nil),  // 7: google.protobuf.Timestamp
 }
 var file_user_v1_user_proto_depIdxs = []int32{
-	5, // 0: user.v1.User.created_at:type_name -> google.protobuf.Timestamp
+	7, // 0: user.v1.User.created_at:type_name -> google.protobuf.Timestamp
 	0, // 1: user.v1.GetCurrentUserResponse.user:type_name -> user.v1.User
-	3, // 2: user.v1.UserService.SetTheme:input_type -> user.v1.SetThemeRequest
-	1, // 3: user.v1.UserService.GetCurrentUser:input_type -> user.v1.GetCurrentUserRequest
-	4, // 4: user.v1.UserService.SetTheme:output_type -> user.v1.SetThemeResponse
-	2, // 5: user.v1.UserService.GetCurrentUser:output_type -> user.v1.GetCurrentUserResponse
-	4, // [4:6] is the sub-list for method output_type
-	2, // [2:4] is the sub-list for method input_type
+	5, // 2: user.v1.UserService.SyncProgress:input_type -> user.v1.SyncProgressRequest
+	3, // 3: user.v1.UserService.SetTheme:input_type -> user.v1.SetThemeRequest
+	1, // 4: user.v1.UserService.GetCurrentUser:input_type -> user.v1.GetCurrentUserRequest
+	6, // 5: user.v1.UserService.SyncProgress:output_type -> user.v1.SyncProgressResponse
+	4, // 6: user.v1.UserService.SetTheme:output_type -> user.v1.SetThemeResponse
+	2, // 7: user.v1.UserService.GetCurrentUser:output_type -> user.v1.GetCurrentUserResponse
+	5, // [5:8] is the sub-list for method output_type
+	2, // [2:5] is the sub-list for method input_type
 	2, // [2:2] is the sub-list for extension type_name
 	2, // [2:2] is the sub-list for extension extendee
 	0, // [0:2] is the sub-list for field type_name
@@ -375,13 +502,14 @@ func file_user_v1_user_proto_init() {
 	if File_user_v1_user_proto != nil {
 		return
 	}
+	file_user_v1_user_proto_msgTypes[5].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_user_v1_user_proto_rawDesc), len(file_user_v1_user_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   5,
+			NumMessages:   7,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

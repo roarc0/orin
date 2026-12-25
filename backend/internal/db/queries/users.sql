@@ -47,3 +47,19 @@ UPDATE users SET picture = $2, updated_at = NOW() WHERE external_subject = $1;
 
 -- name: ForgetGoogleRefresh :exec
 UPDATE users SET google_refresh = NULL WHERE external_subject = $1;
+
+-- name: GetProgress :one
+SELECT * FROM user_progress WHERE user_id = $1 AND slot = $2;
+
+-- name: CreateProgress :one
+INSERT INTO user_progress (user_id, slot, job_id, payload)
+SELECT sqlc.arg(user_id)::bigint, sqlc.arg(slot)::text, NULLIF(sqlc.arg(job)::text, ''), sqlc.arg(payload)::text
+WHERE sqlc.arg(job)::text = '' OR EXISTS (
+    SELECT 1 FROM agent_jobs WHERE user_id = sqlc.arg(user_id) AND id = sqlc.arg(job)
+)
+ON CONFLICT DO NOTHING RETURNING *;
+
+-- name: UpdateProgress :one
+UPDATE user_progress SET payload = sqlc.arg(payload), revision = revision + 1
+WHERE user_id = sqlc.arg(user_id) AND slot = sqlc.arg(slot) AND revision = sqlc.arg(revision)
+RETURNING *;

@@ -77,6 +77,11 @@ func claim(ctx context.Context, conn *sql.DB, localSubject, account string) erro
 	if moved == 0 {
 		return errors.New("no local library to transfer")
 	}
+	// Keep study and proposal drafts with their library. Preserve unrelated request text.
+	if _, err := tx.ExecContext(ctx, `UPDATE user_progress SET user_id=$2
+ WHERE user_id=$1 AND (job_id IS NOT NULL OR slot='study')`, src, dst); err != nil {
+		return err
+	}
 	if _, err := tx.ExecContext(ctx, `UPDATE study_settings SET user_id=$2 WHERE user_id=$1
  AND NOT EXISTS (SELECT 1 FROM study_settings WHERE user_id=$2)`, src, dst); err != nil {
 		return err

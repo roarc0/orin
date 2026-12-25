@@ -1,7 +1,8 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { summarize } from '#lib/studyStats.ts';
-  import { bookmark, type Bookmark } from '#lib/library.ts';
+  import { Progress } from '#lib/progress.svelte.ts';
+  import { bookmark, parseBookmark, resumeURL, type Bookmark } from '#lib/library.ts';
   import type { Deck } from '$api/deck/v1/deck_pb.js';
   import type { StatsResponse } from '$api/review/v1/review_pb.js';
   import { reviewClient } from '#lib/api/client.ts';
@@ -23,8 +24,15 @@
   const pct=$derived(Math.min(100,Math.round(100*result.today/(goal || Math.max(1,due+result.today)))));
   const week=$derived(Array.from({length:7},(_,i)=>result.daily.get(6-i)?.reviews ?? 0));
   const selected=$derived(decks.find(d=>d.id===resume?.deck));
+  const sync=new Progress('study');
   onMount(()=>{
-    resume=bookmark(owner);
+    async function refresh() {
+      const payload=await sync.load();
+      resume=payload===undefined?bookmark(owner):parseBookmark(payload);
+    }
+    void refresh();
+    window.addEventListener('focus',refresh);
+    return ()=>window.removeEventListener('focus',refresh);
   });
   $effect(()=>{
     decks;
@@ -58,8 +66,8 @@
     </div>
     {#if held}<p class="mt-2 text-xs text-base-content/70">{held} new {held===1?'card':'cards'} held by daily limits</p>{/if}
     <div class="mt-4 flex flex-wrap gap-2">
-      {#if resume && (resume.deck ? selected && (resume.practice || selected.dueCount) : due)}
-        <a class="btn btn-primary" href={'/review?'+(resume.deck?'deck='+encodeURIComponent(resume.deck)+(resume.practice?'&practice=1':''):'session='+(resume.quick?'quick':'all'))+'&resume=1'}>Resume · {resume.completed} done <Arrow size={15}/></a>
+      {#if resume && (!resume.deck || selected) && (resume.retrying || resume.practice || (selected?.dueCount ?? due))}
+        <a class="btn btn-primary" href={resumeURL(resume)}>{resume.retrying?'Retry '+resume.ids.length+' missed':'Resume · '+resume.completed+' done'} <Arrow size={15}/></a>
         <a class="btn btn-ghost" href="/review">Other sessions</a>
       {:else if due}<DailyActions {due}/>
       {:else}<a class="btn btn-soft btn-primary" href="/review">Practice <Arrow size={15}/></a>{/if}

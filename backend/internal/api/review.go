@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"strconv"
+	"strings"
 	"time"
 
 	"connectrpc.com/connect"
@@ -34,6 +35,25 @@ func (h *ReviewHandler) GetCards(
 	u, err := h.users.ProvisionUser(ctx, p)
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInternal, err)
+	}
+	if ids := req.Msg.Ids; len(ids) > 0 {
+		if len(ids) > maxReviewCardsLimit {
+			return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("too many cards"))
+		}
+		for _, id := range ids {
+			if id == "" || len(id) > 100 || strings.Contains(id, ",") {
+				return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("invalid card id"))
+			}
+		}
+		rows, err := h.reviews.ByIDs(ctx, u.ID, ids)
+		if err != nil {
+			return nil, connect.NewError(connect.CodeInternal, err)
+		}
+		out := &reviewv1.GetCardsResponse{}
+		for _, row := range rows {
+			out.Cards = append(out.Cards, reviewCardFromRow(row))
+		}
+		return connect.NewResponse(out), nil
 	}
 	limit := req.Msg.Limit
 	if limit <= 0 {

@@ -54,3 +54,24 @@ func (h *UserHandler) SetTheme(ctx context.Context, req *connect.Request[userv1.
 	}
 	return connect.NewResponse(&userv1.SetThemeResponse{}), nil
 }
+
+func (h *UserHandler) SyncProgress(ctx context.Context, req *connect.Request[userv1.SyncProgressRequest]) (*connect.Response[userv1.SyncProgressResponse], error) {
+	p, err := requirePrincipal(ctx)
+	if err != nil {
+		return nil, err
+	}
+	u, err := h.users.ProvisionUser(ctx, p)
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, err)
+	}
+	row, err := h.users.SyncProgress(ctx, u.ID, req.Msg.Slot, req.Msg.Payload, req.Msg.Revision)
+	switch {
+	case errors.Is(err, users.ErrProgress):
+		return nil, connect.NewError(connect.CodeInvalidArgument, err)
+	case errors.Is(err, users.ErrConflict):
+		return nil, connect.NewError(connect.CodeAborted, err)
+	case err != nil:
+		return nil, connect.NewError(connect.CodeInternal, errors.New("Could not sync progress."))
+	}
+	return connect.NewResponse(&userv1.SyncProgressResponse{Payload: row.Payload, Revision: row.Revision}), nil
+}

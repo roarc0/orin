@@ -33,6 +33,9 @@ const (
 // reflection-formatted method names, remove the leading slash and convert the remaining slash to a
 // period.
 const (
+	// UserServiceSyncProgressProcedure is the fully-qualified name of the UserService's SyncProgress
+	// RPC.
+	UserServiceSyncProgressProcedure = "/user.v1.UserService/SyncProgress"
 	// UserServiceSetThemeProcedure is the fully-qualified name of the UserService's SetTheme RPC.
 	UserServiceSetThemeProcedure = "/user.v1.UserService/SetTheme"
 	// UserServiceGetCurrentUserProcedure is the fully-qualified name of the UserService's
@@ -42,6 +45,7 @@ const (
 
 // UserServiceClient is a client for the user.v1.UserService service.
 type UserServiceClient interface {
+	SyncProgress(context.Context, *connect.Request[v1.SyncProgressRequest]) (*connect.Response[v1.SyncProgressResponse], error)
 	SetTheme(context.Context, *connect.Request[v1.SetThemeRequest]) (*connect.Response[v1.SetThemeResponse], error)
 	GetCurrentUser(context.Context, *connect.Request[v1.GetCurrentUserRequest]) (*connect.Response[v1.GetCurrentUserResponse], error)
 }
@@ -57,6 +61,12 @@ func NewUserServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 	baseURL = strings.TrimRight(baseURL, "/")
 	userServiceMethods := v1.File_user_v1_user_proto.Services().ByName("UserService").Methods()
 	return &userServiceClient{
+		syncProgress: connect.NewClient[v1.SyncProgressRequest, v1.SyncProgressResponse](
+			httpClient,
+			baseURL+UserServiceSyncProgressProcedure,
+			connect.WithSchema(userServiceMethods.ByName("SyncProgress")),
+			connect.WithClientOptions(opts...),
+		),
 		setTheme: connect.NewClient[v1.SetThemeRequest, v1.SetThemeResponse](
 			httpClient,
 			baseURL+UserServiceSetThemeProcedure,
@@ -74,8 +84,14 @@ func NewUserServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 
 // userServiceClient implements UserServiceClient.
 type userServiceClient struct {
+	syncProgress   *connect.Client[v1.SyncProgressRequest, v1.SyncProgressResponse]
 	setTheme       *connect.Client[v1.SetThemeRequest, v1.SetThemeResponse]
 	getCurrentUser *connect.Client[v1.GetCurrentUserRequest, v1.GetCurrentUserResponse]
+}
+
+// SyncProgress calls user.v1.UserService.SyncProgress.
+func (c *userServiceClient) SyncProgress(ctx context.Context, req *connect.Request[v1.SyncProgressRequest]) (*connect.Response[v1.SyncProgressResponse], error) {
+	return c.syncProgress.CallUnary(ctx, req)
 }
 
 // SetTheme calls user.v1.UserService.SetTheme.
@@ -90,6 +106,7 @@ func (c *userServiceClient) GetCurrentUser(ctx context.Context, req *connect.Req
 
 // UserServiceHandler is an implementation of the user.v1.UserService service.
 type UserServiceHandler interface {
+	SyncProgress(context.Context, *connect.Request[v1.SyncProgressRequest]) (*connect.Response[v1.SyncProgressResponse], error)
 	SetTheme(context.Context, *connect.Request[v1.SetThemeRequest]) (*connect.Response[v1.SetThemeResponse], error)
 	GetCurrentUser(context.Context, *connect.Request[v1.GetCurrentUserRequest]) (*connect.Response[v1.GetCurrentUserResponse], error)
 }
@@ -101,6 +118,12 @@ type UserServiceHandler interface {
 // and JSON codecs. They also support gzip compression.
 func NewUserServiceHandler(svc UserServiceHandler, opts ...connect.HandlerOption) (string, http.Handler) {
 	userServiceMethods := v1.File_user_v1_user_proto.Services().ByName("UserService").Methods()
+	userServiceSyncProgressHandler := connect.NewUnaryHandler(
+		UserServiceSyncProgressProcedure,
+		svc.SyncProgress,
+		connect.WithSchema(userServiceMethods.ByName("SyncProgress")),
+		connect.WithHandlerOptions(opts...),
+	)
 	userServiceSetThemeHandler := connect.NewUnaryHandler(
 		UserServiceSetThemeProcedure,
 		svc.SetTheme,
@@ -115,6 +138,8 @@ func NewUserServiceHandler(svc UserServiceHandler, opts ...connect.HandlerOption
 	)
 	return "/user.v1.UserService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
+		case UserServiceSyncProgressProcedure:
+			userServiceSyncProgressHandler.ServeHTTP(w, r)
 		case UserServiceSetThemeProcedure:
 			userServiceSetThemeHandler.ServeHTTP(w, r)
 		case UserServiceGetCurrentUserProcedure:
@@ -127,6 +152,10 @@ func NewUserServiceHandler(svc UserServiceHandler, opts ...connect.HandlerOption
 
 // UnimplementedUserServiceHandler returns CodeUnimplemented from all methods.
 type UnimplementedUserServiceHandler struct{}
+
+func (UnimplementedUserServiceHandler) SyncProgress(context.Context, *connect.Request[v1.SyncProgressRequest]) (*connect.Response[v1.SyncProgressResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("user.v1.UserService.SyncProgress is not implemented"))
+}
 
 func (UnimplementedUserServiceHandler) SetTheme(context.Context, *connect.Request[v1.SetThemeRequest]) (*connect.Response[v1.SetThemeResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("user.v1.UserService.SetTheme is not implemented"))

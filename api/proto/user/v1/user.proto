@@ -29,7 +29,19 @@ message SetThemeRequest {
 }
 message SetThemeResponse {}
 
+message SyncProgressRequest {
+  string slot = 1;
+  // Omit to read, send an empty string to clear without resetting the revision.
+  optional string payload = 2;
+  int32 revision = 3;
+}
+message SyncProgressResponse {
+  string payload = 1;
+  int32 revision = 2;
+}
+
 service UserService {
+  rpc SyncProgress(SyncProgressRequest) returns (SyncProgressResponse);
   rpc SetTheme(SetThemeRequest) returns (SetThemeResponse);
   rpc GetCurrentUser(GetCurrentUserRequest) returns (GetCurrentUserResponse);
 }

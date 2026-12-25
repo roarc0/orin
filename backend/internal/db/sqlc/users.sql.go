@@ -23,6 +23,40 @@ func (q *Queries) ClaimPictureRefresh(ctx context.Context, externalSubject strin
 	return google_refresh, err
 }
 
+const createProgress = `-- name: CreateProgress :one
+INSERT INTO user_progress (user_id, slot, job_id, payload)
+SELECT $1::bigint, $2::text, NULLIF($3::text, ''), $4::text
+WHERE $3::text = '' OR EXISTS (
+    SELECT 1 FROM agent_jobs WHERE user_id = $1 AND id = $3
+)
+ON CONFLICT DO NOTHING RETURNING user_id, slot, job_id, payload, revision
+`
+
+type CreateProgressParams struct {
+	UserID  int64  `json:"user_id"`
+	Slot    string `json:"slot"`
+	Job     string `json:"job"`
+	Payload string `json:"payload"`
+}
+
+func (q *Queries) CreateProgress(ctx context.Context, arg CreateProgressParams) (UserProgress, error) {
+	row := q.db.QueryRowContext(ctx, createProgress,
+		arg.UserID,
+		arg.Slot,
+		arg.Job,
+		arg.Payload,
+	)
+	var i UserProgress
+	err := row.Scan(
+		&i.UserID,
+		&i.Slot,
+		&i.JobID,
+		&i.Payload,
+		&i.Revision,
+	)
+	return i, err
+}
+
 const createUser = `-- name: CreateUser :one
 INSERT INTO users (public_id, external_subject, email, display_name)
 VALUES ($1, $2, $3, $4)
@@ -79,6 +113,28 @@ UPDATE users SET google_refresh = NULL WHERE external_subject = $1
 func (q *Queries) ForgetGoogleRefresh(ctx context.Context, externalSubject string) error {
 	_, err := q.db.ExecContext(ctx, forgetGoogleRefresh, externalSubject)
 	return err
+}
+
+const getProgress = `-- name: GetProgress :one
+SELECT user_id, slot, job_id, payload, revision FROM user_progress WHERE user_id = $1 AND slot = $2
+`
+
+type GetProgressParams struct {
+	UserID int64  `json:"user_id"`
+	Slot   string `json:"slot"`
+}
+
+func (q *Queries) GetProgress(ctx context.Context, arg GetProgressParams) (UserProgress, error) {
+	row := q.db.QueryRowContext(ctx, getProgress, arg.UserID, arg.Slot)
+	var i UserProgress
+	err := row.Scan(
+		&i.UserID,
+		&i.Slot,
+		&i.JobID,
+		&i.Payload,
+		&i.Revision,
+	)
+	return i, err
 }
 
 const getUserByPublicID = `-- name: GetUserByPublicID :one
@@ -229,6 +285,37 @@ func (q *Queries) StartSession(ctx context.Context, arg StartSessionParams) erro
 		arg.GoogleRefresh,
 	)
 	return err
+}
+
+const updateProgress = `-- name: UpdateProgress :one
+UPDATE user_progress SET payload = $1, revision = revision + 1
+WHERE user_id = $2 AND slot = $3 AND revision = $4
+RETURNING user_id, slot, job_id, payload, revision
+`
+
+type UpdateProgressParams struct {
+	Payload  string `json:"payload"`
+	UserID   int64  `json:"user_id"`
+	Slot     string `json:"slot"`
+	Revision int32  `json:"revision"`
+}
+
+func (q *Queries) UpdateProgress(ctx context.Context, arg UpdateProgressParams) (UserProgress, error) {
+	row := q.db.QueryRowContext(ctx, updateProgress,
+		arg.Payload,
+		arg.UserID,
+		arg.Slot,
+		arg.Revision,
+	)
+	var i UserProgress
+	err := row.Scan(
+		&i.UserID,
+		&i.Slot,
+		&i.JobID,
+		&i.Payload,
+		&i.Revision,
+	)
+	return i, err
 }
 
 const updateUser = `-- name: UpdateUser :one
