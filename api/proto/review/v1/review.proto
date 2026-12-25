@@ -57,7 +57,29 @@ message SubmitReviewResponse {
 message UndoReviewRequest { int64 review_id = 1; }
 message UndoReviewResponse {}
 
+message StatsRequest { string timezone = 1; }
+message StudyDay {
+  string deck_id = 1;
+  int32 days_ago = 2;
+  int32 reviews = 3;
+  int32 missed = 4;
+}
+message DeckStats {
+  string id = 1;
+  string name = 2;
+  int32 due = 3;
+  int32 difficult = 4;
+  bool missing_history = 5;
+  repeated int32 forecast = 6;
+}
+message StatsResponse {
+  repeated StudyDay days = 1;
+  repeated DeckStats decks = 2;
+  string today = 3;
+}
+
 service ReviewService {
+  rpc Stats(StatsRequest) returns (StatsResponse);
   rpc GetCards     (GetCardsRequest)     returns (GetCardsResponse);
   rpc SubmitReview (SubmitReviewRequest) returns (SubmitReviewResponse);
   rpc UndoReview   (UndoReviewRequest)   returns (UndoReviewResponse);

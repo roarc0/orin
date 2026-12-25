@@ -167,3 +167,23 @@ func reviewCardFromRow(r dbsqlc.GetReviewCardsRow) *reviewv1.ReviewCard {
 		Flagged:      r.Flagged,
 	}
 }
+
+func (h *ReviewHandler) Stats(ctx context.Context, req *connect.Request[reviewv1.StatsRequest]) (*connect.Response[reviewv1.StatsResponse], error) {
+	p, err := requirePrincipal(ctx)
+	if err != nil {
+		return nil, err
+	}
+	zone, err := time.LoadLocation(req.Msg.Timezone)
+	if err != nil || zone == time.Local {
+		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("Unknown time zone."))
+	}
+	u, err := h.users.ProvisionUser(ctx, p)
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, err)
+	}
+	result, err := h.reviews.Stats(ctx, u.ID, time.Now(), zone)
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, errors.New("Could not load study history."))
+	}
+	return connect.NewResponse(result), nil
+}

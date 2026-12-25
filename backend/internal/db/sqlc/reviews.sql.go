@@ -72,6 +72,122 @@ func (q *Queries) RecordReview(ctx context.Context, arg RecordReviewParams) (int
 	return review_id, err
 }
 
+const studyDays = `-- name: StudyDays :many
+SELECT d.public_id, ($1::date - (l.reviewed_at AT TIME ZONE $2::text)::date)::int AS days_ago,
+    count(*)::int AS reviews, count(*) FILTER (WHERE l.rating=1)::int AS missed
+FROM review_logs l
+JOIN cards c ON c.id=l.card_id JOIN notes n ON n.id=c.note_id JOIN decks d ON d.id=n.deck_id
+WHERE d.user_id=$3
+GROUP BY d.public_id, days_ago
+`
+
+type StudyDaysParams struct {
+	Today time.Time `json:"today"`
+	Zone  string    `json:"zone"`
+	Owner int64     `json:"owner"`
+}
+
+type StudyDaysRow struct {
+	PublicID string `json:"public_id"`
+	DaysAgo  int32  `json:"days_ago"`
+	Reviews  int32  `json:"reviews"`
+	Missed   int32  `json:"missed"`
+}
+
+func (q *Queries) StudyDays(ctx context.Context, arg StudyDaysParams) ([]StudyDaysRow, error) {
+	rows, err := q.db.QueryContext(ctx, studyDays, arg.Today, arg.Zone, arg.Owner)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []StudyDaysRow
+	for rows.Next() {
+		var i StudyDaysRow
+		if err := rows.Scan(
+			&i.PublicID,
+			&i.DaysAgo,
+			&i.Reviews,
+			&i.Missed,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const studySchedule = `-- name: StudySchedule :many
+SELECT d.public_id, d.name,
+    GREATEST(0, (c.due_at AT TIME ZONE $1::text)::date - $2::date)::int AS day_index,
+    count(c.id)::int AS scheduled, count(*) FILTER (WHERE c.due_at<=$3::timestamptz)::int AS due,
+    count(*) FILTER (WHERE c.lapses>=2)::int AS difficult,
+    COALESCE(bool_or((c.last_reviewed_at IS NOT NULL OR c.repetitions>0 OR c.lapses>0)
+      AND NOT EXISTS (SELECT 1 FROM review_logs l WHERE l.card_id=c.id)),false)::boolean AS missing_history
+FROM decks d LEFT JOIN notes n ON n.deck_id=d.id
+LEFT JOIN cards c ON c.note_id=n.id AND NOT c.retired
+WHERE d.user_id=$4
+GROUP BY d.public_id,d.name,day_index ORDER BY d.name,d.public_id
+`
+
+type StudyScheduleParams struct {
+	Zone          string    `json:"zone"`
+	Today         time.Time `json:"today"`
+	CurrentTimeAt time.Time `json:"current_time_at"`
+	Owner         int64     `json:"owner"`
+}
+
+type StudyScheduleRow struct {
+	PublicID       string `json:"public_id"`
+	Name           string `json:"name"`
+	DayIndex       int32  `json:"day_index"`
+	Scheduled      int32  `json:"scheduled"`
+	Due            int32  `json:"due"`
+	Difficult      int32  `json:"difficult"`
+	MissingHistory bool   `json:"missing_history"`
+}
+
+func (q *Queries) StudySchedule(ctx context.Context, arg StudyScheduleParams) ([]StudyScheduleRow, error) {
+	rows, err := q.db.QueryContext(ctx, studySchedule,
+		arg.Zone,
+		arg.Today,
+		arg.CurrentTimeAt,
+		arg.Owner,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []StudyScheduleRow
+	for rows.Next() {
+		var i StudyScheduleRow
+		if err := rows.Scan(
+			&i.PublicID,
+			&i.Name,
+			&i.DayIndex,
+			&i.Scheduled,
+			&i.Due,
+			&i.Difficult,
+			&i.MissingHistory,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const undoReview = `-- name: UndoReview :one
 WITH target AS (
     SELECT u.user_id, u.review_id, u.due_at, u.interval_days, u.ease_factor, u.repetitions, u.lapses, u.last_reviewed_at, l.card_id, l.reviewed_at

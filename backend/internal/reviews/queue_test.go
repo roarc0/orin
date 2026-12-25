@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5/stdlib"
 	"github.com/roarc/orin/backend/internal/auth"
@@ -135,5 +136,25 @@ func TestMixedDueQueue(t *testing.T) {
 	remaining, err := trainer.GetCards(ctx, owner, "", 1, 10, 0)
 	if err != nil || len(remaining) != 3 || remaining[0].PublicID != queue[3].PublicID {
 		t.Fatalf("expected the previously studied card first among 3 remaining, got %v, %v", remaining, err)
+	}
+
+	// Rome saw two different dates at these instants, across the spring DST change.
+	now := time.Date(2026, 3, 29, 22, 10, 0, 0, time.UTC)
+	rome, err := time.LoadLocation("Europe/Rome")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = conn.ExecContext(ctx, "UPDATE review_logs SET reviewed_at=$1 WHERE id=$2", now.Add(-15*time.Minute), secondGrade.ReviewID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = conn.ExecContext(ctx, "UPDATE cards SET due_at=$1 WHERE id=$2", now.Add(24*time.Hour), before.ID); err != nil {
+		t.Fatal(err)
+	}
+	stats, err := trainer.Stats(ctx, owner, now, rome)
+	if err != nil || stats.Today != "2026-03-30" || len(stats.Decks) != 2 || len(stats.Days) != 1 || stats.Days[0].DaysAgo != 1 || stats.Days[0].Reviews != 1 || stats.Days[0].Missed != 0 {
+		t.Fatal(stats, err)
+	}
+	if stats.Decks[0].Forecast[1]+stats.Decks[1].Forecast[1] != 1 {
+		t.Fatal(stats)
 	}
 }

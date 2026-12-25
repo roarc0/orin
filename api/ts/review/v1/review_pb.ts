@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file review/v1/review.proto.
  */
 export const file_review_v1_review: GenFile = /*@__PURE__*/
-  fileDesc("ChZyZXZpZXcvdjEvcmV2aWV3LnByb3RvEglyZXZpZXcudjEigwMKClJldmlld0NhcmQSCgoCaWQYASABKAkSDwoHbm90ZV9pZBgCIAEoCRIPCgdkZWNrX2lkGAMgASgJEhEKCWNhcmRfdHlwZRgEIAEoCRIQCgh0ZW1wbGF0ZRgFIAEoCRIxCgZmaWVsZHMYBiADKAsyIS5yZXZpZXcudjEuUmV2aWV3Q2FyZC5GaWVsZHNFbnRyeRIqCgZkdWVfYXQYByABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEg4KBmlzX2R1ZRgIIAEoCBIPCgdmbGFnZ2VkGAkgASgIEj4KDWludGVydmFsX2RheXMYCiADKAsyJy5yZXZpZXcudjEuUmV2aWV3Q2FyZC5JbnRlcnZhbERheXNFbnRyeRotCgtGaWVsZHNFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBGjMKEUludGVydmFsRGF5c0VudHJ5EgsKA2tleRgBIAEoBRINCgV2YWx1ZRgCIAEoAToCOAEicgoPR2V0Q2FyZHNSZXF1ZXN0Eg8KB2RlY2tfaWQYASABKAkSDQoFbGltaXQYAiABKAUSEgoKcGFnZV90b2tlbhgDIAEoCRIrCgZmaWx0ZXIYBCABKA4yGy5yZXZpZXcudjEuUmV2aWV3Q2FyZEZpbHRlciJRChBHZXRDYXJkc1Jlc3BvbnNlEiQKBWNhcmRzGAEgAygLMhUucmV2aWV3LnYxLlJldmlld0NhcmQSFwoPbmV4dF9wYWdlX3Rva2VuGAIgASgJIkkKE1N1Ym1pdFJldmlld1JlcXVlc3QSDwoHY2FyZF9pZBgBIAEoCRIhCgZyYXRpbmcYAiABKA4yES5yZXZpZXcudjEuUmF0aW5nIloKFFN1Ym1pdFJldmlld1Jlc3BvbnNlEi8KC25leHRfZHVlX2F0GAEgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIRCglyZXZpZXdfaWQYAiABKAMiJgoRVW5kb1Jldmlld1JlcXVlc3QSEQoJcmV2aWV3X2lkGAEgASgDIhQKElVuZG9SZXZpZXdSZXNwb25zZSplCgZSYXRpbmcSFgoSUkFUSU5HX1VOU1BFQ0lGSUVEEAASEAoMUkFUSU5HX0FHQUlOEAESDwoLUkFUSU5HX0hBUkQQAhIPCgtSQVRJTkdfR09PRBADEg8KC1JBVElOR19FQVNZEAQqjgEKEFJldmlld0NhcmRGaWx0ZXISIgoeUkVWSUVXX0NBUkRfRklMVEVSX1VOU1BFQ0lGSUVEEAASGgoWUkVWSUVXX0NBUkRfRklMVEVSX0RVRRABEhoKFlJFVklFV19DQVJEX0ZJTFRFUl9BTEwQAhIeChpSRVZJRVdfQ0FSRF9GSUxURVJfTk9UX0RVRRADMvABCg1SZXZpZXdTZXJ2aWNlEkMKCEdldENhcmRzEhoucmV2aWV3LnYxLkdldENhcmRzUmVxdWVzdBobLnJldmlldy52MS5HZXRDYXJkc1Jlc3BvbnNlEk8KDFN1Ym1pdFJldmlldxIeLnJldmlldy52MS5TdWJtaXRSZXZpZXdSZXF1ZXN0Gh8ucmV2aWV3LnYxLlN1Ym1pdFJldmlld1Jlc3BvbnNlEkkKClVuZG9SZXZpZXcSHC5yZXZpZXcudjEuVW5kb1Jldmlld1JlcXVlc3QaHS5yZXZpZXcudjEuVW5kb1Jldmlld1Jlc3BvbnNlQpIBCg1jb20ucmV2aWV3LnYxQgtSZXZpZXdQcm90b1ABWi9naXRodWIuY29tL3JvYXJjL29yaW4vYXBpL2dvL3Jldmlldy92MTtyZXZpZXd2MaICA1JYWKoCCVJldmlldy5WMcoCCVJldmlld1xWMeICFVJldmlld1xWMVxHUEJNZXRhZGF0YeoCClJldmlldzo6VjFiBnByb3RvMw", [file_google_protobuf_timestamp]);
+  fileDesc("ChZyZXZpZXcvdjEvcmV2aWV3LnByb3RvEglyZXZpZXcudjEigwMKClJldmlld0NhcmQSCgoCaWQYASABKAkSDwoHbm90ZV9pZBgCIAEoCRIPCgdkZWNrX2lkGAMgASgJEhEKCWNhcmRfdHlwZRgEIAEoCRIQCgh0ZW1wbGF0ZRgFIAEoCRIxCgZmaWVsZHMYBiADKAsyIS5yZXZpZXcudjEuUmV2aWV3Q2FyZC5GaWVsZHNFbnRyeRIqCgZkdWVfYXQYByABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEg4KBmlzX2R1ZRgIIAEoCBIPCgdmbGFnZ2VkGAkgASgIEj4KDWludGVydmFsX2RheXMYCiADKAsyJy5yZXZpZXcudjEuUmV2aWV3Q2FyZC5JbnRlcnZhbERheXNFbnRyeRotCgtGaWVsZHNFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBGjMKEUludGVydmFsRGF5c0VudHJ5EgsKA2tleRgBIAEoBRINCgV2YWx1ZRgCIAEoAToCOAEicgoPR2V0Q2FyZHNSZXF1ZXN0Eg8KB2RlY2tfaWQYASABKAkSDQoFbGltaXQYAiABKAUSEgoKcGFnZV90b2tlbhgDIAEoCRIrCgZmaWx0ZXIYBCABKA4yGy5yZXZpZXcudjEuUmV2aWV3Q2FyZEZpbHRlciJRChBHZXRDYXJkc1Jlc3BvbnNlEiQKBWNhcmRzGAEgAygLMhUucmV2aWV3LnYxLlJldmlld0NhcmQSFwoPbmV4dF9wYWdlX3Rva2VuGAIgASgJIkkKE1N1Ym1pdFJldmlld1JlcXVlc3QSDwoHY2FyZF9pZBgBIAEoCRIhCgZyYXRpbmcYAiABKA4yES5yZXZpZXcudjEuUmF0aW5nIloKFFN1Ym1pdFJldmlld1Jlc3BvbnNlEi8KC25leHRfZHVlX2F0GAEgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIRCglyZXZpZXdfaWQYAiABKAMiJgoRVW5kb1Jldmlld1JlcXVlc3QSEQoJcmV2aWV3X2lkGAEgASgDIhQKElVuZG9SZXZpZXdSZXNwb25zZSIgCgxTdGF0c1JlcXVlc3QSEAoIdGltZXpvbmUYASABKAkiTgoIU3R1ZHlEYXkSDwoHZGVja19pZBgBIAEoCRIQCghkYXlzX2FnbxgCIAEoBRIPCgdyZXZpZXdzGAMgASgFEg4KBm1pc3NlZBgEIAEoBSJwCglEZWNrU3RhdHMSCgoCaWQYASABKAkSDAoEbmFtZRgCIAEoCRILCgNkdWUYAyABKAUSEQoJZGlmZmljdWx0GAQgASgFEhcKD21pc3NpbmdfaGlzdG9yeRgFIAEoCBIQCghmb3JlY2FzdBgGIAMoBSJmCg1TdGF0c1Jlc3BvbnNlEiEKBGRheXMYASADKAsyEy5yZXZpZXcudjEuU3R1ZHlEYXkSIwoFZGVja3MYAiADKAsyFC5yZXZpZXcudjEuRGVja1N0YXRzEg0KBXRvZGF5GAMgASgJKmUKBlJhdGluZxIWChJSQVRJTkdfVU5TUEVDSUZJRUQQABIQCgxSQVRJTkdfQUdBSU4QARIPCgtSQVRJTkdfSEFSRBACEg8KC1JBVElOR19HT09EEAMSDwoLUkFUSU5HX0VBU1kQBCqOAQoQUmV2aWV3Q2FyZEZpbHRlchIiCh5SRVZJRVdfQ0FSRF9GSUxURVJfVU5TUEVDSUZJRUQQABIaChZSRVZJRVdfQ0FSRF9GSUxURVJfRFVFEAESGgoWUkVWSUVXX0NBUkRfRklMVEVSX0FMTBACEh4KGlJFVklFV19DQVJEX0ZJTFRFUl9OT1RfRFVFEAMyrAIKDVJldmlld1NlcnZpY2USOgoFU3RhdHMSFy5yZXZpZXcudjEuU3RhdHNSZXF1ZXN0GhgucmV2aWV3LnYxLlN0YXRzUmVzcG9uc2USQwoIR2V0Q2FyZHMSGi5yZXZpZXcudjEuR2V0Q2FyZHNSZXF1ZXN0GhsucmV2aWV3LnYxLkdldENhcmRzUmVzcG9uc2USTwoMU3VibWl0UmV2aWV3Eh4ucmV2aWV3LnYxLlN1Ym1pdFJldmlld1JlcXVlc3QaHy5yZXZpZXcudjEuU3VibWl0UmV2aWV3UmVzcG9uc2USSQoKVW5kb1JldmlldxIcLnJldmlldy52MS5VbmRvUmV2aWV3UmVxdWVzdBodLnJldmlldy52MS5VbmRvUmV2aWV3UmVzcG9uc2VCMVovZ2l0aHViLmNvbS9yb2FyYy9vcmluL2FwaS9nby9yZXZpZXcvdjE7cmV2aWV3djFiBnByb3RvMw", [file_google_protobuf_timestamp]);
 
 /**
  * @generated from message review.v1.ReviewCard
@@ -211,6 +211,124 @@ export const UndoReviewResponseSchema: GenMessage<UndoReviewResponse> = /*@__PUR
   messageDesc(file_review_v1_review, 6);
 
 /**
+ * @generated from message review.v1.StatsRequest
+ */
+export type StatsRequest = Message<"review.v1.StatsRequest"> & {
+  /**
+   * @generated from field: string timezone = 1;
+   */
+  timezone: string;
+};
+
+/**
+ * Describes the message review.v1.StatsRequest.
+ * Use `create(StatsRequestSchema)` to create a new message.
+ */
+export const StatsRequestSchema: GenMessage<StatsRequest> = /*@__PURE__*/
+  messageDesc(file_review_v1_review, 7);
+
+/**
+ * @generated from message review.v1.StudyDay
+ */
+export type StudyDay = Message<"review.v1.StudyDay"> & {
+  /**
+   * @generated from field: string deck_id = 1;
+   */
+  deckId: string;
+
+  /**
+   * @generated from field: int32 days_ago = 2;
+   */
+  daysAgo: number;
+
+  /**
+   * @generated from field: int32 reviews = 3;
+   */
+  reviews: number;
+
+  /**
+   * @generated from field: int32 missed = 4;
+   */
+  missed: number;
+};
+
+/**
+ * Describes the message review.v1.StudyDay.
+ * Use `create(StudyDaySchema)` to create a new message.
+ */
+export const StudyDaySchema: GenMessage<StudyDay> = /*@__PURE__*/
+  messageDesc(file_review_v1_review, 8);
+
+/**
+ * @generated from message review.v1.DeckStats
+ */
+export type DeckStats = Message<"review.v1.DeckStats"> & {
+  /**
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * @generated from field: string name = 2;
+   */
+  name: string;
+
+  /**
+   * @generated from field: int32 due = 3;
+   */
+  due: number;
+
+  /**
+   * @generated from field: int32 difficult = 4;
+   */
+  difficult: number;
+
+  /**
+   * @generated from field: bool missing_history = 5;
+   */
+  missingHistory: boolean;
+
+  /**
+   * @generated from field: repeated int32 forecast = 6;
+   */
+  forecast: number[];
+};
+
+/**
+ * Describes the message review.v1.DeckStats.
+ * Use `create(DeckStatsSchema)` to create a new message.
+ */
+export const DeckStatsSchema: GenMessage<DeckStats> = /*@__PURE__*/
+  messageDesc(file_review_v1_review, 9);
+
+/**
+ * @generated from message review.v1.StatsResponse
+ */
+export type StatsResponse = Message<"review.v1.StatsResponse"> & {
+  /**
+   * @generated from field: repeated review.v1.StudyDay days = 1;
+   */
+  days: StudyDay[];
+
+  /**
+   * @generated from field: repeated review.v1.DeckStats decks = 2;
+   */
+  decks: DeckStats[];
+
+  /**
+   * @generated from field: string today = 3;
+   */
+  today: string;
+};
+
+/**
+ * Describes the message review.v1.StatsResponse.
+ * Use `create(StatsResponseSchema)` to create a new message.
+ */
+export const StatsResponseSchema: GenMessage<StatsResponse> = /*@__PURE__*/
+  messageDesc(file_review_v1_review, 10);
+
+/**
  * @generated from enum review.v1.Rating
  */
 export enum Rating {
@@ -281,6 +399,14 @@ export const ReviewCardFilterSchema: GenEnum<ReviewCardFilter> = /*@__PURE__*/
  * @generated from service review.v1.ReviewService
  */
 export const ReviewService: GenService<{
+  /**
+   * @generated from rpc review.v1.ReviewService.Stats
+   */
+  stats: {
+    methodKind: "unary";
+    input: typeof StatsRequestSchema;
+    output: typeof StatsResponseSchema;
+  },
   /**
    * @generated from rpc review.v1.ReviewService.GetCards
    */

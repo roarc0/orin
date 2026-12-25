@@ -46,3 +46,23 @@ WITH target AS (
 )
 DELETE FROM review_logs WHERE id IN (SELECT review_id FROM restored)
 RETURNING id;
+
+-- name: StudyDays :many
+SELECT d.public_id, (sqlc.arg(today)::date - (l.reviewed_at AT TIME ZONE sqlc.arg(zone)::text)::date)::int AS days_ago,
+    count(*)::int AS reviews, count(*) FILTER (WHERE l.rating=1)::int AS missed
+FROM review_logs l
+JOIN cards c ON c.id=l.card_id JOIN notes n ON n.id=c.note_id JOIN decks d ON d.id=n.deck_id
+WHERE d.user_id=sqlc.arg(owner)
+GROUP BY d.public_id, days_ago;
+
+-- name: StudySchedule :many
+SELECT d.public_id, d.name,
+    GREATEST(0, (c.due_at AT TIME ZONE sqlc.arg(zone)::text)::date - sqlc.arg(today)::date)::int AS day_index,
+    count(c.id)::int AS scheduled, count(*) FILTER (WHERE c.due_at<=sqlc.arg(current_time_at)::timestamptz)::int AS due,
+    count(*) FILTER (WHERE c.lapses>=2)::int AS difficult,
+    COALESCE(bool_or((c.last_reviewed_at IS NOT NULL OR c.repetitions>0 OR c.lapses>0)
+      AND NOT EXISTS (SELECT 1 FROM review_logs l WHERE l.card_id=c.id)),false)::boolean AS missing_history
+FROM decks d LEFT JOIN notes n ON n.deck_id=d.id
+LEFT JOIN cards c ON c.note_id=n.id AND NOT c.retired
+WHERE d.user_id=sqlc.arg(owner)
+GROUP BY d.public_id,d.name,day_index ORDER BY d.name,d.public_id;

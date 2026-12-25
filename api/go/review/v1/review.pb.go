@@ -552,6 +552,262 @@ func (*UndoReviewResponse) Descriptor() ([]byte, []int) {
 	return file_review_v1_review_proto_rawDescGZIP(), []int{6}
 }
 
+type StatsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Timezone      string                 `protobuf:"bytes,1,opt,name=timezone,proto3" json:"timezone,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *StatsRequest) Reset() {
+	*x = StatsRequest{}
+	mi := &file_review_v1_review_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StatsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StatsRequest) ProtoMessage() {}
+
+func (x *StatsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_review_v1_review_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StatsRequest.ProtoReflect.Descriptor instead.
+func (*StatsRequest) Descriptor() ([]byte, []int) {
+	return file_review_v1_review_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *StatsRequest) GetTimezone() string {
+	if x != nil {
+		return x.Timezone
+	}
+	return ""
+}
+
+type StudyDay struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	DeckId        string                 `protobuf:"bytes,1,opt,name=deck_id,json=deckId,proto3" json:"deck_id,omitempty"`
+	DaysAgo       int32                  `protobuf:"varint,2,opt,name=days_ago,json=daysAgo,proto3" json:"days_ago,omitempty"`
+	Reviews       int32                  `protobuf:"varint,3,opt,name=reviews,proto3" json:"reviews,omitempty"`
+	Missed        int32                  `protobuf:"varint,4,opt,name=missed,proto3" json:"missed,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *StudyDay) Reset() {
+	*x = StudyDay{}
+	mi := &file_review_v1_review_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StudyDay) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StudyDay) ProtoMessage() {}
+
+func (x *StudyDay) ProtoReflect() protoreflect.Message {
+	mi := &file_review_v1_review_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StudyDay.ProtoReflect.Descriptor instead.
+func (*StudyDay) Descriptor() ([]byte, []int) {
+	return file_review_v1_review_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *StudyDay) GetDeckId() string {
+	if x != nil {
+		return x.DeckId
+	}
+	return ""
+}
+
+func (x *StudyDay) GetDaysAgo() int32 {
+	if x != nil {
+		return x.DaysAgo
+	}
+	return 0
+}
+
+func (x *StudyDay) GetReviews() int32 {
+	if x != nil {
+		return x.Reviews
+	}
+	return 0
+}
+
+func (x *StudyDay) GetMissed() int32 {
+	if x != nil {
+		return x.Missed
+	}
+	return 0
+}
+
+type DeckStats struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	Id             string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Name           string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	Due            int32                  `protobuf:"varint,3,opt,name=due,proto3" json:"due,omitempty"`
+	Difficult      int32                  `protobuf:"varint,4,opt,name=difficult,proto3" json:"difficult,omitempty"`
+	MissingHistory bool                   `protobuf:"varint,5,opt,name=missing_history,json=missingHistory,proto3" json:"missing_history,omitempty"`
+	Forecast       []int32                `protobuf:"varint,6,rep,packed,name=forecast,proto3" json:"forecast,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *DeckStats) Reset() {
+	*x = DeckStats{}
+	mi := &file_review_v1_review_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeckStats) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeckStats) ProtoMessage() {}
+
+func (x *DeckStats) ProtoReflect() protoreflect.Message {
+	mi := &file_review_v1_review_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeckStats.ProtoReflect.Descriptor instead.
+func (*DeckStats) Descriptor() ([]byte, []int) {
+	return file_review_v1_review_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *DeckStats) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *DeckStats) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *DeckStats) GetDue() int32 {
+	if x != nil {
+		return x.Due
+	}
+	return 0
+}
+
+func (x *DeckStats) GetDifficult() int32 {
+	if x != nil {
+		return x.Difficult
+	}
+	return 0
+}
+
+func (x *DeckStats) GetMissingHistory() bool {
+	if x != nil {
+		return x.MissingHistory
+	}
+	return false
+}
+
+func (x *DeckStats) GetForecast() []int32 {
+	if x != nil {
+		return x.Forecast
+	}
+	return nil
+}
+
+type StatsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Days          []*StudyDay            `protobuf:"bytes,1,rep,name=days,proto3" json:"days,omitempty"`
+	Decks         []*DeckStats           `protobuf:"bytes,2,rep,name=decks,proto3" json:"decks,omitempty"`
+	Today         string                 `protobuf:"bytes,3,opt,name=today,proto3" json:"today,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *StatsResponse) Reset() {
+	*x = StatsResponse{}
+	mi := &file_review_v1_review_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StatsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StatsResponse) ProtoMessage() {}
+
+func (x *StatsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_review_v1_review_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StatsResponse.ProtoReflect.Descriptor instead.
+func (*StatsResponse) Descriptor() ([]byte, []int) {
+	return file_review_v1_review_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *StatsResponse) GetDays() []*StudyDay {
+	if x != nil {
+		return x.Days
+	}
+	return nil
+}
+
+func (x *StatsResponse) GetDecks() []*DeckStats {
+	if x != nil {
+		return x.Decks
+	}
+	return nil
+}
+
+func (x *StatsResponse) GetToday() string {
+	if x != nil {
+		return x.Today
+	}
+	return ""
+}
+
 var File_review_v1_review_proto protoreflect.FileDescriptor
 
 const file_review_v1_review_proto_rawDesc = "" +
@@ -593,7 +849,25 @@ const file_review_v1_review_proto_rawDesc = "" +
 	"\treview_id\x18\x02 \x01(\x03R\breviewId\"0\n" +
 	"\x11UndoReviewRequest\x12\x1b\n" +
 	"\treview_id\x18\x01 \x01(\x03R\breviewId\"\x14\n" +
-	"\x12UndoReviewResponse*e\n" +
+	"\x12UndoReviewResponse\"*\n" +
+	"\fStatsRequest\x12\x1a\n" +
+	"\btimezone\x18\x01 \x01(\tR\btimezone\"p\n" +
+	"\bStudyDay\x12\x17\n" +
+	"\adeck_id\x18\x01 \x01(\tR\x06deckId\x12\x19\n" +
+	"\bdays_ago\x18\x02 \x01(\x05R\adaysAgo\x12\x18\n" +
+	"\areviews\x18\x03 \x01(\x05R\areviews\x12\x16\n" +
+	"\x06missed\x18\x04 \x01(\x05R\x06missed\"\xa4\x01\n" +
+	"\tDeckStats\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12\x10\n" +
+	"\x03due\x18\x03 \x01(\x05R\x03due\x12\x1c\n" +
+	"\tdifficult\x18\x04 \x01(\x05R\tdifficult\x12'\n" +
+	"\x0fmissing_history\x18\x05 \x01(\bR\x0emissingHistory\x12\x1a\n" +
+	"\bforecast\x18\x06 \x03(\x05R\bforecast\"z\n" +
+	"\rStatsResponse\x12'\n" +
+	"\x04days\x18\x01 \x03(\v2\x13.review.v1.StudyDayR\x04days\x12*\n" +
+	"\x05decks\x18\x02 \x03(\v2\x14.review.v1.DeckStatsR\x05decks\x12\x14\n" +
+	"\x05today\x18\x03 \x01(\tR\x05today*e\n" +
 	"\x06Rating\x12\x16\n" +
 	"\x12RATING_UNSPECIFIED\x10\x00\x12\x10\n" +
 	"\fRATING_AGAIN\x10\x01\x12\x0f\n" +
@@ -604,14 +878,13 @@ const file_review_v1_review_proto_rawDesc = "" +
 	"\x1eREVIEW_CARD_FILTER_UNSPECIFIED\x10\x00\x12\x1a\n" +
 	"\x16REVIEW_CARD_FILTER_DUE\x10\x01\x12\x1a\n" +
 	"\x16REVIEW_CARD_FILTER_ALL\x10\x02\x12\x1e\n" +
-	"\x1aREVIEW_CARD_FILTER_NOT_DUE\x10\x032\xf0\x01\n" +
-	"\rReviewService\x12C\n" +
+	"\x1aREVIEW_CARD_FILTER_NOT_DUE\x10\x032\xac\x02\n" +
+	"\rReviewService\x12:\n" +
+	"\x05Stats\x12\x17.review.v1.StatsRequest\x1a\x18.review.v1.StatsResponse\x12C\n" +
 	"\bGetCards\x12\x1a.review.v1.GetCardsRequest\x1a\x1b.review.v1.GetCardsResponse\x12O\n" +
 	"\fSubmitReview\x12\x1e.review.v1.SubmitReviewRequest\x1a\x1f.review.v1.SubmitReviewResponse\x12I\n" +
 	"\n" +
-	"UndoReview\x12\x1c.review.v1.UndoReviewRequest\x1a\x1d.review.v1.UndoReviewResponseB\x92\x01\n" +
-	"\rcom.review.v1B\vReviewProtoP\x01Z/github.com/roarc/orin/api/go/review/v1;reviewv1\xa2\x02\x03RXX\xaa\x02\tReview.V1\xca\x02\tReview\\V1\xe2\x02\x15Review\\V1\\GPBMetadata\xea\x02\n" +
-	"Review::V1b\x06proto3"
+	"UndoReview\x12\x1c.review.v1.UndoReviewRequest\x1a\x1d.review.v1.UndoReviewResponseB1Z/github.com/roarc/orin/api/go/review/v1;reviewv1b\x06proto3"
 
 var (
 	file_review_v1_review_proto_rawDescOnce sync.Once
@@ -626,7 +899,7 @@ func file_review_v1_review_proto_rawDescGZIP() []byte {
 }
 
 var file_review_v1_review_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_review_v1_review_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
+var file_review_v1_review_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
 var file_review_v1_review_proto_goTypes = []any{
 	(Rating)(0),                   // 0: review.v1.Rating
 	(ReviewCardFilter)(0),         // 1: review.v1.ReviewCardFilter
@@ -637,29 +910,37 @@ var file_review_v1_review_proto_goTypes = []any{
 	(*SubmitReviewResponse)(nil),  // 6: review.v1.SubmitReviewResponse
 	(*UndoReviewRequest)(nil),     // 7: review.v1.UndoReviewRequest
 	(*UndoReviewResponse)(nil),    // 8: review.v1.UndoReviewResponse
-	nil,                           // 9: review.v1.ReviewCard.FieldsEntry
-	nil,                           // 10: review.v1.ReviewCard.IntervalDaysEntry
-	(*timestamppb.Timestamp)(nil), // 11: google.protobuf.Timestamp
+	(*StatsRequest)(nil),          // 9: review.v1.StatsRequest
+	(*StudyDay)(nil),              // 10: review.v1.StudyDay
+	(*DeckStats)(nil),             // 11: review.v1.DeckStats
+	(*StatsResponse)(nil),         // 12: review.v1.StatsResponse
+	nil,                           // 13: review.v1.ReviewCard.FieldsEntry
+	nil,                           // 14: review.v1.ReviewCard.IntervalDaysEntry
+	(*timestamppb.Timestamp)(nil), // 15: google.protobuf.Timestamp
 }
 var file_review_v1_review_proto_depIdxs = []int32{
-	9,  // 0: review.v1.ReviewCard.fields:type_name -> review.v1.ReviewCard.FieldsEntry
-	11, // 1: review.v1.ReviewCard.due_at:type_name -> google.protobuf.Timestamp
-	10, // 2: review.v1.ReviewCard.interval_days:type_name -> review.v1.ReviewCard.IntervalDaysEntry
+	13, // 0: review.v1.ReviewCard.fields:type_name -> review.v1.ReviewCard.FieldsEntry
+	15, // 1: review.v1.ReviewCard.due_at:type_name -> google.protobuf.Timestamp
+	14, // 2: review.v1.ReviewCard.interval_days:type_name -> review.v1.ReviewCard.IntervalDaysEntry
 	1,  // 3: review.v1.GetCardsRequest.filter:type_name -> review.v1.ReviewCardFilter
 	2,  // 4: review.v1.GetCardsResponse.cards:type_name -> review.v1.ReviewCard
 	0,  // 5: review.v1.SubmitReviewRequest.rating:type_name -> review.v1.Rating
-	11, // 6: review.v1.SubmitReviewResponse.next_due_at:type_name -> google.protobuf.Timestamp
-	3,  // 7: review.v1.ReviewService.GetCards:input_type -> review.v1.GetCardsRequest
-	5,  // 8: review.v1.ReviewService.SubmitReview:input_type -> review.v1.SubmitReviewRequest
-	7,  // 9: review.v1.ReviewService.UndoReview:input_type -> review.v1.UndoReviewRequest
-	4,  // 10: review.v1.ReviewService.GetCards:output_type -> review.v1.GetCardsResponse
-	6,  // 11: review.v1.ReviewService.SubmitReview:output_type -> review.v1.SubmitReviewResponse
-	8,  // 12: review.v1.ReviewService.UndoReview:output_type -> review.v1.UndoReviewResponse
-	10, // [10:13] is the sub-list for method output_type
-	7,  // [7:10] is the sub-list for method input_type
-	7,  // [7:7] is the sub-list for extension type_name
-	7,  // [7:7] is the sub-list for extension extendee
-	0,  // [0:7] is the sub-list for field type_name
+	15, // 6: review.v1.SubmitReviewResponse.next_due_at:type_name -> google.protobuf.Timestamp
+	10, // 7: review.v1.StatsResponse.days:type_name -> review.v1.StudyDay
+	11, // 8: review.v1.StatsResponse.decks:type_name -> review.v1.DeckStats
+	9,  // 9: review.v1.ReviewService.Stats:input_type -> review.v1.StatsRequest
+	3,  // 10: review.v1.ReviewService.GetCards:input_type -> review.v1.GetCardsRequest
+	5,  // 11: review.v1.ReviewService.SubmitReview:input_type -> review.v1.SubmitReviewRequest
+	7,  // 12: review.v1.ReviewService.UndoReview:input_type -> review.v1.UndoReviewRequest
+	12, // 13: review.v1.ReviewService.Stats:output_type -> review.v1.StatsResponse
+	4,  // 14: review.v1.ReviewService.GetCards:output_type -> review.v1.GetCardsResponse
+	6,  // 15: review.v1.ReviewService.SubmitReview:output_type -> review.v1.SubmitReviewResponse
+	8,  // 16: review.v1.ReviewService.UndoReview:output_type -> review.v1.UndoReviewResponse
+	13, // [13:17] is the sub-list for method output_type
+	9,  // [9:13] is the sub-list for method input_type
+	9,  // [9:9] is the sub-list for extension type_name
+	9,  // [9:9] is the sub-list for extension extendee
+	0,  // [0:9] is the sub-list for field type_name
 }
 
 func init() { file_review_v1_review_proto_init() }
@@ -673,7 +954,7 @@ func file_review_v1_review_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_review_v1_review_proto_rawDesc), len(file_review_v1_review_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   9,
+			NumMessages:   13,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

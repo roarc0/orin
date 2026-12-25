@@ -7,6 +7,7 @@
   import Lightbulb from '@lucide/svelte/icons/lightbulb';
   import BookOpen from '@lucide/svelte/icons/book-open';
   import Layers3 from '@lucide/svelte/icons/layers';
+  import Chart from '@lucide/svelte/icons/chart-column';
   import Repeat2 from '@lucide/svelte/icons/repeat-2';
   import AccountMenu from '#lib/components/AccountMenu.svelte';
   import { userClient } from '#lib/api/client.ts';
@@ -49,6 +50,7 @@
     { href: '/decks', title: 'Decks', icon: Layers3 },
     { href: '/review', title: 'Review', icon: BookOpen },
     { href: '/agent', title: 'Agent', icon: Sparkles },
+    { href: '/stats', title: 'Stats', icon: Chart },
     { href: '/transfer', title: 'Transfer', icon: Repeat2 },
   ];
 </script>
@@ -86,7 +88,7 @@
   </main>
 
   {#if !studying}
-    <nav class="fixed inset-x-0 bottom-0 z-30 flex justify-evenly border-t border-base-300 bg-base-100 pt-2 pb-[max(.5rem,env(safe-area-inset-bottom))] max-[470px]:[&_svg]:hidden max-[350px]:[&_a]:px-1 md:hidden" aria-label="Mobile primary">
+    <nav class="fixed inset-x-0 bottom-0 z-30 flex justify-evenly border-t border-base-300 bg-base-100 pt-2 pb-[max(.5rem,env(safe-area-inset-bottom))] max-[470px]:[&_svg]:hidden max-[390px]:[&_a]:px-1 max-[350px]:[&_a]:text-xs md:hidden" aria-label="Mobile primary">
       {@render navigation()}
     </nav>
   {/if}
