@@ -19,7 +19,7 @@
 
   onMount(() => {
     dialog.showModal();
-    dialog.querySelector('textarea')?.focus();
+    dialog.querySelector<HTMLElement>('[contenteditable]')?.focus();
   });
 
   async function save(type: 'basic' | 'cloze', front: string, back: string) {

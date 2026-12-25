@@ -33,7 +33,7 @@ export async function language(text:string) {
 export function sides(front:string, back:string, active?:number) {
   const parts=promptParts(front,active);
   const cue=active ? parts.map(p=>p.hidden?' … ':p.text).join('') : front;
-  const lines=back.split('\n');
+  const lines=/<(?:table|ul|ol)>/i.test(back)?[back]:back.split('\n');
   // Keep the text readable in Anki and leave medical parentheticals intact.
   const second=lines.findIndex((line,i)=>i>0 && line.trim()!=='');
   const marked=lines[second]?.trim().match(/^Pronunciation: *(.+)$/iu)?.[1];

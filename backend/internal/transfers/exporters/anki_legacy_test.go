@@ -37,7 +37,7 @@ func TestImportAnkiUnnamedCloze(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	pkg, err := zipAnkiPackage(raw)
+	pkg, err := zipAnkiPackage(raw, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -51,5 +51,22 @@ func TestImportAnkiUnnamedCloze(t *testing.T) {
 	}
 	if !n.Cards[1].DueAt.Equal(time.Date(2021, 1, 5, 0, 0, 0, 0, time.UTC)) {
 		t.Fatalf("unexpected due date %v", n.Cards[1].DueAt)
+	}
+}
+
+func TestRichFieldsRoundTrip(t *testing.T) {
+	front := `<table><tbody><tr><th>One</th><td>\(x^2\)</td></tr></tbody></table>`
+	back := `<ul><li><b>Example</b></li></ul><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=">`
+	pkg, err := ExportAnkiAPKG(ExportInput{Decks: []DeckExport{{Name: "Rich", Notes: []NoteExport{{ID: "rich", Fields: map[string]string{"front": front, "back": back}}}}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	res, err := ImportAnkiAPKG(pkg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	fields := res.Decks[0].Notes[0].Fields
+	if fields["front"] != front || fields["back"] != back {
+		t.Fatal(fields)
 	}
 }

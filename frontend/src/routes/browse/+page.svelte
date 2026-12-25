@@ -62,7 +62,7 @@
   type Change = Omit<NoteChange,'$typeName'>;
   const replacements = $derived(chosen.flatMap(n=>{
     const value = side==='front' ? front(n) : back(n);
-    if (!find) return [];
+    if (!find || /<img /i.test(value)) return [];
     const after = value.replaceAll(find,()=>replacement);
     return value!==after ? [{before:value,after,change:{...base(n),[side]:after}}] : [];
   }));
@@ -128,7 +128,7 @@
     editing=i;
     await tick();
     if (!editor.open) editor.showModal();
-    editor.querySelector('textarea')?.focus();
+    editor.querySelector<HTMLElement>('[contenteditable]')?.focus();
   }
   function navigate(e:KeyboardEvent,i:number) {
     if (e.key==='ArrowDown'||e.key==='ArrowUp') {
@@ -219,6 +219,7 @@
           <input class="input input-sm min-w-0 flex-1" placeholder="Replace with" aria-label="Replace with" bind:value={replacement}/>
         </div>
         <div class="max-h-32 divide-y divide-base-300 overflow-auto text-sm [overflow-wrap:anywhere]">
+          {#if chosen.some(n => /<img /i.test(side==='front'?front(n):back(n)))}<p>Fields with images are skipped. Edit these notes individually.</p>{/if}
           {#each replacements as r}<div class="grid grid-cols-2 gap-3 py-1"><del dir="auto">{r.before}</del><span dir="auto">{r.after}</span></div>{/each}
         </div>
       {/if}

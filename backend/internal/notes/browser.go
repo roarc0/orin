@@ -26,8 +26,8 @@ WITH held AS MATERIALIZED (
  SELECT n.*, n.xmin::text AS revision, d.public_id AS deck,d.archived,
   CASE WHEN t.name='basic' AND n.fields ? 'anki_guid' AND coalesce(n.fields->>'front',n.fields->>'field_1') ~ '[{][{]c[0-9]+::'
      THEN 'cloze' ELSE t.name END AS kind,
-  regexp_replace(coalesce(nullif(n.fields->>'front',''),n.fields->>'text',n.fields->>'field_1',''), '</?(b|i)>|<span style="color: ?#[a-f0-9]{6};?">|</span>', '', 'gi') AS front,
-  regexp_replace(coalesce(nullif(n.fields->>'back',''),n.fields->>'field_2',''), '</?(b|i)>|<span style="color: ?#[a-f0-9]{6};?">|</span>', '', 'gi') AS back
+  regexp_replace(coalesce(nullif(n.fields->>'front',''),n.fields->>'text',n.fields->>'field_1',''), '</?(b|i|ul|ol|li|table|thead|tbody|tr|th|td)>|<img src="data:image/[^"]+">|<span style="color: ?#[a-f0-9]{6};?">|</span>', '', 'gi') AS front,
+  regexp_replace(coalesce(nullif(n.fields->>'back',''),n.fields->>'field_2',''), '</?(b|i|ul|ol|li|table|thead|tbody|tr|th|td)>|<img src="data:image/[^"]+">|<span style="color: ?#[a-f0-9]{6};?">|</span>', '', 'gi') AS back
  FROM notes n JOIN decks d ON d.id=n.deck_id JOIN card_types t ON t.id=n.card_type_id
  WHERE d.user_id=$1 AND n.trashed=($4='trash')
 ), grouped AS (

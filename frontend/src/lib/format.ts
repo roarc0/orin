@@ -1,7 +1,21 @@
-// Match the restricted field tags in notes.FormatTag. Never inject card HTML.
+// Match the restricted field tags in notes.FormatTag. Only these exact tokens may pass through to the editor and display.
 const tags = /<\/?(?:b|i)>|<span style="color: ?#[a-f0-9]{6};?">|<\/span>/gi;
+const blocks = /<\/?(?:ul|ol|li|table|thead|tbody|tr|th|td)>/gi;
+const images = /<img src="data:image\/(?:jpeg|png|webp);base64,[a-z0-9+/]+=*">/gi;
+const tokens = new RegExp([tags.source,blocks.source,images.source].join('|'),'gi');
+export const rich = (text:string) => /<(?:ul|ol|table|img )|\\[(\[]/i.test(text);
+export function fieldHTML(text:string) {
+  let html = '', start = 0;
+  const escape = (s:string) => s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('\n','<br>');
+  for (const match of text.matchAll(tokens)) {
+    html += escape(text.slice(start,match.index)) + match[0];
+    start = match.index + match[0].length;
+  }
+  return html + escape(text.slice(start));
+}
+
 export function plain(text: string) {
-  return text.replace(tags, '').trim();
+  return text.replace(images,' [image] ').replace(blocks,' ').replace(tags, '').trim();
 }
 
 export function formatted(text: string) {

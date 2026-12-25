@@ -20,7 +20,7 @@ import (
 
 const batchSize = 8
 
-const formatInstructions = ` Format flashcard fields for Anki. Use <b>key term</b> for the most important answer, <i>example</i> for an example on its own line, and occasional <span style="color:#3975ce">contrast</span> for a meaningful distinction. Keep short cues simple and never highlight a clue that gives away an answer. For vocabulary put just the translation on line one of the back, a line starting with "Pronunciation: " followed by the pronunciation in Latin letters when useful, then any example. Use balanced tags, line breaks and no other HTML or Markdown.`
+const formatInstructions = ` Format flashcard fields for Anki. Use <b>key term</b> for the most important answer, <i>example</i> for an example on its own line, and occasional <span style="color:#3975ce">contrast</span> for a meaningful distinction. Keep short cues simple and never highlight a clue that gives away an answer. For vocabulary put just the translation on line one of the back, a line starting with "Pronunciation: " followed by the pronunciation in Latin letters when useful, then any example. Use \(LaTeX\) for formulas and <ul><li>...</li></ul> for short lists on the back where useful. Use balanced tags, line breaks and no other HTML or Markdown.`
 
 type section struct{ Name, Text, Document, Index string }
 
@@ -427,7 +427,7 @@ func normalize(text string) string {
 	return strings.ToLower(strings.Join(strings.Fields(notes.Plain(text)), " "))
 }
 func validCard(front, back string) bool {
-	return notes.Plain(front) != "" && notes.Plain(back) != "" && utf8.RuneCountInString(front) <= 600 && utf8.RuneCountInString(back) <= 2000 && !strings.Contains(front+back, "\x00")
+	return !notes.ImageTag.MatchString(front) && !notes.ImageTag.MatchString(back) && notes.Plain(front) != "" && notes.Plain(back) != "" && utf8.RuneCountInString(front) <= 600 && utf8.RuneCountInString(back) <= 2000 && !strings.Contains(front+back, "\x00")
 }
 
 // Keep both sides distinct in examples so the model doesn't copy a whole pair onto the front.

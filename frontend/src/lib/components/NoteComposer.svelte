@@ -18,52 +18,18 @@
     oncancel?: () => void;
   } = $props();
 
-  const prefix = $derived(edit ? 'card-edit' : 'new-card');
+  import RichField from './RichField.svelte';
   let front = $state(untrack(() => edit?.front ?? ''));
   let back = $state(untrack(() => edit?.back ?? ''));
-  let frontEl: HTMLTextAreaElement | null = $state(null);
-
-  let backEl: HTMLTextAreaElement | null = $state(null);
-
-  function wrap(el: HTMLTextAreaElement | null, tag: string) {
-    if (!el) return;
-    const { selectionStart: a, selectionEnd: b } = el;
-    const start = tag.startsWith('#') ? '<span style="color:'+tag+'">' : '<'+tag+'>';
-    const end = tag.startsWith('#') ? '</span>' : '</'+tag+'>';
-    el.setRangeText(start + el.value.slice(a,b) + end, a, b);
-    el.dispatchEvent(new Event('input',{bubbles:true}));
-    el.focus();
-    el.setSelectionRange(a + start.length, b + start.length);
-  }
+  let frontEl:RichField;
+  let frontUploading=$state(false);
+  let backUploading=$state(false);
 
   let error = $state('');
   let saved = $state('');
   const isCloze = $derived(edit?.cloze ?? front.includes('{{c'));
   const ids = $derived(isCloze ? clozeIds(front) : []);
-  const canSubmit = $derived(plain(front) && (isCloze ? ids.length : plain(back)));
-
-  function applyCloze() {
-    if (!frontEl) return;
-    saved = error = '';
-    const start = frontEl.selectionStart;
-    const end = frontEl.selectionEnd;
-    const selectedText = front.substring(start, end);
-    let nextIndex = 1;
-    const matches = front.match(/\{\{c(\d+)::/g);
-    if (matches) {
-      const indices = matches.map(m => parseInt(m.match(/\d+/)![0], 10));
-      nextIndex = Math.max(...indices) + 1;
-    }
-    const replacement = `{{c${nextIndex}::${selectedText}}}`;
-    front = front.substring(0, start) + replacement + front.substring(end);
-    setTimeout(() => {
-      if (frontEl) {
-        frontEl.focus();
-        const cur = selectedText ? start + replacement.length : start + 4 + String(nextIndex).length;
-        frontEl.setSelectionRange(cur, cur);
-      }
-    }, 0);
-  }
+  const canSubmit = $derived(!frontUploading && !backUploading && plain(front) && (isCloze ? ids.length : plain(back)));
 
   async function submit() {
     if (!canSubmit || adding) return;
@@ -74,61 +40,34 @@
       saved = ids.length > 1 ? ids.length + ' cards added' : 'Card added';
       front = back = '';
       await tick();
-      frontEl?.focus({ preventScroll: true });
+      frontEl?.focus();
     } catch {
       error = 'Could not confirm the save. Your draft is still here.';
     }
   }
 </script>
 
-{#snippet tools(el: HTMLTextAreaElement | null, side:string)}
-  <div class="flex items-center gap-1">
-    <button type="button" class="btn btn-ghost btn-xs font-bold" aria-label="Bold {side}" onclick={()=>wrap(el,'b')}>B</button>
-    <button type="button" class="btn btn-ghost btn-xs italic" aria-label="Italic {side}" onclick={()=>wrap(el,'i')}>I</button>
-    {#each ['#3975ce','#008575','#b34a75'] as color}
-      <button type="button" class="grid size-6 place-items-center rounded hover:bg-base-200" aria-label="Color {side} {color}" onclick={()=>wrap(el,color)}><span class="size-3 rounded-full" style:background={color}></span></button>
-    {/each}
-  </div>
-{/snippet}
-
 <form class={!edit ? 'surface p-4 md:p-5' : ''} oninput={() => saved = error = ''} onsubmit={(event) => { event.preventDefault(); void submit(); }}>
   <fieldset disabled={adding} class="grid gap-4 sm:grid-cols-2">
-    <div class="grid gap-2">
-      <div class="flex items-center justify-between">
-        <label class="text-sm font-medium text-base-content/70" for="{prefix}-front">{isCloze ? 'Text' : 'Front'}</label>
-        {#if !edit || isCloze}
-          <button class="btn btn-xs btn-ghost text-primary" type="button" onclick={applyCloze} title="Wrap selection in cloze marker">
-            <span class="font-mono font-bold mr-1">[...]</span> Add hidden part
-          </button>
-        {/if}
-      </div>
-      <textarea
-        id="{prefix}-front"
-        bind:this={frontEl}
-        class="textarea textarea-bordered min-h-24 w-full resize-y"
-        placeholder={isCloze ? "Question, prompt, or term (e.g. The capital of {{c1::France}} is Paris)" : "Question, prompt, or term"}
-        bind:value={front} dir="auto"
-      ></textarea>
-      {@render tools(frontEl,"front")}
-    </div>
-    <div class="grid gap-2">
-      <label class="text-sm font-medium text-base-content/70" for="{prefix}-back">{isCloze ? 'Extra (optional)' : 'Back'}</label>
-      <textarea
-        id="{prefix}-back" bind:this={backEl}
-        class="textarea textarea-bordered min-h-24 w-full resize-y"
-        placeholder={isCloze ? "Add context to show after reveal" : "Answer, explanation, or detail"}
-        bind:value={back} dir="auto"
-      ></textarea>
-      {@render tools(backEl,"back")}
-    </div>
+    <RichField bind:this={frontEl} bind:value={front} bind:uploading={frontUploading} disabled={adding} side="front"
+      label={isCloze?'Text':'Front'} cloze={!edit || isCloze} placeholder="Question, prompt, or term"/>
+    <RichField bind:value={back} bind:uploading={backUploading} disabled={adding} side="back"
+      label={isCloze?'Extra (optional)':'Back'} placeholder={isCloze?'Add context to show after reveal':'Answer, explanation, or detail'}/>
   </fieldset>
-  {#if plain(front)!==front.trim() || plain(back)!==back.trim()}
-    <div class="mt-3 space-y-1 whitespace-pre-wrap rounded-xl bg-base-200 p-3 text-sm [overflow-wrap:anywhere]">
-      <p dir="auto">{#if isCloze}<ClozePrompt text={front} revealed/>{:else}<CardText text={front}/>{/if}</p>
-      <p dir="auto"><CardText text={back}/></p>
+  {#if front.trim() || back.trim()}
+    <div class="mt-4 grid gap-3 rounded-xl bg-base-200 p-4 text-sm sm:grid-cols-2">
+      <div class="min-w-0">
+        <p class="mb-1 text-xs font-semibold opacity-65">Question preview</p>
+        <div class="whitespace-pre-wrap [overflow-wrap:anywhere]" dir="auto">{#if isCloze}<ClozePrompt text={front} active={ids[0]}/>{:else}<CardText text={front}/>{/if}</div>
+      </div>
+      <div class="min-w-0">
+        <p class="mb-1 text-xs font-semibold opacity-65">Answer preview</p>
+        {#if isCloze}<div dir="auto"><ClozePrompt text={front} revealed/></div>{/if}
+        <div class="whitespace-pre-wrap [overflow-wrap:anywhere]" dir="auto"><CardText text={back}/></div>
+      </div>
     </div>
   {/if}
-  {#if ids.length}
+  {#if ids.length>1}
     <div class="mt-4 space-y-2 rounded-xl bg-base-200 p-4 text-sm">
       <p class="font-semibold">Preview · {ids.length} {ids.length === 1 ? 'card' : 'cards'}</p>
       {#each ids as id}

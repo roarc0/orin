@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { formatted, plain } from '../src/lib/format.ts';
+import { formatted, plain, fieldHTML } from '../src/lib/format.ts';
 import { question } from '../src/lib/duplicates.ts';
 
 test('Anki formatting is visual only, unsupported HTML stays text',()=>{
@@ -11,4 +11,13 @@ test('Anki formatting is visual only, unsupported HTML stays text',()=>{
   assert.equal(runs[3].color,undefined);
   assert.equal(plain(text),'one twothree<img onerror=alert(1)>');
   assert.equal(question({front:'<b>Bonjour</b>',back:''}).key,'bonjour');
+});
+
+test('rich fields admit only fixed markup and local raster data',()=>{
+  const text='<table><tr><td>A</td></tr></table><img src="data:image/png;base64,AAAA">';
+  assert.equal(fieldHTML(text),text);
+  assert.equal(plain(text),'A    [image]');
+  for(const unsafe of ['<script>x</script>', '<img src="https://example.org/a">','<img src="data:image/png;base64,AAAA" onload="bad()">','<td onclick="bad()">','<svg>']) {
+    assert.ok(!fieldHTML(unsafe).includes('<'));
+  }
 });

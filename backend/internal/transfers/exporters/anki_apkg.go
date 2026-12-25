@@ -53,7 +53,8 @@ func ExportAnkiAPKG(input ExportInput) ([]byte, error) {
 	if err := insertAnkiCollection(db, input); err != nil {
 		return nil, err
 	}
-	if err := insertAnkiCards(db, input); err != nil {
+	media := mediaFiles{}
+	if err := insertAnkiCards(db, input, media); err != nil {
 		return nil, err
 	}
 	if err := db.Close(); err != nil {
@@ -64,7 +65,7 @@ func ExportAnkiAPKG(input ExportInput) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	return zipAnkiPackage(collection)
+	return zipAnkiPackage(collection, media)
 }
 
 func ImportAnkiAPKG(data []byte) (*ImportResult, error) {
@@ -85,6 +86,10 @@ func ImportAnkiAPKG(data []byte) (*ImportResult, error) {
 	}
 	defer db.Close() //nolint:errcheck
 
+	resolve, err := mediaResolver(data)
+	if err != nil {
+		return nil, err
+	}
 	decks, err := readAnkiDecks(db)
 	if err != nil {
 		return nil, err
@@ -133,7 +138,7 @@ ORDER BY n.id, c.ord`)
 		importedNote := noteByDeckAndID[noteKey]
 		if importedNote == nil {
 			model := models[mid]
-			fields := ankiFields(flds, model.Fields)
+			fields := ankiFields(resolve(flds), model.Fields)
 			front, back := frontBackFromFields(fields, model.Fields)
 			cardType := "basic"
 			if ankiClozeRe.MatchString(front) {
@@ -460,7 +465,7 @@ func ankiHTML(text string) string {
 	return strings.NewReplacer("\n", "<br>", "\x1f", " ").Replace(out.String())
 }
 
-func insertAnkiCards(db *sql.DB, input ExportInput) error {
+func insertAnkiCards(db *sql.DB, input ExportInput, media mediaFiles) error {
 	now := time.Now().Unix()
 	for deckIndex, deck := range input.Decks {
 		for _, note := range deck.Notes {
@@ -482,7 +487,7 @@ func insertAnkiCards(db *sql.DB, input ExportInput) error {
 					ordinals = append(ordinals, n-1)
 				}
 			}
-			flds := joinAnkiFields(ankiHTML(front), ankiHTML(back))
+			flds := joinAnkiFields(media.packageField(front), media.packageField(back))
 			guid := fmt.Sprintf("orin-%08x", crc32.ChecksumIEEE([]byte(note.ID+flds)))
 			plain := notes.Plain(front)
 			if _, err := db.Exec(`INSERT INTO notes VALUES (?, ?, ?, ?, -1, '', ?, ?, ?, 0, '')`, noteID, guid, mid, now, flds, plain, ankiChecksum(plain)); err != nil {
@@ -516,13 +521,21 @@ func ankiDecks(input ExportInput) map[string]any {
 	return decks
 }
 
-func zipAnkiPackage(collection []byte) ([]byte, error) {
+func zipAnkiPackage(collection []byte, media mediaFiles) ([]byte, error) {
 	var b bytes.Buffer
 	zw := zip.NewWriter(&b)
-	files := map[string][]byte{
-		"collection.anki2": collection,
-		"media":            []byte("{}"),
+	files := map[string][]byte{"collection.anki2": collection}
+	manifest := map[string]string{}
+	for name, data := range media {
+		id := strconv.Itoa(len(manifest))
+		files[id] = data
+		manifest[id] = name
 	}
+	raw, err := json.Marshal(manifest)
+	if err != nil {
+		return nil, err
+	}
+	files["media"] = raw
 	for name, data := range files {
 		f, err := zw.Create(name)
 		if err != nil {
