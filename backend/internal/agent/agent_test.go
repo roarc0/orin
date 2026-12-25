@@ -419,3 +419,18 @@ func TestLiveCards(t *testing.T) {
 		t.Fatal("lost preview on resume", err)
 	}
 }
+
+func TestLanguageSides(t *testing.T) {
+	for _, tc := range []struct{ front, back, cue, answer string }{
+		{"My name is... → קוראים לי... (Korim li...)\nExample: קוראים לי דני", "Korim li...", "My name is...", "קוראים לי... (Korim li...)\nExample: קוראים לי דני"},
+		{"I want → אני רוצה (Ani rotze - m) / אני רוצה (Ani rotza - f)", "Ani rotze / Ani rotza", "I want", "אני רוצה (Ani rotze - m) / אני רוצה (Ani rotza - f)"},
+		{"Hello -> שלום", "Shalom", "Hello", "שלום\nShalom"},
+		{"Hello → שלום", "שלום (Shalom)", "Hello", "שלום (Shalom)"},
+		{"שלום", "Hello", "שלום", "Hello"},
+		{"Good morning", "good   morning", "", ""},
+	} {
+		if front, back := languageSides(tc.front, tc.back); front != tc.cue || back != tc.answer {
+			t.Errorf("%q became %q / %q", tc.front, front, back)
+		}
+	}
+}
