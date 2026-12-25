@@ -25,7 +25,7 @@ Open the account menu in the upper right. **Appearance** saves your theme and co
 
 Back up PostgreSQL and verify that the backup restores before transferring ownership. In the empty Google account, verify the email and copy the **Account ID** from the menu. Run `just claim-google ACCOUNT_ID` on the server with the original `DEV_AUTH_SUBJECT` and the same database. Reload Orin.
 
-This command moves the local decks with their notes, schedules, review history, undo state, transfers and agent jobs in one transaction. The local theme and study settings carry over where the destination has no preference. The command refuses to merge into a nonempty library. Signing in alone never moves data.
+This command moves the local decks with their notes, schedules, review history, undo state, study progress, transfers, agent jobs and proposal drafts in one transaction. Unsent new requests stay with the original account. The local theme and study settings carry over where the destination has no preference. The command refuses to merge into a nonempty library. Signing in alone never moves data.
 
 ## Deck library
 
@@ -43,11 +43,13 @@ Every revealed card asks for a rating, including in practice and when retrying m
 
 Press **F** or choose **Flag for edit** to keep studying and fix the note later. Flagged notes appear in the session summary and on **Review**. Saving an edit clears the flag. All blanks on a note share the same flag.
 
-The last unfinished standard, practice or quick session can be resumed from **Decks** on this browser. Orin stores the current page of card IDs, mode and progress per account. It rechecks the queue on resume. Typed drafts, last-rating undo and the missed-card retry list stay in the open review tab.
+Choose **Resume** on **Decks** to continue the last session on another device signed in to the same Orin server and account. This includes quick, custom and practice sessions. Wait for **Synced** before switching. Starting a new session replaces the previous bookmark. Orin saves card IDs, mode, elapsed time at checkpoints, ratings, the unfinished typed answer and the most recent undo reference. It loads current card contents and checks that the rating can still be undone. After finishing, **Retry missed** remains available from Decks until you complete it or start another session.
+
+An outdated tab pauses sync if another device has saved changes. Return to Decks to resume the newer session. Browser storage keeps a fallback bookmark without typed answers. Offline packs have their own sync flow.
 
 ### Custom sessions and scheduling
 
-In **Review → Custom session**, set a card count or a time limit and optionally choose a deck topic. **Due now** updates the schedule. **Weak cards** uses cards missed at least twice and **Recent mistakes** uses misses from the last seven days. Both are practice. The timer pauses in hidden tabs and waits for the current rating before ending the session. Custom sessions stay in the open tab.
+In **Review → Custom session**, set a card count or a time limit and optionally choose a deck topic. **Due now** updates the schedule. **Weak cards** uses cards missed at least twice and **Recent mistakes** uses misses from the last seven days. Both are practice. The timer pauses in hidden tabs and waits for the current rating before ending the session.
 
 **Goal & scheduling** saves a daily review goal and scheduler per account. Classic remains the default. FSRS uses the library's default weights and replays each card’s logged ratings. Cards without logs start fresh. The comparison counts how many of the next 100 due cards would return within 7 and 30 days if rated Good today. Each card counts once per window. Changing retention or switching back to Classic affects future ratings only. Existing due dates stay in place.
 
@@ -63,11 +65,15 @@ Standard review is the default for every subject. Choose **Reverse sides** or **
 
 The speaker opens local voice and speed controls. Automatic selection uses an available on-device detector, script hints and finally the browser language. For short or ambiguous text, choose the voice manually. Orin remembers it on this device for that deck, account and side. Without a local voice the other modes still work.
 
-Select text in the editor and use **B**, **I** or a color dot. Insert a list, a table or a LaTeX formula and check the live preview. Drop, paste or upload a small PNG, JPEG or WebP. Orin scales uploaded images to at most 1200 pixels and stores them as JPEG. Anki exports include numbered image files. Imports support raster images up to 1 MiB each and 64 MiB total in packages with a JSON media manifest. A separate line beginning with `Pronunciation: ` provides an optional reading. These remain ordinary front and back fields. Anki packages keep basic and cloze prompts with fresh schedules. Use a native backup for scheduling, deck settings and history. Custom templates, audio and arbitrary HTML styles are outside this subset.
+Select text in the editor and use **B**, **I** or a color dot. Insert a list, a table or a LaTeX formula and check the live preview. Drop, paste or upload a small PNG, JPEG or WebP. Orin scales uploaded images to at most 1200 pixels and stores them as JPEG. A separate line beginning with `Pronunciation: ` provides an optional reading. These remain ordinary front and back fields.
+
+In **Import, export & backup**, select an Anki package to preview deck names, sample prompts, matching prompts and unsupported content. Create separate decks or add the notes to one existing deck. Skipping matches compares prompts within the package and against the destination, or against the library when creating decks. Existing notes are left unchanged even if the answer differs.
+
+Orin converts notes to basic or cloze. Legacy and compressed Anki packages support PNG, JPEG, WebP, MP3, WAV and Ogg media up to 2 MiB per file and 64 MiB total expanded references. Exports include local image files and Anki sound references. Custom templates, arbitrary styling and full review history do not round-trip. Use a native backup for scheduling, deck settings and history.
 
 ### Card tutor
 
-Reveal a card and choose **Ask tutor**, or use **Help with last miss** after rating a card Again. Ask a question, get examples or a mnemonic, or request a rewrite, split or related cards. The configured model receives the current cue, answer, template, question and up to four exchanges from this card. Ordinary chat stays in the review tab. Proposals and their requests are saved to the Agent inbox. Approve an edit to keep the current schedule. Cloze and legacy cards without separate front and back fields get new basic cards to protect the original.
+Reveal a card and choose **Ask tutor**, or use **Help with last miss** after rating a card Again. Ask a question, get examples or a mnemonic, or request a rewrite, split or related cards. The configured model receives the current cue, answer, template, question and up to four exchanges from this card. Ordinary chat stays in the review tab. Choose **Save card & open Agent** to start a saved conversation inside review. You can include up to four exchanges, ask follow-ups and approve related cards without leaving the session. Proposals and their requests are saved to the Agent inbox. Approve an edit to keep the current schedule. Cloze and legacy cards without separate front and back fields get new basic cards to protect the original.
 
 Use **Improve answer** to turn a follow-up discussion into a proposed answer. The current question stays in place for editable basic cards. From **Decks**, open **Rescue difficult cards** or filter the browser by **Difficult**. Choose **Rescue** beside a note with two or more lapses, then **Diagnose and simplify** to request a proposal. Compare it with the original, approve or reject it, or use **Split**. For a note with several blanks the tutor focuses on the most frequently missed one.
 
@@ -77,19 +83,23 @@ Open **Stats** for daily reviews, current streak, 30-day recall and the next sev
 
 ## Card browser
 
-Click the magnifier or press **⌘K** or **Ctrl+K** outside a study session. Search both sides across decks and jump to matching decks or agent drafts. **Difficult** means at least two lapses. **Duplicates** compares fronts across decks after normalizing punctuation, case and whitespace. Use **Filters** for card type, due date, interval, ease and lapses.
+Open the command palette with **⌘K** or **Ctrl+K** outside a study session. Jump to a deck, study it, audit it, start an Agent request or search cards. **Agent activity** shows background jobs and pending approvals. On mobile, **Study 10** starts a quick session. Find **Import, export & backup** in the account menu. **Difficult** means at least two lapses. **Duplicates** compares fronts across decks after normalizing punctuation, case and whitespace. Use **Filters** for card type, due date, interval, ease and lapses.
 
 Each row represents a note and all its cloze siblings. Use ↑ and ↓ to move and Enter to open the editor. To change the number of blanks, edit in the deck. Select up to 40 notes on the current page to flag, suspend, move, replace text or move to trash. Preview replacements before applying. **Undo** reverses the last browser change while the page is open. If a selected note changed elsewhere, the whole batch is canceled. **Trash** lets you restore notes while the deck exists. Deleting a deck still permanently deletes its contents.
 
 ## Library backup and restore
 
-Open **Transfer** or the **⋯** menu beside **Add deck** and choose **Back up library**. For one deck, choose **Export Orin backup** from its menu. Orin reads the JSON back and verifies it before downloading. Keep the file private. It is unencrypted.
+Open **Import, export & backup** in the account menu or the **⋯** menu beside **Add deck** and choose **Back up library**. For one deck, choose **Export Orin backup** from its menu. Orin reads the JSON back and verifies it before downloading. Keep the file private. It is unencrypted.
 
 Choose **Restore backup** and check the deck names and counts before confirming. Canceling leaves the library untouched. Restoring creates new decks in the current account and adds a number to matching names. If a write fails, the whole import rolls back.
 
 Orin v2 includes deck styles, notes, flags, suspension, active and retired cards, schedules and review history. Older v1 files lack flags, last review times and review history. The backup excludes trash, account settings, undo state, agent jobs and source documents. Use a PostgreSQL backup for full server recovery.
 
 ## Deck builder
+
+From a deck, choose **Audit deck** and confirm the model before starting. Orin checks the deck for repeated prompts and sends note text in batches to the configured model. Review suggested corrections, possible gaps and uncertain claims. Audit findings are suggestions and may be incorrect. Check dated facts against your sources. Only basic text cards support direct corrections. Approve or reject individual proposals or review up to 100 at once.
+
+Orin syncs the unsent text of a new request opened from **Agent**, along with edits to proposals and follow-ups for the current review version. Uploads and search settings stay on the original device until submission. Reopen the job to load changes from another device.
 
 Open **Agent** and describe what you want in one request. Include a count if you care about size. The model plans up to 100 cards. Choose a destination, or use **Improve with AI** on a deck. With a local model, mentioning one deck by name can preselect it. Check the destination before sending. The model gets the deck name and description, up to 40 recent basic cards and the card targets from the previous draft. It uses those examples to match the deck’s level and style. Orin checks the whole deck for matching fronts during generation and again at approval, ignoring case and repeated whitespace. Reworded duplicates can still slip through.
 

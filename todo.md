@@ -7,7 +7,7 @@ Squirrel paths below are relative to `~/repos/squirrel`.
 ## Next up
 
 1. **Account isolation.** Extend two-user tests to every transfer and review operation.
-2. **Two tabs, ⌘K and toasts.** Small, layout-only changes that simplify navigation and give every action the same feedback.
+2. **Toasts.** Make saved, failed and undo feedback consistent across screens.
 
 ## Deck library
 
@@ -23,7 +23,8 @@ Squirrel paths below are relative to `~/repos/squirrel`.
 - [x] **Native JSON v2.** Preserve flags, active and retired cards, schedules, last review times and review logs. Accept v1 with a warning and reject unsupported versions before writing.
 - [x] **Anki export fidelity.** Write basic and cloze models with one card per distinct deletion number. Round-trip bold, italics, restricted color spans, lists, tables, inline math and raster images. Test exports in Anki's importer.
 - [ ] **Anki transfer preview.** Show unsupported fields, templates, media and scheduling losses for individual deck exports.
-- [ ] **Richer Anki imports.** Preview deck names, sample prompts, duplicates and unsupported fields before writing. Extend image support to compressed media manifests and add audio. Show transfer history and progress.
+- [x] **Richer Anki imports.** Preview names, samples, duplicates and conversion warnings. Merge into a deck or create separate decks. Read legacy and compressed media manifests and round-trip supported images and audio.
+- [ ] **Transfer history.** Show progress and past results.
 - [ ] **Scheduled backups.** Run a nightly `pg_dump` with retention (7 daily, 4 weekly), plus a monthly restore drill into a throwaway database that compares row counts. Show the last successful backup in the UI.
 - [ ] **Safe uploads.** Cap upload size, guard `.apkg` extraction against zip bombs and path traversal, and stream large files instead of buffering them in memory.
 - [ ] **Paste a batch.** Paste tab-separated question and answer pairs. Preview them, highlight duplicates, save valid rows in one operation and keep bad rows for fixing.
@@ -45,8 +46,10 @@ Squirrel paths below are relative to `~/repos/squirrel`.
 - [x] **Durable jobs.** Save each section and batch in PostgreSQL under the owner. Reopen jobs from history, the dashboard or a URL. Support cancellation, resume and deletion. Verified recovery after a backend restart. See Squirrel’s `backend/internal/service/continuous_refresh.go`.
 - [x] **New decks.** Review, edit and select cards before creating a deck in one transaction. Test double submission and cross-account access.
 - [x] **Agent workspace.** Search requests and replies, filter active jobs and pending approvals, reuse documents and summaries, and review live proposals beside the conversation. Follow-ups keep earlier turns.
-- [ ] **Tutor handoff.** Open a tutor conversation with the selected card and learner-approved context. Show a separate editable task plan.
-- [ ] **Draft sync.** Sync unsubmitted text edits across devices. Approvals, rejections and saved edits already persist in the account.
+- [x] **Tutor handoff.** Open a saved Agent conversation with the selected card and optional recent discussion. Review proposals without leaving study.
+- [x] **Deck audit.** Inspect each batch for ambiguity, answer leaks, repeated prompts, gaps and uncertain facts. Show reasons and allow individual or bulk review.
+- [ ] **Full Agent mode.** Let the learner edit a task plan and choose allowed operations before a longer run.
+- [x] **Draft sync.** Save a new request’s text, unsent follow-ups, rejection feedback, deck details and edited proposals per account. Keep uploaded files local until submission.
 - [x] **Requests and revisions.** Use a single request to plan the size and topic. Reuse saved documents and summaries. Review the conversation beside proposed additions or edits to an existing deck. Keep the original schedule and reject stale edits. Carry approved note IDs through follow-ups, propose deck descriptions and check normalized fronts across the deck.
 - [x] **Live review.** Preview complete cards as they arrive. Edit, approve or reject individually or in bulk. Save each approval immediately and reverse the addition or edit on rejection. Bulk changes are atomic. New arrivals start pending. Test partial responses, cancellation, double approval and account isolation.
 - [x] **Approval inbox.** Review pending drafts from the library or a deck badge. Compare similar fronts and source summaries, use keyboard shortcuts and send rejection feedback with a revision. Bulk approval skips potential duplicates and both bulk actions preserve prior decisions.
@@ -71,16 +74,17 @@ Squirrel paths below are relative to `~/repos/squirrel`.
 
 ## Experience polish
 
-- [ ] **Two tabs and a command palette.** Reduce the primary nav to **Decks · Agent**. Review repeats the Decks hero (Study 10, Review all), so studying starts from there and from deck cards. Move library backup, restore and import into the account menu; per-deck export already lives in the ⋮ menu. Add ⌘K to jump to a deck, study it, create a deck, start an agent job, search notes and switch theme or account. Keep `/review` and `/transfer` URLs working.
+- [x] **Command palette.** Jump to decks and study sessions, search cards, create decks, start audits and reach account settings. Transfer lives in the account menu.
+- [ ] **Two tabs.** Evaluate whether Decks and Agent alone work better than the current direct Review and Stats links.
 - [ ] **Toasts.** One shared store for saved, exported, failed and **Undo** messages, announced to screen readers. Replace the `alert()` in `EditableText`. This backs the undo and optimistic-edit items below.
 - [ ] **Optimistic edits.** Renames, flags and ratings update immediately and roll back with a toast if the save fails.
 - [ ] **Reuse the browser editor.** Bring the card browser’s drawer to deck pages, including support for changing cloze numbers and navigating flagged notes.
-- [ ] **Activity tray.** Turn the pulsing Agent dot into a popover with running jobs and progress, drafts ready to review and, later, the approval inbox count.
-- [ ] **Study screen.** A thin progress bar for cards left, and an end-of-session summary (reviewed, missed, still due) with **Retry missed** and **Study 10 more**.
-- [ ] **Phone bar.** **Decks · Study · Agent · Me**, with Study as a larger centered button that starts the daily session in one tap. Me holds account, theme, backup and import.
+- [x] **Activity tray.** Show running jobs, progress and pending approvals in the header.
+- [x] **Study screen.** A thin progress bar for cards left, and an end-of-session summary (reviewed, missed, still due) with **Retry missed** and **Study 10 more**.
+- [x] **Mobile study.** Start Study 10 directly from the phone bar. Account, theme and transfer are in the header menu.
 - [ ] **Consistent states.** Use the same skeleton, empty state and retry-on-error pattern on every page, never a blank screen or a silent zero.
-- [x] **Daily dashboard.** Show a daily ring, study time estimate, queue breakdown and streak. Resume the last session in this browser using saved card IDs and fresh contents.
-- [ ] **Cross-device resume.** Sync session progress, missed-card retries, unsent typed answers and last-rating undo across devices.
+- [x] **Daily dashboard.** Show a daily ring, study time estimate, queue breakdown and streak. Resume a session using saved card IDs and fresh contents.
+- [x] **Cross-device resume.** Sync session progress, missed-card retries, unsent typed answers and last-rating undo across devices.
 - [ ] **Accessible by default.** Visible focus rings, labeled icon buttons and reduced motion when the OS asks for it. Check contrast for every theme.
 
 ## Engineering
