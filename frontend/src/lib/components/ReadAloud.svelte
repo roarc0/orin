@@ -7,7 +7,7 @@
   let {text,label,listen=false,deckId,side,rate=$bindable(1)}:{
     text:string; label:string; listen?:boolean;deckId:string;side:string;rate?:number
   }=$props();
-  const preference=$derived(['orin:voice',page.data.user!.id,deckId,side].join(':'));
+  const preference=$derived(['orin:voice',page.data.user?.id ?? 'offline',deckId,side].join(':'));
   let voice=$state('');
   function selectVoice(event:Event){
     stop();

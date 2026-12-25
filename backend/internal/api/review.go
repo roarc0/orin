@@ -103,6 +103,9 @@ func (h *ReviewHandler) SubmitReview(
 		due = t.AsTime()
 	}
 	result, err := h.reviews.Grade(ctx, u.ID, req.Msg.CardId, reviews.Rating(req.Msg.Rating), due)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, connect.NewError(connect.CodeNotFound, errors.New("card unavailable"))
+	}
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInternal, err)
 	}

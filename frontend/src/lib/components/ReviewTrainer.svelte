@@ -9,7 +9,6 @@
   import CardTutor from './CardTutor.svelte';
   import FlaggedNotes from './FlaggedNotes.svelte';
   import type { Note } from '$api/note/v1/note_pb.js';
-  import Eye from '@lucide/svelte/icons/eye';
   import type { Deck } from '$api/deck/v1/deck_pb.js';
   import { Rating, ReviewCardFilter, type ReviewCard } from '$api/review/v1/review_pb.js';
   import { deckClient, noteClient, reviewClient } from '#lib/api/client.ts';
@@ -33,13 +32,9 @@
   const next = $derived(deck && decks.find(d => d.id !== deck.id && d.dueCount));
   const names = $derived(new Map(decks.map(d => [d.id, d.name])));
   const due = $derived(deck?.dueCount ?? decks.reduce((sum, d) => sum + d.dueCount, 0));
-  const grades = [
-    { label: 'Again', value: Rating.AGAIN, style: 'btn-error' },
-    { label: 'Hard', value: Rating.HARD, style: 'btn-warning' },
-    { label: 'Good', value: Rating.GOOD, style: 'btn-success' },
-    { label: 'Easy', value: Rating.EASY, style: 'btn-info' },
-  ];
-
+  import { grades } from '#lib/ratings.ts';
+  import RatingBar from './RatingBar.svelte';
+  import { swipe } from '#lib/swipe.ts';
   let cards = $state.raw<ReviewCard[]>([]);
   let missed = $state.raw<ReviewCard[]>([]);
   let retrying = $state(false);
@@ -341,7 +336,7 @@
         <option value="write">Type answer</option>
       </select>
     </div>
-    <div class="surface flex min-h-[min(48dvh,26rem)] flex-col rounded-3xl p-6 text-center sm:p-10">
+    <div {@attach swipe(revealed, advance)} class="surface flex min-h-[min(48dvh,26rem)] flex-col rounded-3xl p-6 text-center sm:p-10">
       <div class="flex items-center justify-between gap-2">
         <p class="truncate text-left text-xs font-semibold tracking-widest text-primary uppercase">
           {deck ? (practiceRound ? 'Practice' : 'Scheduled review') : names.get(card.deckId) ?? 'Daily review'}
@@ -370,29 +365,7 @@
     <div class="sticky bottom-0 bg-base-200 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
       {#if flagError}<p class="mb-3 text-center text-error" role="alert">{flagError}</p>{/if}
       {#if error}<p class="mb-3 text-center text-error" role="alert">{error}</p>{/if}
-      {#if !revealed}
-        <button class="btn btn-primary btn-lg w-full" disabled={saving} onclick={() => revealed = true}>
-          <Eye size={19} /> Show answer
-          <kbd aria-hidden="true" class="ml-2 hidden rounded border border-current/40 px-2 py-0.5 text-xs sm:block">Space</kbd>
-        </button>
-      {:else}
-        <p class="mb-3 text-center text-sm text-base-content/70">{saving ? 'Saving…' : 'How well did you remember?'}</p>
-        <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {#each grades as grade, i}
-            {const days = $derived(card.intervalDays[grade.value])}
-            <button class="btn btn-soft relative h-16 flex-col gap-0.5 text-base-content {grade.style}"
-              disabled={saving || flagging} onclick={() => advance(grade.value)}>
-              <span class="text-base font-semibold">{grade.label}</span>
-              {#if !practiceRound && days}
-                <span class="text-sm font-medium tabular-nums text-base-content/80">
-                  {Math.round(days * 10) / 10} {days === 1 ? 'day' : 'days'}
-                </span>
-              {/if}
-              <kbd aria-hidden="true" class="absolute top-2 right-2 hidden rounded border border-current/25 px-1 text-xs sm:block">{i + 1}</kbd>
-            </button>
-          {/each}
-        </div>
-      {/if}
+      <RatingBar {card} bind:revealed {saving} {flagging} {practiceRound} {advance}/>
       {@render previousRating()}
     </div>
   {:else}

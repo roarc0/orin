@@ -6,7 +6,7 @@
     "dev": "vite dev",
     "build": "vite build",
     "preview": "vite preview",
-    "check": "svelte-kit sync && tsc --noEmit --runExternalCode"
+    "check": "svelte-kit sync && tsc --noEmit --runExternalCode && tsc --noEmit -p src/service-worker"
   },
   "devDependencies": {
     "@sveltejs/adapter-static": "^4.0.2",

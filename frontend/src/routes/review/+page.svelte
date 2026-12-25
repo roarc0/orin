@@ -47,6 +47,7 @@
       <PageHeader eyebrow="Today" title="Nothing due" description="Practice leaves your schedule unchanged." />
     {/if}
     <Plan decks={data.decks}/>
+    <a href="/offline" data-sveltekit-reload class="btn btn-soft w-full">Offline review · Save or sync cards</a>
     <h2 class="pt-3 text-lg font-semibold">Choose a deck</h2>
     <div class="surface divide-y divide-base-300 rounded-2xl">
       {#each data.decks as d (d.id)}

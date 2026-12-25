@@ -7,6 +7,7 @@ export const ssr = false;
 export const prerender = false;
 
 export const load: LayoutLoad = async ({ fetch, url }) => {
+  if (url.pathname === "/offline") return { user:null, mode:"offline" };
   const { userClient } = clients(fetch);
   try {
     const { user, mode } = await userClient.getCurrentUser({}, { timeoutMs: 10000 });
