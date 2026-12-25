@@ -8,7 +8,8 @@ Squirrel paths below are relative to `~/repos/squirrel`.
 
 1. **Trustworthy backup and restore.** This has to work before any migration touches real data.
 2. **Account isolation.** Extend two-user tests to every transfer and review operation.
-3. **Agent approval inbox.** Highlight near-duplicates and pending changes from the deck list.
+3. **Two tabs, ⌘K and toasts.** Small, layout-only changes that simplify navigation and give every action the same feedback.
+4. **Agent approval inbox.** Highlight near-duplicates and pending changes from the deck list.
 
 ## Deck library
 
@@ -60,8 +61,14 @@ Squirrel paths below are relative to `~/repos/squirrel`.
 
 ## Experience polish
 
-- [ ] **Consistent states.** Use the same skeleton, empty state and retry-on-error pattern on every page, never a blank screen or a silent zero.
+- [ ] **Two tabs and a command palette.** Reduce the primary nav to **Decks · Agent**. Review repeats the Decks hero (Study 10, Review all), so studying starts from there and from deck cards. Move library backup, restore and import into the account menu; per-deck export already lives in the ⋮ menu. Add ⌘K to jump to a deck, study it, create a deck, start an agent job, search notes and switch theme or account. Keep `/review` and `/transfer` URLs working.
+- [ ] **Toasts.** One shared store for saved, exported, failed and **Undo** messages, announced to screen readers. Replace the `alert()` in `EditableText`. This backs the undo and optimistic-edit items below.
 - [ ] **Optimistic edits.** Renames, flags and ratings update immediately and roll back with a toast if the save fails.
+- [ ] **Note drawer.** On a deck page, open a note in a right-side drawer instead of editing inline, keeping the list and scroll position. Up and down arrows step through notes; on phones it becomes a full-screen sheet. The card browser and leech rescue reuse it.
+- [ ] **Activity tray.** Turn the pulsing Agent dot into a popover with running jobs and progress, drafts ready to review and, later, the approval inbox count.
+- [ ] **Study screen.** A thin progress bar for cards left, and an end-of-session summary (reviewed, missed, still due) with **Retry missed** and **Study 10 more**.
+- [ ] **Phone bar.** **Decks · Study · Agent · Me**, with Study as a larger centered button that starts the daily session in one tap. Me holds account, theme, backup and import.
+- [ ] **Consistent states.** Use the same skeleton, empty state and retry-on-error pattern on every page, never a blank screen or a silent zero.
 - [ ] **Pick up where you left off.** Reopening the app resumes an unfinished session, with the same card and the remaining queue.
 - [ ] **Accessible by default.** Visible focus rings, labeled icon buttons and reduced motion when the OS asks for it. Check contrast for every theme.
 
