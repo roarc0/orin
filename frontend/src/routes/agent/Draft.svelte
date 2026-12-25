@@ -312,9 +312,14 @@
               </div>
             {/if}
             {#if job.cards[i].noteId}
-              <div class="rounded-lg bg-base-200 p-2 text-sm [overflow-wrap:anywhere]">
-                <p class="mb-1 text-xs font-semibold">Original card</p>
-                <p dir="auto"><CardText text={job.cards[i].originalFront}/></p><p dir="auto"><CardText text={job.cards[i].originalBack}/></p>
+              <div class="grid gap-2 text-sm [overflow-wrap:anywhere] [unicode-bidi:plaintext]" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr))">
+                {#each [['Original',job.cards[i].originalFront,job.cards[i].originalBack],[job.cards[i].decision==='approved' && !edited(i)?'Approved':'Proposed',card.front,card.back]] as [title,front,back], index}
+                  <div class={['rounded-lg p-3',index?'bg-primary/10':'bg-base-200']}>
+                    <p class="mb-1 text-xs font-semibold">{title}</p>
+                    <p dir="auto" class="whitespace-pre-wrap font-medium"><CardText text={front}/></p>
+                    <p dir="auto" class="mt-1 whitespace-pre-wrap [unicode-bidi:plaintext]"><CardText text={back}/></p>
+                  </div>
+                {/each}
               </div>
             {/if}
             <div class="grid gap-2 sm:grid-cols-2">

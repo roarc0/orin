@@ -119,7 +119,7 @@
     {#if audit}
       <h2 class="text-xl font-semibold">Audit {selected?.name ?? 'deck'}</h2>
       <p class="my-3 text-sm leading-relaxed">Check every note for answers on the front, confusing questions, duplicates, possible outdated facts and gaps. Review each proposed fix before saving. Cloze and image cards get text-only checks.</p>
-      <p class="mb-5 text-sm text-base-content/70">This sends the deck description and note text in batches to {model?.name ?? 'the configured model'}. The audit can run in the background.</p>
+      <p class="mb-5 text-sm text-base-content/70">This sends the deck description, note text and a marker for repeated misses in batches to {model?.name ?? 'the configured model'}. The audit can run in the background.</p>
       <div class="flex items-center gap-3">
         <button class="btn btn-primary" disabled={!!busy || !selected?.cardCount || model?.status!=='ready'}>Start audit</button>
         <a href="/decks/{destination}" class="btn btn-ghost">Cancel</a>

@@ -23,17 +23,20 @@ const (
 )
 
 type Note struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	DeckId        string                 `protobuf:"bytes,2,opt,name=deck_id,json=deckId,proto3" json:"deck_id,omitempty"`
-	CardTypeId    string                 `protobuf:"bytes,3,opt,name=card_type_id,json=cardTypeId,proto3" json:"card_type_id,omitempty"`
-	Fields        map[string]string      `protobuf:"bytes,4,rep,name=fields,proto3" json:"fields,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
-	CreatedAt     *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
-	UpdatedAt     *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
-	Flagged       bool                   `protobuf:"varint,7,opt,name=flagged,proto3" json:"flagged,omitempty"`
-	Suspended     bool                   `protobuf:"varint,8,opt,name=suspended,proto3" json:"suspended,omitempty"`
-	Trashed       bool                   `protobuf:"varint,9,opt,name=trashed,proto3" json:"trashed,omitempty"`
-	Revision      string                 `protobuf:"bytes,10,opt,name=revision,proto3" json:"revision,omitempty"`
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	Id         string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	DeckId     string                 `protobuf:"bytes,2,opt,name=deck_id,json=deckId,proto3" json:"deck_id,omitempty"`
+	CardTypeId string                 `protobuf:"bytes,3,opt,name=card_type_id,json=cardTypeId,proto3" json:"card_type_id,omitempty"`
+	Fields     map[string]string      `protobuf:"bytes,4,rep,name=fields,proto3" json:"fields,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	CreatedAt  *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	UpdatedAt  *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	Flagged    bool                   `protobuf:"varint,7,opt,name=flagged,proto3" json:"flagged,omitempty"`
+	Suspended  bool                   `protobuf:"varint,8,opt,name=suspended,proto3" json:"suspended,omitempty"`
+	Trashed    bool                   `protobuf:"varint,9,opt,name=trashed,proto3" json:"trashed,omitempty"`
+	Revision   string                 `protobuf:"bytes,10,opt,name=revision,proto3" json:"revision,omitempty"`
+	// Included when listing deck notes.
+	Lapses        int32 `protobuf:"varint,11,opt,name=lapses,proto3" json:"lapses,omitempty"`
+	ReviewCount   int32 `protobuf:"varint,12,opt,name=review_count,json=reviewCount,proto3" json:"review_count,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -136,6 +139,20 @@ func (x *Note) GetRevision() string {
 		return x.Revision
 	}
 	return ""
+}
+
+func (x *Note) GetLapses() int32 {
+	if x != nil {
+		return x.Lapses
+	}
+	return 0
+}
+
+func (x *Note) GetReviewCount() int32 {
+	if x != nil {
+		return x.ReviewCount
+	}
+	return 0
 }
 
 type ListNotesRequest struct {
@@ -1536,7 +1553,7 @@ var File_note_v1_note_proto protoreflect.FileDescriptor
 
 const file_note_v1_note_proto_rawDesc = "" +
 	"\n" +
-	"\x12note/v1/note.proto\x12\anote.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xa3\x03\n" +
+	"\x12note/v1/note.proto\x12\anote.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xde\x03\n" +
 	"\x04Note\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x17\n" +
 	"\adeck_id\x18\x02 \x01(\tR\x06deckId\x12 \n" +
@@ -1551,7 +1568,9 @@ const file_note_v1_note_proto_rawDesc = "" +
 	"\tsuspended\x18\b \x01(\bR\tsuspended\x12\x18\n" +
 	"\atrashed\x18\t \x01(\bR\atrashed\x12\x1a\n" +
 	"\brevision\x18\n" +
-	" \x01(\tR\brevision\x1a9\n" +
+	" \x01(\tR\brevision\x12\x16\n" +
+	"\x06lapses\x18\v \x01(\x05R\x06lapses\x12!\n" +
+	"\freview_count\x18\f \x01(\x05R\vreviewCount\x1a9\n" +
 	"\vFieldsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"N\n" +

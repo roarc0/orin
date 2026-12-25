@@ -17,6 +17,15 @@ import (
 	"github.com/rs/xid"
 )
 
+func TestLeakedCue(t *testing.T) {
+	if got := leakedCue("Capital? → Rome", "<b>Rome</b>\nItaly"); got != "Capital?" {
+		t.Fatal(got)
+	}
+	if got := leakedCue("A -> B", "Explain the transition"); got != "" {
+		t.Fatal(got)
+	}
+}
+
 func TestTutor(t *testing.T) {
 	url := os.Getenv("DATABASE_URL")
 	if url == "" {
@@ -117,6 +126,9 @@ func TestTutor(t *testing.T) {
 		t.Fatal(err)
 	}
 	check("Bonjour!")
+	if _, err = conn.Exec("UPDATE cards SET lapses=3 WHERE note_id=$1", n.ID); err != nil {
+		t.Fatal(err)
+	}
 	audit := &pb.CreateJobRequest{Endpoint: server.URL, Model: "test", Destination: deck, Audit: true}
 	if _, err = s.Create(ctx, uid+1, audit); !errors.Is(err, sql.ErrNoRows) {
 		t.Fatal(err)
@@ -134,7 +146,7 @@ func TestTutor(t *testing.T) {
 	}
 	s.runStep(ctx, row)
 	done, err := s.Get(ctx, uid, job.Id)
-	if err != nil || !done.Audit || done.Status != "ready" || len(done.Cards) != 1 || done.Cards[0].NoteId != n.PublicID || done.Cards[0].Reason == "" {
+	if err != nil || !done.Audit || done.Status != "ready" || len(done.Cards) != 1 || done.Cards[0].NoteId != n.PublicID || !strings.Contains(done.Cards[0].Reason, "Repeated misses") {
 		t.Fatal(done, err)
 	}
 	check("Bonjour!")

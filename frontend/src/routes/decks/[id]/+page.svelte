@@ -12,6 +12,7 @@
   import NoteComposer from '#lib/components/NoteComposer.svelte';
   import MaskNotes from '#lib/components/MaskNotes.svelte';
   import PasteNotes from '#lib/components/PasteNotes.svelte';
+  import DeckMaintenance from '#lib/components/DeckMaintenance.svelte';
   import NotesTable from '#lib/components/NotesTable.svelte';
   import type { PageData } from './$types';
 
@@ -128,6 +129,9 @@
     {#if data.deck} · <a class="link" href="/browse?deck={data.deck.id}">Browse cards</a>{/if}
   </p>
 
+  {#if data.deck && !data.deck.archived}
+    {#key data.deck.id}<DeckMaintenance notes={data.notes} deckId={data.deck.id} refresh={refreshNotes}/>{/key}
+  {/if}
   <section class="space-y-3">
     <div class="flex flex-wrap items-center gap-2">
       <h2 class="mr-auto text-lg font-semibold">Add note</h2>

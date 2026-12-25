@@ -20,7 +20,7 @@ import (
 
 const batchSize = 8
 
-const formatInstructions = ` Format flashcard fields for Anki. Use <b>key term</b> for the most important answer, <i>example</i> for an example on its own line, and occasional <span style="color:#3975ce">contrast</span> for a meaningful distinction. Keep short cues simple and never highlight a clue that gives away an answer. For vocabulary put just the translation on line one of the back, a line starting with "Pronunciation: " followed by the pronunciation in Latin letters when useful, then any example. Use \(LaTeX\) for formulas and <ul><li>...</li></ul> for short lists on the back where useful. Use balanced tags, line breaks and no other HTML or Markdown.`
+const formatInstructions = ` Format flashcard fields for Anki. Use <b>key term</b> for the most important answer, <i>example</i> for an example on its own line, and occasional <span style="color:#3975ce">contrast</span> for a meaningful distinction. Keep short cues simple and never highlight a clue that gives away an answer. For vocabulary put just the translation on line one of the back, a line starting with "Pronunciation: " followed by the pronunciation in Latin letters when useful, then any example. Write examples in the target writing system. Use a short idiomatic sentence containing the expression. Keep transliteration on the pronunciation line only. Omit an example if uncertain. Use \(LaTeX\) for formulas and <ul><li>...</li></ul> for short lists on the back where useful. Use balanced tags, line breaks and no other HTML or Markdown.`
 
 type section struct{ Name, Text, Document, Index string }
 
@@ -38,6 +38,7 @@ type work struct {
 	FocusNote                                   string
 	Audit                                       bool
 	Findings                                    []string
+	Weak                                        map[string]bool
 	Description, SuggestedDescription           string
 	PreviousNumbers                             []int
 	Rejected                                    []string
@@ -191,7 +192,7 @@ func (s *Service) runStep(parent context.Context, j db.AgentJob) {
 				if len(w.Turns) > 0 {
 					last := w.Turns[len(w.Turns)-1]
 					if w.Audit {
-						last.Reply = fmt.Sprintf("I found %d changes to review and %d items for manual inspection.", len(w.Cards), len(w.Findings))
+						last.Reply = fmt.Sprintf("Proposed changes · %d. For manual review · %d.", len(w.Cards), len(w.Findings))
 					} else {
 						last.Reply = strings.TrimSpace(last.Reply + fmt.Sprintf(" Drafted %d of %d cards.", len(w.Cards), j.Target))
 					}

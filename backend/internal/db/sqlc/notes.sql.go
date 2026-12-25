@@ -122,7 +122,9 @@ func (q *Queries) GetNoteByPublicID(ctx context.Context, arg GetNoteByPublicIDPa
 }
 
 const listNotesByDeck = `-- name: ListNotesByDeck :many
-SELECT n.id, n.public_id, n.deck_id, n.card_type_id, n.fields, n.created_at, n.updated_at, n.flagged, n.suspended, n.trashed, ct.name AS card_type_name, d.public_id AS deck_public_id, n.xmin::text AS revision
+SELECT n.id, n.public_id, n.deck_id, n.card_type_id, n.fields, n.created_at, n.updated_at, n.flagged, n.suspended, n.trashed, ct.name AS card_type_name, d.public_id AS deck_public_id, n.xmin::text AS revision,
+    (SELECT coalesce(max(c.lapses),0)::int FROM cards c WHERE c.note_id=n.id AND NOT c.retired) AS lapses,
+    (SELECT count(*)::int FROM cards c JOIN review_logs l ON l.card_id=c.id WHERE c.note_id=n.id) AS review_count
 FROM notes n
 JOIN card_types ct ON ct.id = n.card_type_id
 JOIN decks d ON d.id = n.deck_id AND NOT d.in_trash
@@ -153,6 +155,8 @@ type ListNotesByDeckRow struct {
 	CardTypeName string          `json:"card_type_name"`
 	DeckPublicID string          `json:"deck_public_id"`
 	Revision     string          `json:"revision"`
+	Lapses       int32           `json:"lapses"`
+	ReviewCount  int32           `json:"review_count"`
 }
 
 func (q *Queries) ListNotesByDeck(ctx context.Context, arg ListNotesByDeckParams) ([]ListNotesByDeckRow, error) {
@@ -178,6 +182,8 @@ func (q *Queries) ListNotesByDeck(ctx context.Context, arg ListNotesByDeckParams
 			&i.CardTypeName,
 			&i.DeckPublicID,
 			&i.Revision,
+			&i.Lapses,
+			&i.ReviewCount,
 		); err != nil {
 			return nil, err
 		}

@@ -1,5 +1,7 @@
 -- name: ListNotesByDeck :many
-SELECT n.*, ct.name AS card_type_name, d.public_id AS deck_public_id, n.xmin::text AS revision
+SELECT n.*, ct.name AS card_type_name, d.public_id AS deck_public_id, n.xmin::text AS revision,
+    (SELECT coalesce(max(c.lapses),0)::int FROM cards c WHERE c.note_id=n.id AND NOT c.retired) AS lapses,
+    (SELECT count(*)::int FROM cards c JOIN review_logs l ON l.card_id=c.id WHERE c.note_id=n.id) AS review_count
 FROM notes n
 JOIN card_types ct ON ct.id = n.card_type_id
 JOIN decks d ON d.id = n.deck_id AND NOT d.in_trash

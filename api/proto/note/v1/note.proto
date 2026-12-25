@@ -16,6 +16,9 @@ message Note {
   bool suspended = 8;
   bool trashed = 9;
   string revision = 10;
+  // Included when listing deck notes.
+  int32 lapses = 11;
+  int32 review_count = 12;
 }
 
 message ListNotesRequest {

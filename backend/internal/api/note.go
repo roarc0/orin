@@ -39,15 +39,17 @@ func (h *NoteHandler) ListNotes(
 	for i, r := range rows {
 		fields, _ := jsonToStringMap(r.Fields)
 		pbNotes[i] = &notev1.Note{
-			Id:         r.PublicID,
-			DeckId:     r.DeckPublicID,
-			Revision:   r.Revision,
-			Flagged:    r.Flagged,
-			Suspended:  r.Suspended,
-			CardTypeId: notes.CardType(r.CardTypeName, fields),
-			Fields:     fields,
-			CreatedAt:  timestamppb.New(r.CreatedAt),
-			UpdatedAt:  timestamppb.New(r.UpdatedAt),
+			Id:          r.PublicID,
+			DeckId:      r.DeckPublicID,
+			Revision:    r.Revision,
+			ReviewCount: r.ReviewCount,
+			Lapses:      r.Lapses,
+			Flagged:     r.Flagged,
+			Suspended:   r.Suspended,
+			CardTypeId:  notes.CardType(r.CardTypeName, fields),
+			Fields:      fields,
+			CreatedAt:   timestamppb.New(r.CreatedAt),
+			UpdatedAt:   timestamppb.New(r.UpdatedAt),
 		}
 	}
 	return connect.NewResponse(&notev1.ListNotesResponse{Notes: pbNotes}), nil
