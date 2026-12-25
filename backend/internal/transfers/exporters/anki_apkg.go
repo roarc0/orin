@@ -23,11 +23,16 @@ import (
 
 	"github.com/klauspost/compress/zstd"
 	"github.com/roarc/orin/backend/internal/notes"
-	_ "modernc.org/sqlite"
+	"modernc.org/sqlite"
 )
 
+// Anki declares unicase on the WITHOUT ROWID fields table. We only join and order by numeric keys.
+func init() {
+	sqlite.MustRegisterCollationUtf8("unicase", func(a, b string) int { return strings.Compare(strings.ToLower(a), strings.ToLower(b)) })
+}
+
 var htmlBrRe = regexp.MustCompile(`(?i)<br\s*/?>|<\/div>|<\/p>`)
-var htmlTagRe = regexp.MustCompile(`<[^>]*>`)
+var htmlTagRe = regexp.MustCompile(`<audio controls src="[^"]*"></audio>|<[^>]*>`)
 var htmlMultiNlRe = regexp.MustCompile(`\n{3,}`)
 var ankiClozeRe = regexp.MustCompile(`\{\{c\d+::`)
 
@@ -69,6 +74,9 @@ func ExportAnkiAPKG(input ExportInput) ([]byte, error) {
 }
 
 func ImportAnkiAPKG(data []byte) (*ImportResult, error) {
+	if len(data) > 64<<20 {
+		return nil, fmt.Errorf("Anki package exceeds 64 MiB")
+	}
 	tmpDir, err := os.MkdirTemp("", "orin-anki-import-*")
 	if err != nil {
 		return nil, err
@@ -226,7 +234,10 @@ func ankiFields(flds string, names []string) map[string]string {
 	for i, value := range parts {
 		name := fmt.Sprintf("field_%d", i+1)
 		if i < len(names) && strings.TrimSpace(names[i]) != "" {
-			name = normalizeFieldName(names[i])
+			candidate := normalizeFieldName(names[i])
+			if _, exists := fields[candidate]; candidate != "field" && !exists {
+				name = candidate
+			}
 		}
 		fields[name] = sanitizeAnkiHTML(value)
 	}
@@ -591,16 +602,23 @@ func unzipCollection(data []byte, outPath string) error {
 	defer out.Close() //nolint:errcheck
 
 	if bestName == "collection.anki21b" {
-		decoder, err := zstd.NewReader(rc)
+		decoder, err := zstd.NewReader(rc, zstd.WithDecoderMaxMemory(128<<20))
 		if err != nil {
 			return err
 		}
 		defer decoder.Close()
-		_, err = io.Copy(out, decoder)
-		return err
+		return copyCollection(out, decoder)
 	}
 
-	_, err = io.Copy(out, rc)
+	return copyCollection(out, rc)
+}
+
+func copyCollection(out io.Writer, in io.Reader) error {
+	const limit = 256 << 20
+	n, err := io.Copy(out, io.LimitReader(in, limit+1))
+	if n > limit {
+		return fmt.Errorf("Anki collection exceeds 256 MiB")
+	}
 	return err
 }
 
@@ -611,11 +629,29 @@ type ankiDeck struct {
 
 func readAnkiDecks(db *sql.DB) (map[int64]ankiDeck, error) {
 	var raw sql.NullString
-	if err := db.QueryRow(`SELECT decks FROM col LIMIT 1`).Scan(&raw); err != nil {
+	var modern bool
+	if err := db.QueryRow(`SELECT decks, EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='decks') FROM col LIMIT 1`).Scan(&raw, &modern); err != nil {
 		return nil, err
 	}
 	if !raw.Valid || strings.TrimSpace(raw.String) == "" {
-		return map[int64]ankiDeck{}, nil
+		if !modern {
+			return map[int64]ankiDeck{}, nil
+		}
+		rows, err := db.Query("SELECT id,name FROM decks")
+		if err != nil {
+			return nil, err
+		}
+		defer rows.Close()
+		result := map[int64]ankiDeck{}
+		for rows.Next() {
+			var id int64
+			var name string
+			if err = rows.Scan(&id, &name); err != nil {
+				return nil, err
+			}
+			result[id] = ankiDeck{Name: strings.ReplaceAll(name, "\x1f", "::")}
+		}
+		return result, rows.Err()
 	}
 	var parsed map[string]ankiDeck
 	if err := json.Unmarshal([]byte(raw.String), &parsed); err != nil {
@@ -638,11 +674,32 @@ type ankiModel struct {
 
 func readAnkiModels(db *sql.DB) (map[int64]ankiModel, error) {
 	var raw sql.NullString
-	if err := db.QueryRow(`SELECT models FROM col LIMIT 1`).Scan(&raw); err != nil {
+	var modern bool
+	if err := db.QueryRow(`SELECT models, EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='notetypes') FROM col LIMIT 1`).Scan(&raw, &modern); err != nil {
 		return nil, err
 	}
 	if !raw.Valid || strings.TrimSpace(raw.String) == "" {
-		return map[int64]ankiModel{}, nil
+		if !modern {
+			return map[int64]ankiModel{}, nil
+		}
+		rows, err := db.Query("SELECT t.id,t.name,f.name FROM notetypes t JOIN fields f ON t.id=f.ntid ORDER BY t.id,f.ord")
+		if err != nil {
+			return nil, err
+		}
+		defer rows.Close()
+		result := map[int64]ankiModel{}
+		for rows.Next() {
+			var id int64
+			var name, field string
+			if err = rows.Scan(&id, &name, &field); err != nil {
+				return nil, err
+			}
+			model := result[id]
+			model.Name = name
+			model.Fields = append(model.Fields, field)
+			result[id] = model
+		}
+		return result, rows.Err()
 	}
 	var parsed map[string]struct {
 		Name   string `json:"name"`

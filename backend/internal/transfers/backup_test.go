@@ -80,6 +80,34 @@ func TestLibraryRecovery(t *testing.T) {
 	if _, err = svc.CreateExport(ctx, other, format, "TRANSFER_SCOPE_DECK", decoded.Decks[0].ID); !errors.Is(err, sql.ErrNoRows) {
 		t.Fatal("foreign deck", err)
 	}
+	target := decoded.Decks[0].ID
+	if decoded.Decks[0].Archived {
+		target = decoded.Decks[1].ID
+	}
+	basic := exporters.NoteExport{ID: "first", CardType: "basic", Fields: map[string]string{"front": "Question", "back": "First"}}
+	dup := exporters.NoteExport{ID: "dup", CardType: "basic", Fields: map[string]string{"front": "<b>QUESTION</b>", "back": "Other answer"}}
+	pkg, e := exporters.ExportAnkiAPKG(exporters.ExportInput{Decks: []exporters.DeckExport{{Name: "Example", Notes: []exporters.NoteExport{basic, dup}}}})
+	if e != nil {
+		t.Fatal(e)
+	}
+	if _, e = svc.PreviewAnki(ctx, other, pkg, target); !errors.Is(e, sql.ErrNoRows) {
+		t.Fatal(e)
+	}
+	if _, e = svc.ImportInto(ctx, other, "TRANSFER_FORMAT_ANKI_APKG", scope, pkg, target, true); !errors.Is(e, sql.ErrNoRows) {
+		t.Fatal(e)
+	}
+	preview, e := svc.PreviewAnki(ctx, owner, pkg, target)
+	if e != nil || preview.Duplicates != 1 || preview.Notes != 2 {
+		t.Fatal(preview, e)
+	}
+	merged, e := svc.ImportInto(ctx, owner, "TRANSFER_FORMAT_ANKI_APKG", scope, pkg, target, true)
+	if e != nil || merged.Notes != 1 || merged.Skipped != 1 || merged.Decks != 0 {
+		t.Fatal(merged, e)
+	}
+	preview, e = svc.PreviewAnki(ctx, owner, pkg, target)
+	if e != nil || preview.Duplicates != 2 {
+		t.Fatal(preview, e)
+	}
 	restore(other, backup.Data)
 	var restoredID string
 	if err = conn.QueryRowContext(ctx, "SELECT public_id FROM decks WHERE user_id=$1 AND name='Language (2)'", other).Scan(&restoredID); err != nil {
@@ -115,7 +143,7 @@ func TestLibraryRecovery(t *testing.T) {
 	}
 	var decks, notes, cards int
 	err = conn.QueryRowContext(ctx, `SELECT count(distinct d.id),count(distinct n.id),count(c.id) FROM decks d LEFT JOIN notes n ON n.deck_id=d.id LEFT JOIN cards c ON c.note_id=n.id WHERE d.user_id=$1`, owner).Scan(&decks, &notes, &cards)
-	if err != nil || decks != 2 || notes != 1 || cards != 2 {
+	if err != nil || decks != 2 || notes != 2 || cards != 3 {
 		t.Fatal("partial library", decks, notes, cards, err)
 	}
 }

@@ -454,7 +454,7 @@ func normalize(text string) string {
 	return strings.ToLower(strings.Join(strings.Fields(notes.Plain(text)), " "))
 }
 func validCard(front, back string) bool {
-	return !notes.ImageTag.MatchString(front) && !notes.ImageTag.MatchString(back) && notes.Plain(front) != "" && notes.Plain(back) != "" && utf8.RuneCountInString(front) <= 600 && utf8.RuneCountInString(back) <= 2000 && !strings.Contains(front+back, "\x00")
+	return !notes.HasMedia(front) && !notes.HasMedia(back) && notes.Plain(front) != "" && notes.Plain(back) != "" && utf8.RuneCountInString(front) <= 600 && utf8.RuneCountInString(back) <= 2000 && !strings.Contains(front+back, "\x00")
 }
 
 // Keep both sides distinct in examples so the model doesn't copy a whole pair onto the front.

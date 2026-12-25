@@ -6,6 +6,11 @@ export function serialize(root:Node):string {
     if (!(node instanceof HTMLElement)) continue;
     const tag=node.tagName.toLowerCase();
     if (tag==='br') { result+='\n'; continue; }
+    if (tag==='audio') {
+      const src=node.getAttribute('src') ?? '';
+      if (/^data:audio\/(?:mpeg|wav|ogg);base64,[a-z0-9+/]+=*$/i.test(src)) result+='<audio controls src="'+src+'"></audio>';
+      continue;
+    }
     if (tag==='img') {
       const src=node.getAttribute('src') ?? '';
       if (/^data:image\/(?:jpeg|png|webp);base64,[a-z0-9+/]+=*$/i.test(src)) result+='<img src="'+src+'">';

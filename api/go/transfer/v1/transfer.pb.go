@@ -492,12 +492,14 @@ func (x *GetExportResponse) GetJob() *TransferJob {
 }
 
 type CreateImportRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Format        TransferFormat         `protobuf:"varint,1,opt,name=format,proto3,enum=transfer.v1.TransferFormat" json:"format,omitempty"`
-	Scope         TransferScope          `protobuf:"varint,2,opt,name=scope,proto3,enum=transfer.v1.TransferScope" json:"scope,omitempty"`
-	Data          []byte                 `protobuf:"bytes,3,opt,name=data,proto3" json:"data,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	Format         TransferFormat         `protobuf:"varint,1,opt,name=format,proto3,enum=transfer.v1.TransferFormat" json:"format,omitempty"`
+	Scope          TransferScope          `protobuf:"varint,2,opt,name=scope,proto3,enum=transfer.v1.TransferScope" json:"scope,omitempty"`
+	Data           []byte                 `protobuf:"bytes,3,opt,name=data,proto3" json:"data,omitempty"`
+	Destination    string                 `protobuf:"bytes,4,opt,name=destination,proto3" json:"destination,omitempty"`
+	SkipDuplicates bool                   `protobuf:"varint,5,opt,name=skip_duplicates,json=skipDuplicates,proto3" json:"skip_duplicates,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *CreateImportRequest) Reset() {
@@ -551,6 +553,20 @@ func (x *CreateImportRequest) GetData() []byte {
 	return nil
 }
 
+func (x *CreateImportRequest) GetDestination() string {
+	if x != nil {
+		return x.Destination
+	}
+	return ""
+}
+
+func (x *CreateImportRequest) GetSkipDuplicates() bool {
+	if x != nil {
+		return x.SkipDuplicates
+	}
+	return false
+}
+
 type CreateImportResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Job           *TransferJob           `protobuf:"bytes,1,opt,name=job,proto3" json:"job,omitempty"`
@@ -559,6 +575,7 @@ type CreateImportResponse struct {
 	Cards         int32                  `protobuf:"varint,4,opt,name=cards,proto3" json:"cards,omitempty"`
 	Reviews       int32                  `protobuf:"varint,5,opt,name=reviews,proto3" json:"reviews,omitempty"`
 	Retired       int32                  `protobuf:"varint,6,opt,name=retired,proto3" json:"retired,omitempty"`
+	Skipped       int32                  `protobuf:"varint,7,opt,name=skipped,proto3" json:"skipped,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -635,9 +652,18 @@ func (x *CreateImportResponse) GetRetired() int32 {
 	return 0
 }
 
+func (x *CreateImportResponse) GetSkipped() int32 {
+	if x != nil {
+		return x.Skipped
+	}
+	return 0
+}
+
 type PreviewRestoreRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Data          []byte                 `protobuf:"bytes,1,opt,name=data,proto3" json:"data,omitempty"`
+	Format        TransferFormat         `protobuf:"varint,2,opt,name=format,proto3,enum=transfer.v1.TransferFormat" json:"format,omitempty"`
+	Destination   string                 `protobuf:"bytes,3,opt,name=destination,proto3" json:"destination,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -679,6 +705,20 @@ func (x *PreviewRestoreRequest) GetData() []byte {
 	return nil
 }
 
+func (x *PreviewRestoreRequest) GetFormat() TransferFormat {
+	if x != nil {
+		return x.Format
+	}
+	return TransferFormat_TRANSFER_FORMAT_UNSPECIFIED
+}
+
+func (x *PreviewRestoreRequest) GetDestination() string {
+	if x != nil {
+		return x.Destination
+	}
+	return ""
+}
+
 type PreviewRestoreResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Version       string                 `protobuf:"bytes,1,opt,name=version,proto3" json:"version,omitempty"`
@@ -688,6 +728,12 @@ type PreviewRestoreResponse struct {
 	Cards         int32                  `protobuf:"varint,5,opt,name=cards,proto3" json:"cards,omitempty"`
 	Reviews       int32                  `protobuf:"varint,6,opt,name=reviews,proto3" json:"reviews,omitempty"`
 	Retired       int32                  `protobuf:"varint,7,opt,name=retired,proto3" json:"retired,omitempty"`
+	Samples       []string               `protobuf:"bytes,8,rep,name=samples,proto3" json:"samples,omitempty"`
+	Duplicates    int32                  `protobuf:"varint,9,opt,name=duplicates,proto3" json:"duplicates,omitempty"`
+	Images        int32                  `protobuf:"varint,10,opt,name=images,proto3" json:"images,omitempty"`
+	Audio         int32                  `protobuf:"varint,11,opt,name=audio,proto3" json:"audio,omitempty"`
+	Unavailable   int32                  `protobuf:"varint,12,opt,name=unavailable,proto3" json:"unavailable,omitempty"`
+	Custom        int32                  `protobuf:"varint,13,opt,name=custom,proto3" json:"custom,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -767,6 +813,48 @@ func (x *PreviewRestoreResponse) GetReviews() int32 {
 func (x *PreviewRestoreResponse) GetRetired() int32 {
 	if x != nil {
 		return x.Retired
+	}
+	return 0
+}
+
+func (x *PreviewRestoreResponse) GetSamples() []string {
+	if x != nil {
+		return x.Samples
+	}
+	return nil
+}
+
+func (x *PreviewRestoreResponse) GetDuplicates() int32 {
+	if x != nil {
+		return x.Duplicates
+	}
+	return 0
+}
+
+func (x *PreviewRestoreResponse) GetImages() int32 {
+	if x != nil {
+		return x.Images
+	}
+	return 0
+}
+
+func (x *PreviewRestoreResponse) GetAudio() int32 {
+	if x != nil {
+		return x.Audio
+	}
+	return 0
+}
+
+func (x *PreviewRestoreResponse) GetUnavailable() int32 {
+	if x != nil {
+		return x.Unavailable
+	}
+	return 0
+}
+
+func (x *PreviewRestoreResponse) GetCustom() int32 {
+	if x != nil {
+		return x.Custom
 	}
 	return 0
 }
@@ -887,20 +975,25 @@ const file_transfer_v1_transfer_proto_rawDesc = "" +
 	"\x10GetExportRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\"?\n" +
 	"\x11GetExportResponse\x12*\n" +
-	"\x03job\x18\x01 \x01(\v2\x18.transfer.v1.TransferJobR\x03job\"\x90\x01\n" +
+	"\x03job\x18\x01 \x01(\v2\x18.transfer.v1.TransferJobR\x03job\"\xdb\x01\n" +
 	"\x13CreateImportRequest\x123\n" +
 	"\x06format\x18\x01 \x01(\x0e2\x1b.transfer.v1.TransferFormatR\x06format\x120\n" +
 	"\x05scope\x18\x02 \x01(\x0e2\x1a.transfer.v1.TransferScopeR\x05scope\x12\x12\n" +
-	"\x04data\x18\x03 \x01(\fR\x04data\"\xb8\x01\n" +
+	"\x04data\x18\x03 \x01(\fR\x04data\x12 \n" +
+	"\vdestination\x18\x04 \x01(\tR\vdestination\x12'\n" +
+	"\x0fskip_duplicates\x18\x05 \x01(\bR\x0eskipDuplicates\"\xd2\x01\n" +
 	"\x14CreateImportResponse\x12*\n" +
 	"\x03job\x18\x01 \x01(\v2\x18.transfer.v1.TransferJobR\x03job\x12\x14\n" +
 	"\x05decks\x18\x02 \x01(\x05R\x05decks\x12\x14\n" +
 	"\x05notes\x18\x03 \x01(\x05R\x05notes\x12\x14\n" +
 	"\x05cards\x18\x04 \x01(\x05R\x05cards\x12\x18\n" +
 	"\areviews\x18\x05 \x01(\x05R\areviews\x12\x18\n" +
-	"\aretired\x18\x06 \x01(\x05R\aretired\"+\n" +
+	"\aretired\x18\x06 \x01(\x05R\aretired\x12\x18\n" +
+	"\askipped\x18\a \x01(\x05R\askipped\"\x82\x01\n" +
 	"\x15PreviewRestoreRequest\x12\x12\n" +
-	"\x04data\x18\x01 \x01(\fR\x04data\"\xee\x01\n" +
+	"\x04data\x18\x01 \x01(\fR\x04data\x123\n" +
+	"\x06format\x18\x02 \x01(\x0e2\x1b.transfer.v1.TransferFormatR\x06format\x12 \n" +
+	"\vdestination\x18\x03 \x01(\tR\vdestination\"\x90\x03\n" +
 	"\x16PreviewRestoreResponse\x12\x18\n" +
 	"\aversion\x18\x01 \x01(\tR\aversion\x12;\n" +
 	"\vexported_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
@@ -910,7 +1003,16 @@ const file_transfer_v1_transfer_proto_rawDesc = "" +
 	"\x05notes\x18\x04 \x01(\x05R\x05notes\x12\x14\n" +
 	"\x05cards\x18\x05 \x01(\x05R\x05cards\x12\x18\n" +
 	"\areviews\x18\x06 \x01(\x05R\areviews\x12\x18\n" +
-	"\aretired\x18\a \x01(\x05R\aretired\"\"\n" +
+	"\aretired\x18\a \x01(\x05R\aretired\x12\x18\n" +
+	"\asamples\x18\b \x03(\tR\asamples\x12\x1e\n" +
+	"\n" +
+	"duplicates\x18\t \x01(\x05R\n" +
+	"duplicates\x12\x16\n" +
+	"\x06images\x18\n" +
+	" \x01(\x05R\x06images\x12\x14\n" +
+	"\x05audio\x18\v \x01(\x05R\x05audio\x12 \n" +
+	"\vunavailable\x18\f \x01(\x05R\vunavailable\x12\x16\n" +
+	"\x06custom\x18\r \x01(\x05R\x06custom\"\"\n" +
 	"\x10GetImportRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\"?\n" +
 	"\x11GetImportResponse\x12*\n" +
@@ -981,23 +1083,24 @@ var file_transfer_v1_transfer_proto_depIdxs = []int32{
 	0,  // 9: transfer.v1.CreateImportRequest.format:type_name -> transfer.v1.TransferFormat
 	1,  // 10: transfer.v1.CreateImportRequest.scope:type_name -> transfer.v1.TransferScope
 	3,  // 11: transfer.v1.CreateImportResponse.job:type_name -> transfer.v1.TransferJob
-	14, // 12: transfer.v1.PreviewRestoreResponse.exported_at:type_name -> google.protobuf.Timestamp
-	3,  // 13: transfer.v1.GetImportResponse.job:type_name -> transfer.v1.TransferJob
-	4,  // 14: transfer.v1.TransferService.CreateExport:input_type -> transfer.v1.CreateExportRequest
-	6,  // 15: transfer.v1.TransferService.GetExport:input_type -> transfer.v1.GetExportRequest
-	10, // 16: transfer.v1.TransferService.PreviewRestore:input_type -> transfer.v1.PreviewRestoreRequest
-	8,  // 17: transfer.v1.TransferService.CreateImport:input_type -> transfer.v1.CreateImportRequest
-	12, // 18: transfer.v1.TransferService.GetImport:input_type -> transfer.v1.GetImportRequest
-	5,  // 19: transfer.v1.TransferService.CreateExport:output_type -> transfer.v1.CreateExportResponse
-	7,  // 20: transfer.v1.TransferService.GetExport:output_type -> transfer.v1.GetExportResponse
-	11, // 21: transfer.v1.TransferService.PreviewRestore:output_type -> transfer.v1.PreviewRestoreResponse
-	9,  // 22: transfer.v1.TransferService.CreateImport:output_type -> transfer.v1.CreateImportResponse
-	13, // 23: transfer.v1.TransferService.GetImport:output_type -> transfer.v1.GetImportResponse
-	19, // [19:24] is the sub-list for method output_type
-	14, // [14:19] is the sub-list for method input_type
-	14, // [14:14] is the sub-list for extension type_name
-	14, // [14:14] is the sub-list for extension extendee
-	0,  // [0:14] is the sub-list for field type_name
+	0,  // 12: transfer.v1.PreviewRestoreRequest.format:type_name -> transfer.v1.TransferFormat
+	14, // 13: transfer.v1.PreviewRestoreResponse.exported_at:type_name -> google.protobuf.Timestamp
+	3,  // 14: transfer.v1.GetImportResponse.job:type_name -> transfer.v1.TransferJob
+	4,  // 15: transfer.v1.TransferService.CreateExport:input_type -> transfer.v1.CreateExportRequest
+	6,  // 16: transfer.v1.TransferService.GetExport:input_type -> transfer.v1.GetExportRequest
+	10, // 17: transfer.v1.TransferService.PreviewRestore:input_type -> transfer.v1.PreviewRestoreRequest
+	8,  // 18: transfer.v1.TransferService.CreateImport:input_type -> transfer.v1.CreateImportRequest
+	12, // 19: transfer.v1.TransferService.GetImport:input_type -> transfer.v1.GetImportRequest
+	5,  // 20: transfer.v1.TransferService.CreateExport:output_type -> transfer.v1.CreateExportResponse
+	7,  // 21: transfer.v1.TransferService.GetExport:output_type -> transfer.v1.GetExportResponse
+	11, // 22: transfer.v1.TransferService.PreviewRestore:output_type -> transfer.v1.PreviewRestoreResponse
+	9,  // 23: transfer.v1.TransferService.CreateImport:output_type -> transfer.v1.CreateImportResponse
+	13, // 24: transfer.v1.TransferService.GetImport:output_type -> transfer.v1.GetImportResponse
+	20, // [20:25] is the sub-list for method output_type
+	15, // [15:20] is the sub-list for method input_type
+	15, // [15:15] is the sub-list for extension type_name
+	15, // [15:15] is the sub-list for extension extendee
+	0,  // [0:15] is the sub-list for field type_name
 }
 
 func init() { file_transfer_v1_transfer_proto_init() }

@@ -56,7 +56,7 @@ func TestImportAnkiUnnamedCloze(t *testing.T) {
 
 func TestRichFieldsRoundTrip(t *testing.T) {
 	front := `<table><tbody><tr><th>One</th><td>\(x^2\)</td></tr></tbody></table>`
-	back := `<ul><li><b>Example</b></li></ul><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=">`
+	back := `<ul><li><b>Example</b></li></ul><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="><audio controls src="data:audio/wav;base64,UklGRi4uLi5XQVZFZm10IA=="></audio>`
 	pkg, err := ExportAnkiAPKG(ExportInput{Decks: []DeckExport{{Name: "Rich", Notes: []NoteExport{{ID: "rich", Fields: map[string]string{"front": front, "back": back}}}}}})
 	if err != nil {
 		t.Fatal(err)

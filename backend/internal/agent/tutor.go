@@ -47,11 +47,11 @@ func (s *Service) Tutor(ctx context.Context, uid int64, req *pb.TutorRequest) (*
 	if back == "" {
 		back = f["field_2"]
 	}
-	hasImage := notes.ImageTag.MatchString(front) || notes.ImageTag.MatchString(back)
-	if hasImage {
+	hasMedia := notes.HasMedia(front) || notes.HasMedia(back)
+	if hasMedia {
 		front, back = notes.Plain(front), notes.Plain(back)
 	}
-	edit := !hasImage && (req.Action == "rewrite" || req.Action == "split" || req.Action == "improve" || req.Action == "rescue") && kind == "basic" && f["front"] != "" && f["back"] != ""
+	edit := !hasMedia && (req.Action == "rewrite" || req.Action == "split" || req.Action == "improve" || req.Action == "rescue") && kind == "basic" && f["front"] != "" && f["back"] != ""
 	data := map[string]any{"front": clip(front, 4000), "back": clip(back, 4000), "template": notes.CardTemplate(kind, template), "question": question, "action": req.Action, "count": count}
 	var history [][2]string
 	for _, turn := range req.Conversation {

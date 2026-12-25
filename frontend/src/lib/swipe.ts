@@ -5,7 +5,7 @@ export function swipe(revealed:boolean, grade:(r:Rating)=>void) {
     if (!revealed) return;
     let origin:Touch|undefined;
     function start(e:TouchEvent) {
-      origin = e.touches.length===1 && !(e.target as Element).closest('button,input,select,a,dialog,summary,table,[contenteditable]') ? e.touches[0] : undefined;
+      origin = e.touches.length===1 && !(e.target as Element).closest('button,input,select,a,audio,dialog,summary,table,[contenteditable]') ? e.touches[0] : undefined;
     }
     function end(e:TouchEvent) {
       if (!origin || e.touches.length || window.getSelection()?.toString()) return;

@@ -21,3 +21,11 @@ test('rich fields admit only fixed markup and local raster data',()=>{
     assert.ok(!fieldHTML(unsafe).includes('<'));
   }
 });
+
+test('Anki audio allows only local controls with supported data',()=>{
+  const audio='<audio controls src="data:audio/wav;base64,UklGRi4uLi5XQVZFZm10IA=="></audio>';
+  assert.equal(fieldHTML(audio),audio);
+  for (const unsafe of [audio.replace('controls','autoplay'),audio.replace('data:audio/wav','https://example.org/a'),audio.replace('controls','controls onplay="bad()"')]) {
+    assert.ok(!fieldHTML(unsafe).includes('<audio'));
+  }
+});

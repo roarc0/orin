@@ -47,7 +47,7 @@ message CreateExportResponse {
 message GetExportRequest  { string id = 1; }
 message GetExportResponse { TransferJob job = 1; }
 
-message CreateImportRequest  { TransferFormat format = 1; TransferScope scope = 2; bytes data = 3; }
+message CreateImportRequest  { TransferFormat format = 1; TransferScope scope = 2; bytes data = 3; string destination = 4; bool skip_duplicates = 5; }
 message CreateImportResponse {
   TransferJob job      = 1;
   int32       decks    = 2;
@@ -55,9 +55,10 @@ message CreateImportResponse {
   int32       cards    = 4;
   int32       reviews  = 5;
   int32       retired  = 6;
+  int32 skipped = 7;
 }
 
-message PreviewRestoreRequest { bytes data = 1; }
+message PreviewRestoreRequest { bytes data = 1; TransferFormat format = 2; string destination = 3; }
 message PreviewRestoreResponse {
   string version = 1;
   google.protobuf.Timestamp exported_at = 2;
@@ -66,6 +67,12 @@ message PreviewRestoreResponse {
   int32 cards = 5;
   int32 reviews = 6;
   int32 retired = 7;
+  repeated string samples = 8;
+  int32 duplicates = 9;
+  int32 images = 10;
+  int32 audio = 11;
+  int32 unavailable = 12;
+  int32 custom = 13;
 }
 
 message GetImportRequest  { string id = 1; }

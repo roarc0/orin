@@ -2,8 +2,9 @@
 const tags = /<\/?(?:b|i)>|<span style="color: ?#[a-f0-9]{6};?">|<\/span>/gi;
 const blocks = /<\/?(?:ul|ol|li|table|thead|tbody|tr|th|td)>/gi;
 const images = /<img src="data:image\/(?:jpeg|png|webp);base64,[a-z0-9+/]+=*">/gi;
-const tokens = new RegExp([tags.source,blocks.source,images.source].join('|'),'gi');
-export const rich = (text:string) => /<(?:ul|ol|table|img )|\\[(\[]/i.test(text);
+const sounds = /<audio controls src="data:audio\/(?:mpeg|wav|ogg);base64,[a-z0-9+/]+=*"><\/audio>/gi;
+const tokens = new RegExp([tags.source,blocks.source,images.source,sounds.source].join('|'),'gi');
+export const rich = (text:string) => /<(?:ul|ol|table|audio |img )|\\[(\[]/i.test(text);
 export function fieldHTML(text:string) {
   let html = '', start = 0;
   const escape = (s:string) => s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('\n','<br>');
@@ -15,7 +16,7 @@ export function fieldHTML(text:string) {
 }
 
 export function plain(text: string) {
-  return text.replace(images,' [image] ').replace(blocks,' ').replace(tags, '').trim();
+  return text.replace(sounds,' [audio] ').replace(images,' [image] ').replace(blocks,' ').replace(tags, '').trim();
 }
 
 export function formatted(text: string) {

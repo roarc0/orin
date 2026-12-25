@@ -33,7 +33,8 @@ type ExportResult struct {
 }
 
 type ImportResult struct {
-	Job *dbsqlc.TransferJob
+	Skipped int32
+	Job     *dbsqlc.TransferJob
 	exporters.Totals
 }
 
@@ -99,6 +100,13 @@ func (s *Service) GetExport(ctx context.Context, userID int64, publicID string) 
 }
 
 func (s *Service) CreateImport(ctx context.Context, userID int64, format, scope string, data []byte) (*ImportResult, error) {
+	return s.ImportInto(ctx, userID, format, scope, data, "", false)
+}
+
+func (s *Service) ImportInto(ctx context.Context, userID int64, format, scope string, data []byte, destination string, skip bool) (*ImportResult, error) {
+	if format != "TRANSFER_FORMAT_ANKI_APKG" && (destination != "" || skip) {
+		return nil, fmt.Errorf("merge requires Anki")
+	}
 	ctx, span := otel.Tracer("orin.transfers").Start(ctx, "CreateImport")
 	defer span.End()
 
@@ -116,7 +124,23 @@ func (s *Service) CreateImport(ctx context.Context, userID int64, format, scope 
 	if err != nil {
 		return nil, err
 	}
-	result, err := persistExternalImport(ctx, q, userID, imported)
+	var skipped int32
+	if destination != "" || skip {
+		if destination != "" {
+			var id int64
+			if err = tx.QueryRowContext(ctx, "SELECT id FROM decks WHERE public_id=$1 AND user_id=$2 AND NOT archived FOR UPDATE", destination, userID).Scan(&id); err != nil {
+				return nil, err
+			}
+		}
+		preview, e := inspectAnki(ctx, tx, userID, imported, destination, skip)
+		if e != nil {
+			return nil, e
+		}
+		if skip {
+			skipped = preview.Duplicates
+		}
+	}
+	result, err := persistExternalImport(ctx, q, userID, imported, destination)
 	if err != nil {
 		return nil, err
 	}
@@ -127,6 +151,7 @@ func (s *Service) CreateImport(ctx context.Context, userID int64, format, scope 
 	if err != nil {
 		return nil, err
 	}
+	result.Skipped = skipped
 	result.Job = &updated
 	return result, tx.Commit()
 }
@@ -273,44 +298,51 @@ func decodeImport(format string, data []byte) (*exporters.ImportResult, error) {
 	}
 }
 
-func persistExternalImport(ctx context.Context, q *dbsqlc.Queries, userID int64, imported *exporters.ImportResult) (*ImportResult, error) {
+func persistExternalImport(ctx context.Context, q *dbsqlc.Queries, userID int64, imported *exporters.ImportResult, destination string) (*ImportResult, error) {
 	result := &ImportResult{}
 	existingNames, err := deckNameSet(ctx, q, userID)
 	if err != nil {
 		return nil, err
 	}
 	for _, deck := range imported.Decks {
-		deckName := strings.TrimSpace(deck.Name)
-		if deckName == "" {
-			deckName = "Imported deck"
+		if imported.Version == "" && len(deck.Notes) == 0 {
+			continue
 		}
-		deckName = uniqueDeckName(deckName, existingNames)
-		existingNames[strings.ToLower(deckName)] = struct{}{}
-		color, icon := deck.Color, deck.Icon
-		if !decks.ValidAppearance(color, icon) {
-			color, icon = "", ""
+		deckID := destination
+		if deckID == "" {
+			deckName := strings.TrimSpace(deck.Name)
+			if deckName == "" {
+				deckName = "Imported deck"
+			}
+			deckName = uniqueDeckName(deckName, existingNames)
+			existingNames[strings.ToLower(deckName)] = struct{}{}
+			color, icon := deck.Color, deck.Icon
+			if !decks.ValidAppearance(color, icon) {
+				color, icon = "", ""
+			}
+			description := deck.Description
+			if imported.Version == "" {
+				description = importedDescription(description)
+			}
+			createdDeck, err := q.CreateDeck(ctx, dbsqlc.CreateDeckParams{
+				PublicID:    xid.New().String(),
+				UserID:      userID,
+				Name:        deckName,
+				Description: description,
+				Color:       color,
+				Icon:        icon,
+				Topics:      deck.Topics,
+				Pinned:      deck.Pinned,
+				Archived:    deck.Archived,
+				NewLimit:    decks.Limit(deck.NewLimit),
+				StudyZone:   deck.StudyZone,
+			})
+			if err != nil {
+				return nil, fmt.Errorf("create imported deck: %w", err)
+			}
+			result.Decks++
+			deckID = createdDeck.PublicID
 		}
-		description := deck.Description
-		if imported.Version == "" {
-			description = importedDescription(description)
-		}
-		createdDeck, err := q.CreateDeck(ctx, dbsqlc.CreateDeckParams{
-			PublicID:    xid.New().String(),
-			UserID:      userID,
-			Name:        deckName,
-			Description: description,
-			Color:       color,
-			Icon:        icon,
-			Topics:      deck.Topics,
-			Pinned:      deck.Pinned,
-			Archived:    deck.Archived,
-			NewLimit:    decks.Limit(deck.NewLimit),
-			StudyZone:   deck.StudyZone,
-		})
-		if err != nil {
-			return nil, fmt.Errorf("create imported deck: %w", err)
-		}
-		result.Decks++
 		for _, importedNote := range deck.Notes {
 			fieldsJSON, err := json.Marshal(importedNote.Fields)
 			if err != nil {
@@ -322,7 +354,7 @@ func persistExternalImport(ctx context.Context, q *dbsqlc.Queries, userID int64,
 			}
 			note, err := q.CreateNote(ctx, dbsqlc.CreateNoteParams{
 				PublicID:   xid.New().String(),
-				PublicID_2: createdDeck.PublicID,
+				PublicID_2: deckID,
 				UserID:     userID,
 				PublicID_3: cardTypeID,
 				Fields:     fieldsJSON,

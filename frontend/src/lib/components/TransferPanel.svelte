@@ -10,7 +10,7 @@
   import ShieldCheck from '@lucide/svelte/icons/shield-check';
   import Layers from '@lucide/svelte/icons/layers';
   import { TransferFormat, TransferScope, type PreviewRestoreResponse } from '$api/transfer/v1/transfer_pb.js';
-  import { transferClient } from '#lib/api/client.ts';
+  import { transferClient, deckClient } from '#lib/api/client.ts';
   import { saveFile } from '#lib/download.ts';
 
   let { compact = false }: { compact?: boolean } = $props();
@@ -23,6 +23,10 @@
   let preview = $state.raw<PreviewRestoreResponse>();
   let archive: Uint8Array;
   let filename = $state('');
+  let anki = $state(false);
+  let destination = $state('');
+  let skip = $state(true);
+  let destinations = $state.raw<{id:string;name:string}[]>([]);
   const scope = TransferScope.USER;
 
   function begin(action:string) {
@@ -49,30 +53,38 @@
     const file = input.files?.[0];
     if (!file || busy) return;
     input.value = '';
-    begin(native ? 'Checking backup…' : 'Importing package…');
+    begin(native ? 'Checking backup…' : 'Checking package…');
+    anki=!native;
+    destination='';
+    skip=true;
     try {
-      const data = new Uint8Array(await file.arrayBuffer());
-      if (native) {
-        preview = await transferClient.previewRestore({ data });
-        archive = data;
-        filename = file.name;
-        await tick();
-        dialog.showModal();
-      } else {
-        const res = await transferClient.createImport({ format:TransferFormat.ANKI_APKG, scope, data });
-        message = `Imported ${res.decks} decks, ${res.notes} notes and ${res.cards} cards.`;
-      }
+      if (anki && file.size > 64*1024*1024) throw Error('Choose an Anki package under 64 MiB.');
+      archive=new Uint8Array(await file.arrayBuffer());
+      if (anki) destinations=(await deckClient.listDecks({})).decks.filter(d=>!d.archived);
+      preview=await transferClient.previewRestore({data:archive,format:anki?TransferFormat.ANKI_APKG:TransferFormat.NATIVE_JSON});
+      filename=file.name;
+      await tick();
+      dialog.showModal();
     } catch (e) {
-      error = e instanceof ConnectError ? e.rawMessage : 'Could not read the file. Try another copy.';
+      error = e instanceof ConnectError ? e.rawMessage : e instanceof Error ? e.message : 'Could not read this file.';
     } finally { busy = ''; }
+  }
+
+  async function changeDeck(id:string) {
+    begin('Checking duplicates…');
+    try {
+      preview=await transferClient.previewRestore({data:archive,format:TransferFormat.ANKI_APKG,destination:id});
+      destination=id;
+    } catch {error='Could not check the destination. Previous selection retained.';}
+    finally {busy='';}
   }
 
   async function restore() {
     if (busy || !preview?.deckNames.length) return;
-    begin('Restoring…');
+    begin(anki?'Importing…':'Restoring…');
     try {
-      const res = await transferClient.createImport({ format:TransferFormat.NATIVE_JSON, scope, data:archive });
-      message = `Restored ${res.decks} ${res.decks === 1 ? 'deck' : 'decks'} and ${res.cards} ${res.cards === 1 ? 'card' : 'cards'}.`;
+      const res = await transferClient.createImport({ format:anki?TransferFormat.ANKI_APKG:TransferFormat.NATIVE_JSON, scope, data:archive, destination,skipDuplicates:anki&&skip });
+      message = anki ? `Imported ${res.cards} cards · ${res.skipped} duplicates skipped.` : `Restored ${res.decks} ${res.decks === 1 ? 'deck' : 'decks'} and ${res.cards} ${res.cards === 1 ? 'card' : 'cards'}.`;
       dialog.close();
       if (compact) await invalidateAll().catch(() => message += ' Refresh to see the new decks.');
     } catch {
@@ -138,12 +150,12 @@
   {#if preview}
     <div class="modal-box space-y-5 rounded-2xl">
       <div>
-        <h2 id="restore-title" class="text-xl font-semibold tracking-tight">Restore backup</h2>
+        <h2 id="restore-title" class="text-xl font-semibold tracking-tight">{anki?'Preview Anki import':'Restore backup'}</h2>
         <p class="mt-1 break-all text-sm text-base-content/70">{filename}</p>
-        <p class="mt-1 text-xs text-base-content/65">Orin v{preview.version}{preview.exportedAt ? ' · ' + timestampDate(preview.exportedAt).toLocaleString() : ''}</p>
+        <p class="mt-1 text-xs text-base-content/65">{#if anki}{preview.images} images · {preview.audio} audio clips{:else}Orin v{preview.version}{preview.exportedAt ? ' · ' + timestampDate(preview.exportedAt).toLocaleString() : ''}{/if}</p>
       </div>
       <dl class="grid grid-cols-2 gap-3 rounded-xl bg-base-200 p-4 sm:grid-cols-4">
-        {#each [['Decks',preview.deckNames.length],['Notes',preview.notes],['Cards',preview.cards],['Reviews',preview.reviews]] as [label,count]}
+        {#each [['Decks',preview.deckNames.length],['Notes',preview.notes],['Cards',preview.cards],anki?['Duplicates',preview.duplicates]:['Reviews',preview.reviews]] as [label,count]}
           <div class="flex flex-col-reverse">
             <dt class="text-xs text-base-content/70">{label}</dt>
             <dd class="text-xl font-semibold tabular-nums">{count.toLocaleString()}</dd>
@@ -158,15 +170,34 @@
             <li class="flex items-center gap-2 py-2 [overflow-wrap:anywhere]"><Layers size={15} class="shrink-0 text-base-content/55"/>{name}</li>
           {/each}
         </ul>
+        {#if anki}
+          <div class="space-y-3 text-sm">
+            <details open>
+              <summary class="cursor-pointer font-semibold">Sample prompts</summary>
+              {#each preview.samples as sample}<p class="truncate py-1 text-base-content/75">{sample}</p>{/each}
+            </details>
+            <label class="block font-medium">Import destination
+              <select class="select mt-1 w-full" disabled={!!busy} value={destination} onchange={e=>changeDeck(e.currentTarget.value)}>
+                <option value="">Create separate decks</option>
+                {#each destinations as d}<option value={d.id}>Add all to {d.name}</option>{/each}
+              </select>
+            </label>
+            <label class="flex items-center gap-2"><input type="checkbox" class="checkbox checkbox-sm" bind:checked={skip} disabled={!!busy}/> Skip matching prompts ({preview.duplicates})</label>
+            <p class="text-xs opacity-70">Matches include repeated prompts in this file and {destination?'the selected deck':'your library'}, even with different answers. Existing cards stay unchanged.</p>
+            {#if preview.unavailable || preview.custom}<p class="rounded-lg bg-warning/15 p-3">{preview.unavailable} unavailable media references · {preview.custom} notes may use unsupported fields or templates.</p>{/if}
+            <p class="text-xs opacity-70">Orin converts notes to basic or cloze. Custom styling and review logs are omitted.</p>
+          </div>
+        {:else}
         <p class="text-sm leading-relaxed">This creates new decks. Existing decks stay unchanged. Matching names get a number, like “Spanish (2)”.</p>
+        {/if}
       {:else}
         <p>This backup contains no decks.</p>
       {/if}
       {#if error}<p class="text-sm text-error" role="alert">{error}</p>{/if}
       <div class="flex flex-wrap justify-end gap-2">
         <button class="btn btn-ghost" disabled={!!busy} onclick={() => dialog.close()}>Cancel</button>
-        <button class="btn btn-primary" disabled={!!busy || !preview.deckNames.length} onclick={restore}>
-          {busy || 'Restore ' + preview.deckNames.length + (preview.deckNames.length === 1 ? ' deck' : ' decks')}
+        <button class="btn btn-primary" disabled={!!busy || !preview.deckNames.length || (anki && skip && preview.duplicates===preview.notes)} onclick={restore}>
+          {busy || (anki ? 'Import '+(preview.notes-(skip?preview.duplicates:0))+' notes' : 'Restore ' + preview.deckNames.length + (preview.deckNames.length === 1 ? ' deck' : ' decks'))}
         </button>
       </div>
     </div>

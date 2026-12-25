@@ -62,11 +62,22 @@ func (h *TransferHandler) GetExport(
 	return connect.NewResponse(&transferv1.GetExportResponse{Job: jobToProto(job)}), nil
 }
 
-// Preview only decodes the uploaded bytes. Confirmation validates them again
-// before opening a transaction, including for clients without a preview.
+// Preview is read-only. Confirmation recomputes duplicates against current library contents.
 func (h *TransferHandler) PreviewRestore(ctx context.Context, req *connect.Request[transferv1.PreviewRestoreRequest]) (*connect.Response[transferv1.PreviewRestoreResponse], error) {
-	if _, err := requirePrincipal(ctx); err != nil {
+	principal, err := requirePrincipal(ctx)
+	if err != nil {
 		return nil, err
+	}
+	if req.Msg.Format == transferv1.TransferFormat_TRANSFER_FORMAT_ANKI_APKG {
+		user, e := h.users.ProvisionUser(ctx, principal)
+		if e != nil {
+			return nil, connect.NewError(connect.CodeInternal, e)
+		}
+		out, e := h.transfers.PreviewAnki(ctx, user.ID, req.Msg.Data, req.Msg.Destination)
+		if e != nil {
+			return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("Cannot preview this Anki package or destination."))
+		}
+		return connect.NewResponse(out), nil
 	}
 	in, err := exporters.ImportNativeJSON(req.Msg.Data)
 	if err != nil {
@@ -94,7 +105,7 @@ func (h *TransferHandler) CreateImport(
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInternal, err)
 	}
-	result, err := h.transfers.CreateImport(ctx, u.ID, req.Msg.Format.String(), req.Msg.Scope.String(), req.Msg.Data)
+	result, err := h.transfers.ImportInto(ctx, u.ID, req.Msg.Format.String(), req.Msg.Scope.String(), req.Msg.Data, req.Msg.Destination, req.Msg.SkipDuplicates)
 	if errors.Is(err, exporters.ErrInvalidBackup) || errors.Is(err, exporters.ErrBackupVersion) {
 		return nil, connect.NewError(connect.CodeInvalidArgument, err)
 	}
@@ -102,7 +113,7 @@ func (h *TransferHandler) CreateImport(
 		return nil, connect.NewError(connect.CodeInternal, errors.New("Import failed. Check the file and try again."))
 	}
 	return connect.NewResponse(&transferv1.CreateImportResponse{
-		Job:     jobToProto(result.Job),
+		Job: jobToProto(result.Job), Skipped: result.Skipped,
 		Decks:   result.Decks,
 		Notes:   result.Notes,
 		Cards:   result.Cards,
