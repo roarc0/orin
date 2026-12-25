@@ -1,4 +1,5 @@
 <script lang="ts">
+  import CardText from './CardText.svelte';
   import ClozePrompt from './ClozePrompt.svelte';
   import { tick, onDestroy } from 'svelte';
   import { ConnectError } from '@connectrpc/connect';
@@ -10,12 +11,13 @@
   import type { ReviewCard } from '$api/review/v1/review_pb.js';
   import type { Job, Model } from '$api/agent/v1/agent_pb.js';
 
-  let { card, missed = false, onedit }: {card:ReviewCard; missed?:boolean; onedit:(id:string,front:string,back:string)=>void} = $props();
+  let { card, missed = false, lapses=0, onedit }: {card:Pick<ReviewCard,'id'|'fields'|'cardType'>; lapses?:number; missed?:boolean; onedit:(id:string,front:string,back:string)=>void} = $props();
   const options = [
     ['Explain', 'Explain this card simply, including grammar and pronunciation when relevant.'],
     ['Examples', 'Give two natural examples with translations where appropriate.'],
     ['My mistake', 'What are common mistakes here and how can I avoid them?'],
     ['Mnemonic', 'Give me a memorable way to recall this.'],
+    ['Improve answer', 'Improve the answer using our conversation. Make the key fact stand out and add a useful example if appropriate.', 'improve'],
     ['Rewrite', 'Propose a clearer version of this card.', 'rewrite'],
     ['Split', 'Split this into two simpler cards.', 'split'],
     ['Related cards', 'Propose three related practice cards.', 'related'],
@@ -51,7 +53,7 @@
         question:request.trim(), conversation:turns.slice(-4).map(({request,reply})=>({request,reply}))},
         {signal:controller.signal, timeoutMs:95000});
       turns = [...turns, {request,reply:result.answer,proposal:result.proposal}];
-      if (question === request) question = '';
+      if (question === request || action!=='ask') question = '';
       if (result.proposal) void refreshJobs();
       await tick();
       thread.lastElementChild?.scrollIntoView({block:'start'});
@@ -75,19 +77,27 @@
   }
 </script>
 
-<button class="btn btn-soft btn-primary btn-sm" onclick={open}><Sparkles size={15}/>{missed ? 'Help with last miss' : 'Ask tutor'}</button>
-<dialog class="modal text-left" aria-label="Card tutor" bind:this={dialog} onclose={() => controller?.abort()}
+<button class="btn btn-soft btn-primary btn-sm" onclick={open}><Sparkles size={15}/>{lapses?'Rescue':missed ? 'Help with last miss' : 'Ask tutor'}</button>
+<dialog class="modal tutor-panel justify-items-end text-left" aria-label="Card tutor" bind:this={dialog} onclose={() => controller?.abort()}
   oncancel={e => { if (busy === 'Saving…') e.preventDefault(); }}>
-  <div class="modal-box flex max-h-[90dvh] w-[96vw] max-w-xl flex-col gap-3 rounded-2xl p-4 sm:p-6">
+  <div class="modal-box flex h-dvh max-h-dvh w-full max-w-lg flex-col gap-4 rounded-none p-4 sm:p-6">
     <div class="flex items-center justify-between">
-      <h2 class="flex items-center gap-2 text-lg font-semibold"><Sparkles size={19} class="text-primary"/>Card tutor</h2>
+      <h2 class="flex items-center gap-2 text-lg font-semibold"><Sparkles size={19} class="text-primary"/>{lapses?"Rescue this card":"Card tutor"}</h2>
       <button class="btn btn-ghost btn-sm btn-square" disabled={busy === 'Saving…'} aria-label="Close tutor" onclick={() => dialog.close()}><X size={18}/></button>
     </div>
-    <div class="min-h-16 space-y-4 overflow-y-auto text-sm leading-relaxed [overflow-wrap:anywhere]" bind:this={thread} aria-live="polite">
+    <div class="min-h-16 flex-1 space-y-4 overflow-y-auto text-sm leading-relaxed [overflow-wrap:anywhere]" bind:this={thread} aria-live="polite">
+      {#if !turns.length || !turns[0].proposal?.cards[0]?.noteId}
       <div class="rounded-xl bg-base-200 p-3">
-        <p dir="auto" class="font-semibold">{#if card.cardType==='cloze'}<ClozePrompt text={card.fields.text || card.fields.front || card.fields.field_1} revealed/>{:else}{card.fields.front || card.fields.field_1}{/if}</p>
-        <p dir="auto" class="whitespace-pre-wrap">{card.fields.back || card.fields.field_2 || ''}</p>
+        <p dir="auto" class="font-semibold">{#if card.cardType==='cloze'}<ClozePrompt text={card.fields.text || card.fields.front || card.fields.field_1} revealed/>{:else}<CardText text={card.fields.front || card.fields.field_1 || ""}/>{/if}</p>
+        <p dir="auto" class="whitespace-pre-wrap"><CardText text={card.fields.back || card.fields.field_2 || ""}/></p>
       </div>
+      {/if}
+      {#if lapses}
+        <p><strong>{lapses} lapses.</strong> Look for a confusing cue, several facts competing for attention or an answer that needs an example. Check any suggested changes before approving.</p>
+        {#if !turns.length && model?.status==='ready'}
+          <button class="btn btn-primary btn-sm" disabled={!!busy} onclick={()=>ask('I repeatedly miss this card. What could be confusing? Suggest a clearer version.','rescue')}>Diagnose and simplify</button>
+        {/if}
+      {/if}
       {#each turns as t}
         <div class="space-y-2">
           <p class="ml-auto w-fit rounded-xl bg-primary/10 px-3 py-2" dir="auto">{t.request}</p>
@@ -95,9 +105,16 @@
           {#if t.proposal}
             {const job = $derived(t.proposal)}
             {#each job.cards as c, i}
+              {#if c.noteId}
+                <div class="my-2 rounded-xl bg-base-200 p-3">
+                  <p class="text-xs font-semibold text-base-content/65">Original</p>
+                  <p dir="auto"><CardText text={c.originalFront}/></p>
+                  <p dir="auto" class="whitespace-pre-wrap"><CardText text={c.originalBack}/></p>
+                </div>
+              {/if}
               <div class="rounded-xl border border-base-300 p-3">
                 <p class="text-xs font-semibold text-primary">{c.noteId ? 'Edit current card' : 'Add new card'}</p>
-                <p dir="auto" class="font-medium">{c.front}</p><p dir="auto" class="whitespace-pre-wrap">{c.back}</p>
+                <p dir="auto" class="font-medium"><CardText text={c.front}/></p><p dir="auto" class="whitespace-pre-wrap"><CardText text={c.back}/></p>
                 {#if c.decision}<p class="mt-1 text-xs">{c.decision === 'approved' ? 'Saved to deck' : 'Rejected'}</p>
                 {:else}
                   <div class="mt-2 flex gap-2">
@@ -115,7 +132,7 @@
     {#if model?.status === 'ready'}
       <div class="flex flex-wrap gap-1">
         {#each options as [label,request,action]}
-          <button class="btn btn-sm rounded-full border-base-300 bg-base-100 px-2 text-xs" disabled={!!busy} onclick={() => ask(request,action)}>{label}</button>
+          <button class="btn btn-sm rounded-full border-base-300 bg-base-100 px-2 text-xs" disabled={!!busy} onclick={() => ask(action && question.trim() ? request+' '+question.trim() : request,action)}>{label}</button>
         {/each}
       </div>
       <form class="flex items-end gap-2" onsubmit={e=>{ e.preventDefault(); void ask(question); }}>

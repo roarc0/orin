@@ -1,4 +1,5 @@
 <script lang="ts">
+  import CardText from '#lib/components/CardText.svelte';
   import { tick, untrack } from 'svelte';
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
@@ -231,9 +232,9 @@
               <span class="block font-medium [overflow-wrap:anywhere] max-sm:line-clamp-2 sm:truncate" dir="auto">
                 {#if match}<span class="mr-1 rounded bg-warning/25 px-1 text-xs text-base-content">{match.exact ? 'Same front' : 'Similar'}</span>{/if}
                 {#if job.cards[i].noteId}<span class="mr-1 rounded bg-primary/10 px-1 text-xs text-primary">Edit</span>{/if}
-                {card.front || 'Missing front'}
+                <CardText text={card.front || 'Missing front'}/>
               </span>
-              <span class="block truncate text-left text-base-content/70" dir="auto">{card.back || 'Missing back'}</span>
+              <span class="block truncate text-left text-base-content/70" dir="auto"><CardText text={card.back || 'Missing back'}/></span>
             </span>
             <ChevronDown size={14} class={expanded === i ? 'rotate-180' : 'opacity-50'}/>
           </button>
@@ -249,13 +250,13 @@
             {#if match}
               <div class="rounded-lg bg-warning/15 p-2 text-sm [overflow-wrap:anywhere]">
                 <p class="mb-1 text-xs font-semibold">{match.number ? 'Compare with proposal ' + match.number : 'Similar card in this deck'}</p>
-                <p dir="auto">{match.front}</p><p class="text-base-content/75" dir="auto">{match.back}</p>
+                <p dir="auto"><CardText text={match.front}/></p><p class="text-base-content/75" dir="auto"><CardText text={match.back}/></p>
               </div>
             {/if}
             {#if job.cards[i].noteId}
               <div class="rounded-lg bg-base-200 p-2 text-sm [overflow-wrap:anywhere]">
                 <p class="mb-1 text-xs font-semibold">Original card</p>
-                <p dir="auto">{job.cards[i].originalFront}</p><p dir="auto">{job.cards[i].originalBack}</p>
+                <p dir="auto"><CardText text={job.cards[i].originalFront}/></p><p dir="auto"><CardText text={job.cards[i].originalBack}/></p>
               </div>
             {/if}
             <div class="grid gap-2 sm:grid-cols-2">

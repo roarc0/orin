@@ -20,12 +20,14 @@ var ErrConflict = errors.New("A note or deck changed. Refresh and check your sel
 // Count matching fronts across this user's decks before applying the search filters.
 // A row is one note, so a bulk action always includes all of its cloze siblings.
 const browseSQL = `
-WITH library AS (
- SELECT n.*, n.xmin::text AS revision, d.public_id AS deck,
+WITH held AS MATERIALIZED (
+ SELECT h.card_id FROM held_cards h JOIN decks d ON d.id=h.deck_id WHERE d.user_id=$1
+), library AS (
+ SELECT n.*, n.xmin::text AS revision, d.public_id AS deck,d.archived,
   CASE WHEN t.name='basic' AND n.fields ? 'anki_guid' AND coalesce(n.fields->>'front',n.fields->>'field_1') ~ '[{][{]c[0-9]+::'
      THEN 'cloze' ELSE t.name END AS kind,
-  coalesce(nullif(n.fields->>'front',''),n.fields->>'text',n.fields->>'field_1','') AS front,
-  coalesce(nullif(n.fields->>'back',''),n.fields->>'field_2','') AS back
+  regexp_replace(coalesce(nullif(n.fields->>'front',''),n.fields->>'text',n.fields->>'field_1',''), '</?(b|i)>|<span style="color: ?#[a-f0-9]{6};?">|</span>', '', 'gi') AS front,
+  regexp_replace(coalesce(nullif(n.fields->>'back',''),n.fields->>'field_2',''), '</?(b|i)>|<span style="color: ?#[a-f0-9]{6};?">|</span>', '', 'gi') AS back
  FROM notes n JOIN decks d ON d.id=n.deck_id JOIN card_types t ON t.id=n.card_type_id
  WHERE d.user_id=$1 AND n.trashed=($4='trash')
 ), grouped AS (
@@ -37,11 +39,13 @@ WITH library AS (
   SELECT min(c.due_at) AS due_at, max(c.lapses) AS lapses, min(c.interval_days) AS days, min(c.ease_factor) AS ease,
          bool_or(c.last_reviewed_at IS NULL AND c.repetitions=0 AND c.lapses=0) AS fresh,
          count(*) AS cards,
+         (array_agg(c.public_id ORDER BY c.lapses DESC,c.due_at,c.id))[1] AS hardest,
+         bool_or(c.due_at<=now() AND c.id NOT IN (SELECT card_id FROM held)) AS eligible,
          bool_or(c.lapses >= $6 AND ($7::float8=0 OR c.interval_days <= $7)
            AND ($8::float8=0 OR c.ease_factor <= $8) AND ($9::timestamptz IS NULL OR c.due_at < $9)
-           AND CASE $4 WHEN 'due' THEN NOT g.suspended AND c.due_at<=now()
+           AND CASE $4 WHEN 'due' THEN NOT g.archived AND c.id NOT IN (SELECT card_id FROM held) AND NOT g.suspended AND c.due_at<=now()
              WHEN 'new' THEN NOT g.suspended AND c.last_reviewed_at IS NULL AND c.repetitions=0 AND c.lapses=0
-             WHEN 'difficult' THEN NOT g.suspended AND c.lapses>=2 ELSE true END) AS matches
+             WHEN 'difficult' THEN NOT g.archived AND NOT g.suspended AND c.lapses>=2 ELSE true END) AS matches
   FROM cards c WHERE c.note_id=g.id AND NOT c.retired
  ) s ON s.matches
  WHERE ($2='' OR strpos(lower(g.front),lower($2))>0 OR strpos(lower(g.back),lower($2))>0)
@@ -50,7 +54,7 @@ WITH library AS (
   WHEN 'duplicates' THEN g.copies>1 ELSE true END
 )
 SELECT public_id,revision,deck,kind,fields,flagged,suspended,trashed,due_at,lapses,days,ease,copies,fresh,
- (due_at<=now() AND NOT suspended AND NOT trashed),cards,count(*) OVER()
+ (eligible AND NOT archived AND NOT suspended AND NOT trashed),cards,hardest,count(*) OVER()
 FROM hits
 ORDER BY CASE WHEN $4='duplicates' THEN lower(trim(regexp_replace(front,'[[:space:][:punct:]]+',' ','g'))) END,
  CASE WHEN $4='difficult' THEN lapses END DESC, due_at,id LIMIT 40 OFFSET $10`
@@ -80,7 +84,7 @@ func (s *Service) Browse(ctx context.Context, uid int64, r *pb.BrowseRequest) (*
 		var due time.Time
 		n := &pb.Note{}
 		h := &pb.NoteHit{Note: n}
-		if err = rows.Scan(&n.Id, &n.Revision, &n.DeckId, &n.CardTypeId, &raw, &n.Flagged, &n.Suspended, &n.Trashed, &due, &h.Lapses, &h.IntervalDays, &h.Ease, &h.Copies, &h.IsNew, &h.Due, &h.Cards, &out.Total); err != nil {
+		if err = rows.Scan(&n.Id, &n.Revision, &n.DeckId, &n.CardTypeId, &raw, &n.Flagged, &n.Suspended, &n.Trashed, &due, &h.Lapses, &h.IntervalDays, &h.Ease, &h.Copies, &h.IsNew, &h.Due, &h.Cards, &h.HardestCardId, &out.Total); err != nil {
 			return nil, err
 		}
 		if err = json.Unmarshal(raw, &n.Fields); err != nil {
@@ -149,7 +153,7 @@ func changeNote(ctx context.Context, tx *sql.Tx, uid int64, c *pb.NoteChange) (*
 		}
 		front, back := f[frontKey], f[backKey]
 		if c.Front != nil {
-			if strings.TrimSpace(*c.Front) == "" || strings.ContainsRune(*c.Front, 0) {
+			if Plain(*c.Front) == "" || strings.ContainsRune(*c.Front, 0) {
 				return nil, ErrBatch
 			}
 			if kind == "cloze" && (validateFields(kind, map[string]string{"text": *c.Front}) != nil || !slices.Equal(clozeTemplates(front), clozeTemplates(*c.Front))) {
@@ -165,7 +169,7 @@ func changeNote(ctx context.Context, tx *sql.Tx, uid int64, c *pb.NoteChange) (*
 			f[frontKey] = *c.Front
 		}
 		if c.Back != nil {
-			if kind == "basic" && strings.TrimSpace(*c.Back) == "" || strings.ContainsRune(*c.Back, 0) {
+			if kind == "basic" && Plain(*c.Back) == "" || strings.ContainsRune(*c.Back, 0) {
 				return nil, ErrBatch
 			}
 			undo.Back = &back

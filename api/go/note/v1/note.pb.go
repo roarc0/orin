@@ -810,6 +810,7 @@ type NoteHit struct {
 	IsNew         bool                   `protobuf:"varint,7,opt,name=is_new,json=isNew,proto3" json:"is_new,omitempty"`
 	Due           bool                   `protobuf:"varint,8,opt,name=due,proto3" json:"due,omitempty"`
 	Cards         int32                  `protobuf:"varint,9,opt,name=cards,proto3" json:"cards,omitempty"`
+	HardestCardId string                 `protobuf:"bytes,10,opt,name=hardest_card_id,json=hardestCardId,proto3" json:"hardest_card_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -905,6 +906,13 @@ func (x *NoteHit) GetCards() int32 {
 		return x.Cards
 	}
 	return 0
+}
+
+func (x *NoteHit) GetHardestCardId() string {
+	if x != nil {
+		return x.HardestCardId
+	}
+	return ""
 }
 
 type BrowseResponse struct {
@@ -1215,7 +1223,7 @@ const file_note_v1_note_proto_rawDesc = "" +
 	"\fmax_interval\x18\a \x01(\x01R\vmaxInterval\x12\x19\n" +
 	"\bmax_ease\x18\b \x01(\x01R\amaxEase\x129\n" +
 	"\n" +
-	"due_before\x18\t \x01(\v2\x1a.google.protobuf.TimestampR\tdueBefore\"\x87\x02\n" +
+	"due_before\x18\t \x01(\v2\x1a.google.protobuf.TimestampR\tdueBefore\"\xaf\x02\n" +
 	"\aNoteHit\x12!\n" +
 	"\x04note\x18\x01 \x01(\v2\r.note.v1.NoteR\x04note\x121\n" +
 	"\x06due_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x05dueAt\x12\x16\n" +
@@ -1225,7 +1233,9 @@ const file_note_v1_note_proto_rawDesc = "" +
 	"\x06copies\x18\x06 \x01(\x05R\x06copies\x12\x15\n" +
 	"\x06is_new\x18\a \x01(\bR\x05isNew\x12\x10\n" +
 	"\x03due\x18\b \x01(\bR\x03due\x12\x14\n" +
-	"\x05cards\x18\t \x01(\x05R\x05cards\"L\n" +
+	"\x05cards\x18\t \x01(\x05R\x05cards\x12&\n" +
+	"\x0fhardest_card_id\x18\n" +
+	" \x01(\tR\rhardestCardId\"L\n" +
 	"\x0eBrowseResponse\x12$\n" +
 	"\x04hits\x18\x01 \x03(\v2\x10.note.v1.NoteHitR\x04hits\x12\x14\n" +
 	"\x05total\x18\x02 \x01(\x05R\x05total\"\xb0\x02\n" +
@@ -1264,7 +1274,8 @@ const file_note_v1_note_proto_rawDesc = "" +
 	"UpdateNote\x12\x1a.note.v1.UpdateNoteRequest\x1a\x1b.note.v1.UpdateNoteResponse\x12H\n" +
 	"\vSetNoteFlag\x12\x1b.note.v1.SetNoteFlagRequest\x1a\x1c.note.v1.SetNoteFlagResponse\x12E\n" +
 	"\n" +
-	"DeleteNote\x12\x1a.note.v1.DeleteNoteRequest\x1a\x1b.note.v1.DeleteNoteResponseB-Z+github.com/roarc/orin/api/go/note/v1;notev1b\x06proto3"
+	"DeleteNote\x12\x1a.note.v1.DeleteNoteRequest\x1a\x1b.note.v1.DeleteNoteResponseB\x82\x01\n" +
+	"\vcom.note.v1B\tNoteProtoP\x01Z+github.com/roarc/orin/api/go/note/v1;notev1\xa2\x02\x03NXX\xaa\x02\aNote.V1\xca\x02\aNote\\V1\xe2\x02\x13Note\\V1\\GPBMetadata\xea\x02\bNote::V1b\x06proto3"
 
 var (
 	file_note_v1_note_proto_rawDescOnce sync.Once

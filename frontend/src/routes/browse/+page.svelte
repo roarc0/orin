@@ -1,4 +1,6 @@
 <script lang="ts">
+  import CardTutor from '#lib/components/CardTutor.svelte';
+  import CardText from '#lib/components/CardText.svelte';
   import { tick, untrack, onMount } from 'svelte';
   import { page } from '$app/state';
   import { timestampDate, timestampFromDate } from '@bufbuild/protobuf/wkt';
@@ -182,7 +184,7 @@
   {/if}
   {#if filter==='trash'}<p class="text-sm">Restore notes here while their deck exists. Trash is excluded from deck exports and library backups.</p>
   {:else if filter==='duplicates'}<p class="text-sm">Matching fronts across decks, ignoring case, spacing and punctuation. Check answers before deleting.</p>
-  {:else if filter==='difficult'}<p class="text-sm">Cards with two or more lapses, most lapses first.</p>{/if}
+  {:else if filter==='difficult'}<p class="text-sm">Two or more lapses. Rescue a card with the tutor, or select several to suspend.</p>{/if}
   {#if error}<p class="alert" role="alert">{error}<button class="btn btn-sm" onclick={()=>reload++}>Refresh</button></p>{/if}
   {#if message}<div class="flex items-center justify-between gap-3 rounded-xl bg-primary/10 px-4 py-2 text-sm" role="status">
     {message}
@@ -242,14 +244,17 @@
                 {#if h.cards>1}<span class="shrink-0">{h.cards} cards</span>{/if}
                 {#if h.copies>1}<span class="shrink-0 rounded bg-warning/25 px-1 text-base-content">{h.copies} matches</span>{/if}
               </span>
-              <span class="line-clamp-2 font-semibold [overflow-wrap:anywhere]" dir="auto">{#if n.cardTypeId==='cloze'}<ClozePrompt text={front(n)} revealed/>{:else}{front(n)}{/if}</span>
+              <span class="line-clamp-2 font-semibold [overflow-wrap:anywhere]" dir="auto">{#if n.cardTypeId==='cloze'}<ClozePrompt text={front(n)} revealed/>{:else}<CardText text={front(n)}/>{/if}</span>
             </span>
-            <span class="line-clamp-2 text-base-content/75 [overflow-wrap:anywhere]" dir="auto">{back(n)}</span>
+            <span class="line-clamp-2 text-base-content/75 [overflow-wrap:anywhere]" dir="auto"><CardText text={back(n)}/></span>
             <span class="flex flex-wrap gap-2 text-xs text-base-content/70 sm:flex-col sm:gap-1 sm:text-right">
               <span class={h.due?'font-semibold text-primary':''}>{n.trashed?'In trash':n.suspended?'Suspended':h.due?(h.isNew?'New · due':'Due now'):date(h)}</span>
               {#if h.lapses}<span>{h.lapses} {h.lapses===1?'lapse':'lapses'}</span>{/if}
             </span>
           </button>
+          {#if filter==='difficult'}
+            <CardTutor card={{id:h.hardestCardId,fields:n.fields,cardType:n.cardTypeId}} lapses={h.lapses} onedit={()=>{undo=[];reload++}}/>
+          {/if}
         </div>
       {/each}
     </section>
@@ -281,7 +286,7 @@
       </div>
       {#if error}<p role="alert" class="text-sm text-error">{error}</p>{/if}
       {#if n.trashed}
-        <p dir="auto">{front(n)}</p><p dir="auto">{back(n)}</p>
+        <p dir="auto"><CardText text={front(n)}/></p><p dir="auto"><CardText text={back(n)}/></p>
         <button class="btn btn-primary" disabled={saving} onclick={()=>apply([{...base(n),trashed:false}])}>Restore note</button>
       {:else}
         {#if n.cardTypeId==='cloze'}<p class="text-xs">Keep the same blank numbers here. Open the deck to add or remove blanks.</p>{/if}

@@ -61,6 +61,7 @@ message NoteHit {
   bool is_new = 7;
   bool due = 8;
   int32 cards = 9;
+  string hardest_card_id = 10;
 }
 message BrowseResponse {
   repeated NoteHit hits = 1;

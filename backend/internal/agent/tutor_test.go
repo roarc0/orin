@@ -61,6 +61,9 @@ func TestTutor(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if err := checkFront(ctx, s.q, uid, deck, "", "<b>Hello</b>"); !errors.Is(err, ErrDuplicate) {
+		t.Fatal("formatting bypassed duplicate check", err)
+	}
 	req := &pb.TutorRequest{CardId: cards[0].PublicID, Endpoint: server.URL, Model: "test", Question: "Explain", Action: "ask"}
 	if _, err = s.Tutor(ctx, uid+1, req); !errors.Is(err, sql.ErrNoRows) {
 		t.Fatal(err)
@@ -68,6 +71,16 @@ func TestTutor(t *testing.T) {
 	out, err := s.Tutor(ctx, uid, req)
 	if err != nil || out.Answer != "Greeting" || out.Proposal != nil {
 		t.Fatal(out, err)
+	}
+	req.Action, req.Question = "improve", "improve"
+	improved, err := s.Tutor(ctx, uid, req)
+	if err != nil || improved.Proposal.Cards[0].Front != "Hello" || improved.Proposal.Cards[0].NoteId != n.PublicID {
+		t.Fatal(improved, err)
+	}
+	req.Action, req.Question = "rescue", "test split"
+	rescue, err := s.Tutor(ctx, uid, req)
+	if err != nil || rescue.Proposal.GetPending() != 1 || rescue.Proposal.Cards[0].NoteId != n.PublicID || rescue.Proposal.Cards[0].Front != "Hello" {
+		t.Fatal(rescue, err)
 	}
 	req.Action, req.Question = "split", "test split"
 	split, err := s.Tutor(ctx, uid, req)
