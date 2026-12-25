@@ -6,16 +6,13 @@ Squirrel paths below are relative to `~/repos/squirrel`.
 
 ## Next up
 
-1. **Deck library quick wins.** Rename, export, color and icon. The backend already supports most of this, so it is mostly UI work.
-2. **Trustworthy backup and restore.** This has to work before any migration touches real data.
-3. **Account isolation.** Extend two-user tests to every transfer and review operation.
-4. **Agent approval inbox.** Highlight near-duplicates and pending changes from the deck list.
+1. **Trustworthy backup and restore.** This has to work before any migration touches real data.
+2. **Account isolation.** Extend two-user tests to every transfer and review operation.
+3. **Agent approval inbox.** Highlight near-duplicates and pending changes from the deck list.
 
 ## Deck library
 
-- [ ] **Color and icon.** Add nullable `color` and `icon` columns to `decks` in a new migration, and expose them on `Deck`, `CreateDeckRequest` and `UpdateDeckRequest`. Store a palette token such as `rose` instead of a hex value, so the color follows the daisyUI theme. Check the Lucide icon name against an allowlist on the server. When unset, fall back to `layers` with a neutral tint. Both fields must survive export and import.
-- [ ] **Rename from the list.** Add **Rename** to the ⋮ menu in `DeckCard`, editing inline with `EditableText` and saving through `UpdateDeck`. Enter saves and Escape cancels. Reject blank names, and restore the old name if the save fails.
-- [ ] **Export from the list.** Add **Export** to the ⋮ menu. It calls `CreateExport` with `TRANSFER_SCOPE_DECK` and the deck ID, then downloads `<deck name>.apkg`. Show progress on the card and disable the action while the export runs.
+- [x] **Color, icon, rename and export from the list.** The ⋮ menu on each deck card offers **Rename and style**, **Export for Anki** and **Export Orin backup**. Colors are daisyUI theme tokens and icons come from a server-checked Lucide allowlist. Both survive native JSON round trips, and renames that leave them unset keep the current style.
 - [ ] **Organize.** Add duplicate (notes only, with a fresh schedule), archive (hidden from the list and from due counts) and pin to top. Add sorting by due count, name or last studied, plus a name filter. Keep the sort and filter in the URL.
 - [ ] **Undo instead of confirm.** Delete and archive happen at once and show an **Undo** toast for 10 seconds. Back this with a soft delete that is purged later, so a misclick never loses a deck.
 
