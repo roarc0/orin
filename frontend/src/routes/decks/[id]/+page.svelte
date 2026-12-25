@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { plain } from '#lib/format.ts';
   import { goto, invalidateAll } from '$app/navigation';
   import Sparkles from '@lucide/svelte/icons/sparkles';
   import ArrowLeft from '@lucide/svelte/icons/arrow-left';
@@ -25,7 +26,7 @@
   let search = $state('');
   const term = $derived(search.trim().toLowerCase());
   const visibleNotes = $derived(!term ? data.notes : data.notes.filter(note =>
-    Object.values(note.fields).some(value => value.toLowerCase().includes(term))
+    Object.values(note.fields).some(value => plain(value).toLowerCase().includes(term))
   ));
 
   async function addNote(type: 'basic' | 'cloze', front: string, back: string) {

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import CardText from '#lib/components/CardText.svelte';
   import { onMount } from 'svelte';
   import { invalidateAll } from '$app/navigation';
   import Flag from '@lucide/svelte/icons/flag';
@@ -72,7 +73,7 @@
                 {#if note.cardTypeId === 'cloze'}
                   <ClozePrompt text={f.text || f.front || f.field_1 || ''} revealed />
                 {:else}
-                  {f.front || f.field_1 || f.text}
+                  <CardText text={f.front || f.field_1 || f.text || ""}/>
                 {/if}
               </p>
             </div>

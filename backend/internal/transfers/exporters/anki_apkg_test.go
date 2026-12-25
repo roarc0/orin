@@ -61,3 +61,21 @@ func TestAnkiAPKGExportImport_RoundTripBasicCards(t *testing.T) {
 		t.Fatalf("unexpected card metadata: %#v", card)
 	}
 }
+
+func TestFormattedCloze(t *testing.T) {
+	front := `<b>Pick</b> {{c1::A}} and {{c3::B}} < 4 & 5 > 1`
+	back := `<span style="color:#3975ce">Answer</span>
+<i>Example</i> <script>alert(1)</script>`
+	data, err := exporters.ExportAnkiAPKG(exporters.ExportInput{Decks: []exporters.DeckExport{{Name: "Example", Notes: []exporters.NoteExport{{ID: "1", CardType: "cloze", Fields: map[string]string{"text": front, "back": back}}}}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	out, err := exporters.ImportAnkiAPKG(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	n := out.Decks[0].Notes[0]
+	if n.CardType != "cloze" || n.Fields["text"] != front || n.Fields["back"] != back || len(n.Cards) != 2 || n.Cards[1].Template != "cloze_3" {
+		t.Fatal(n)
+	}
+}

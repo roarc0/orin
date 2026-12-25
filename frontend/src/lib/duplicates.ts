@@ -1,7 +1,8 @@
+import { plain } from './format.ts';
 type Card = { front: string; back: string; id?: string; number?: number };
 
 export function question(card: Card) {
-  const key = card.front.trim().toLowerCase().replace(/\s+/gu, ' ');
+  const key = plain(card.front).toLowerCase().replace(/\s+/gu, ' ');
   const text = key.normalize('NFKC').replace(/[.,?!…¿¡،؟。！？"“”]/gu, '').trim();
   const grams = new Set<string>();
   for (let i = 0; i + 2 < text.length; i++) grams.add(text.slice(i, i + 3));

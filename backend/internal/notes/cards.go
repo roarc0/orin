@@ -81,11 +81,11 @@ func validateFields(kind string, fields map[string]string) error {
 		}
 		for _, m := range matches {
 			answer, _, _ := strings.Cut(m[1], "::")
-			if strings.TrimSpace(answer) == "" {
+			if Plain(answer) == "" {
 				return fmt.Errorf("hidden answers cannot be empty")
 			}
 		}
-	} else if strings.TrimSpace(fields["front"]) == "" || strings.TrimSpace(fields["back"]) == "" {
+	} else if Plain(fields["front"]) == "" || Plain(fields["back"]) == "" {
 		return fmt.Errorf("both front and back are required")
 	}
 	return nil

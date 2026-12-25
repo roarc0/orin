@@ -1,4 +1,5 @@
 <script lang="ts">
+  import CardText from '#lib/components/CardText.svelte';
   import ClozePrompt from './ClozePrompt.svelte';
   import Pencil from '@lucide/svelte/icons/pencil';
   import Trash2 from '@lucide/svelte/icons/trash';
@@ -33,10 +34,10 @@
           {const back = $derived(cloze ? f.back || f.field_2 || '' : f['back'] || f['field_2'] || Object.entries(f).filter(([k, v]) => k !== 'anki_guid' && v.trim())[1]?.[1] || '-')}
           <tr class="hover">
             <td class="align-top">
-              <div class="max-w-xl whitespace-pre-wrap font-medium [overflow-wrap:anywhere]">{#if cloze}<ClozePrompt text={front} revealed />{:else}{front}{/if}</div>
+              <div dir="auto" class="max-w-xl whitespace-pre-wrap font-medium [overflow-wrap:anywhere]">{#if cloze}<ClozePrompt text={front} revealed />{:else}<CardText text={front}/>{/if}</div>
             </td>
             <td class="align-top">
-              <div class="max-w-xl whitespace-pre-wrap text-base-content/70">{back}</div>
+              <div dir="auto" class="max-w-xl whitespace-pre-wrap text-base-content/70"><CardText text={back}/></div>
             </td>
             <td>
               <div class="flex justify-end gap-1">

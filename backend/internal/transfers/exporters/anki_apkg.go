@@ -22,6 +22,7 @@ import (
 	"time"
 
 	"github.com/klauspost/compress/zstd"
+	"github.com/roarc/orin/backend/internal/notes"
 	_ "modernc.org/sqlite"
 )
 
@@ -229,7 +230,12 @@ func ankiFields(flds string, names []string) map[string]string {
 
 func sanitizeAnkiHTML(s string) string {
 	s = htmlBrRe.ReplaceAllString(s, "\n")
-	s = htmlTagRe.ReplaceAllString(s, "")
+	s = htmlTagRe.ReplaceAllStringFunc(s, func(tag string) string {
+		if notes.FormatTag.FindString(tag) == tag {
+			return tag
+		}
+		return ""
+	})
 	s = html.UnescapeString(s)
 	s = htmlMultiNlRe.ReplaceAllString(s, "\n\n")
 	return strings.TrimSpace(s)
@@ -409,23 +415,18 @@ func createAnkiSchema(db *sql.DB) error {
 
 func insertAnkiCollection(db *sql.DB, input ExportInput) error {
 	now := time.Now().Unix()
+	field := func(name string, ord int) map[string]any {
+		return map[string]any{"name": name, "ord": ord, "font": "Arial", "size": 20, "rtl": false, "sticky": false}
+	}
+	model := func(id int64, kind int, name, front, back, q, a string) map[string]any {
+		return map[string]any{"id": id, "name": name, "type": kind, "mod": now, "usn": -1, "sortf": 0, "did": 1, "latexPre": "", "latexPost": "", "req": []any{},
+			"css":   ".card { font-family: sans-serif; font-size: 22px; text-align:center } .cloze { font-weight:bold; color:#3975ce }",
+			"flds":  []map[string]any{field(front, 0), field(back, 1)},
+			"tmpls": []map[string]any{{"name": "Card 1", "ord": 0, "qfmt": q, "afmt": a, "bqfmt": "", "bafmt": ""}}}
+	}
 	models, err := json.Marshal(map[string]any{
-		strconv.FormatInt(basicModelID, 10): map[string]any{
-			"id":    basicModelID,
-			"name":  "Orin Basic",
-			"type":  0,
-			"mod":   now,
-			"usn":   -1,
-			"sortf": 0,
-			"did":   1,
-			"flds": []map[string]any{
-				{"name": "Front", "ord": 0},
-				{"name": "Back", "ord": 1},
-			},
-			"tmpls": []map[string]any{
-				{"name": "Card 1", "ord": 0, "qfmt": "{{Front}}", "afmt": "{{FrontSide}}<hr id=answer>{{Back}}"},
-			},
-		},
+		strconv.FormatInt(basicModelID, 10):   model(basicModelID, 0, "Orin Basic", "Front", "Back", "{{Front}}", "{{FrontSide}}<hr id=answer>{{Back}}"),
+		strconv.FormatInt(basicModelID+1, 10): model(basicModelID+1, 1, "Orin Cloze", "Text", "Extra", "{{cloze:Text}}", "{{cloze:Text}}<br>{{Extra}}"),
 	})
 	if err != nil {
 		return err
@@ -434,7 +435,12 @@ func insertAnkiCollection(db *sql.DB, input ExportInput) error {
 	if err != nil {
 		return err
 	}
-	dconf, _ := json.Marshal(map[string]any{"1": map[string]any{"id": 1, "name": "Default"}})
+	dconf, _ := json.Marshal(map[string]any{"1": map[string]any{
+		"id": 1, "mod": now, "name": "Default", "usn": -1, "maxTaken": 60, "autoplay": true, "timer": 0, "replayq": true, "dyn": false,
+		"new":   map[string]any{"bury": false, "delays": []int{1, 10}, "initialFactor": 2500, "ints": []int{1, 4, 0}, "order": 1, "perDay": 20},
+		"rev":   map[string]any{"bury": false, "ease4": 1.3, "ivlFct": 1, "maxIvl": 36500, "perDay": 200, "hardFactor": 1.2},
+		"lapse": map[string]any{"delays": []int{10}, "leechAction": 1, "leechFails": 8, "minInt": 1, "mult": 0},
+	}})
 	conf, _ := json.Marshal(map[string]any{})
 	tags, _ := json.Marshal(map[string]any{})
 	_, err = db.Exec(`INSERT INTO col VALUES (1, ?, ?, ?, 11, 0, 0, 0, ?, ?, ?, ?, ?)`,
@@ -442,34 +448,51 @@ func insertAnkiCollection(db *sql.DB, input ExportInput) error {
 	return err
 }
 
+func ankiHTML(text string) string {
+	var out strings.Builder
+	start := 0
+	for _, loc := range notes.FormatTag.FindAllStringIndex(text, -1) {
+		out.WriteString(html.EscapeString(text[start:loc[0]]))
+		out.WriteString(text[loc[0]:loc[1]])
+		start = loc[1]
+	}
+	out.WriteString(html.EscapeString(text[start:]))
+	return strings.NewReplacer("\n", "<br>", "\x1f", " ").Replace(out.String())
+}
+
 func insertAnkiCards(db *sql.DB, input ExportInput) error {
 	now := time.Now().Unix()
 	for deckIndex, deck := range input.Decks {
-		did := int64(deckIndex + 1)
 		for _, note := range deck.Notes {
 			noteID := ankiIntID()
-			cardID := ankiIntID()
-			front := note.Fields["front"]
-			if front == "" {
-				front = note.Fields["text"]
+			front, back := frontBackFromFields(note.Fields, nil)
+			mid := basicModelID
+			ordinals := []int{0}
+			if notes.CardType(note.CardType, note.Fields) == "cloze" || ankiClozeRe.MatchString(front) {
+				mid++
+				if note.Fields["text"] != "" {
+					front = note.Fields["text"]
+				}
+				ordinals = nil
+				for _, template := range notes.GenerateCardTemplates("cloze", map[string]string{"text": front}) {
+					n, err := strconv.Atoi(strings.TrimPrefix(template, "cloze_"))
+					if err != nil || n < 1 || n > 65535 {
+						return fmt.Errorf("invalid cloze number")
+					}
+					ordinals = append(ordinals, n-1)
+				}
 			}
-			back := note.Fields["back"]
-			flds := joinAnkiFields(front, back)
+			flds := joinAnkiFields(ankiHTML(front), ankiHTML(back))
 			guid := fmt.Sprintf("orin-%08x", crc32.ChecksumIEEE([]byte(note.ID+flds)))
-			if _, err := db.Exec(
-				`INSERT INTO notes VALUES (?, ?, ?, ?, -1, '', ?, ?, ?, 0, '')`,
-				noteID, guid, basicModelID, now, flds, front, ankiChecksum(front),
-			); err != nil {
+			plain := notes.Plain(front)
+			if _, err := db.Exec(`INSERT INTO notes VALUES (?, ?, ?, ?, -1, '', ?, ?, ?, 0, '')`, noteID, guid, mid, now, flds, plain, ankiChecksum(plain)); err != nil {
 				return err
 			}
-			if _, err := db.Exec(
-				`INSERT INTO cards VALUES (?, ?, ?, 0, ?, -1, 0, 0, 0, 0, 2500, 0, 0, 0, 0, 0, 0, '')`,
-				cardID, noteID, did, now,
-			); err != nil {
-				return err
+			for _, ord := range ordinals {
+				if _, err := db.Exec(`INSERT INTO cards VALUES (?, ?, ?, ?, ?, -1, 0, 0, 0, 0, 2500, 0, 0, 0, 0, 0, 0, '')`, ankiIntID(), noteID, deckIndex+1, ord, now); err != nil {
+					return err
+				}
 			}
-			noteID++
-			cardID++
 		}
 	}
 	return nil
@@ -478,8 +501,7 @@ func insertAnkiCards(db *sql.DB, input ExportInput) error {
 func ankiDecks(input ExportInput) map[string]any {
 	decks := map[string]any{}
 	if len(input.Decks) == 0 {
-		decks["1"] = map[string]any{"id": 1, "name": "Default", "mod": time.Now().Unix(), "usn": -1}
-		return decks
+		input.Decks = []DeckExport{{Name: "Default"}}
 	}
 	for i, deck := range input.Decks {
 		id := i + 1
@@ -488,7 +510,7 @@ func ankiDecks(input ExportInput) map[string]any {
 			name = "Orin Deck"
 		}
 		decks[strconv.Itoa(id)] = map[string]any{
-			"id": id, "name": name, "desc": deck.Description, "mod": time.Now().Unix(), "usn": -1,
+			"id": id, "name": name, "desc": deck.Description, "mod": time.Now().Unix(), "usn": -1, "dyn": 0, "conf": 1, "collapsed": false, "extendNew": 0, "extendRev": 0, "lrnToday": [2]int{}, "newToday": [2]int{}, "revToday": [2]int{}, "timeToday": [2]int{},
 		}
 	}
 	return decks

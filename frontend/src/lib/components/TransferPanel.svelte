@@ -112,7 +112,7 @@
     <section class="surface flex min-w-0 flex-col gap-4 rounded-2xl p-5 shadow-none sm:p-6">
       <h2 class="flex items-center gap-2 text-lg font-semibold"><Layers size={21} class="text-primary"/>Anki packages</h2>
       <p class="text-sm leading-relaxed text-base-content/75">Import an .apkg file from Anki or export your library as a package.</p>
-      <p class="mb-2 text-sm text-base-content/70">Anki export uses basic cards and leaves out review history. Use an Orin backup to preserve cloze cards and progress.</p>
+      <p class="mb-2 text-sm text-base-content/70">Anki export includes basic and cloze cards with fresh schedules. Use an Orin backup to preserve progress and deck settings.</p>
       <div class="mt-auto flex flex-wrap gap-2">
         <button class="btn btn-soft btn-primary" disabled={!!busy} onclick={() => ankiInput.click()}><Upload size={16}/>Import package</button>
         <button class="btn btn-outline" disabled={!!busy} onclick={() => download(TransferFormat.ANKI_APKG)}><Download size={16}/>Export package</button>
