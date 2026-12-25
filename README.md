@@ -37,11 +37,15 @@ Move a deck or note to Trash and use **Undo** within ten seconds. Later, restore
 
 The daily ring tracks your daily goal. Without a goal it compares today's reviews with reviews plus cards due now. The time estimate assumes 15 seconds per card. **Learning** covers previously studied cards with fewer than two consecutive successful reviews. **Mature** measures the share with a successful review and an interval of at least 21 days. Topic filters narrow the library list. The daily session covers all active decks.
 
+Use **Mask image** on a deck page to hide labels on a diagram. Draw up to 12 boxes or enter coordinates. Each box creates one basic card with a masked JPEG on the front and the original diagram plus an optional label on the back. Other labels remain visible. These export as regular Anki image cards. The boxes are baked into the image.
+
 On a deck page, choose **Paste a batch** and copy up to 200 tab-separated question and answer pairs (256 KiB total). Preview checks the deck and the pasted rows for matching questions, ignoring case, extra whitespace and supported text formatting. Adding saves the ready rows together and keeps skipped rows in the dialog for correction. Use the regular editor for cloze notes.
 
 Choose **Flagged** on the deck page to narrow the list. Open a note and use the drawer arrows to browse the results. Save or cancel edits before moving to another note.
 
 ## Daily review
+
+Choose **Plan for an exam** on Decks to set one active deck and target date per account. Orin prioritizes due reviews and divides unintroduced cards across the days before the exam. The estimate counts first logged reviews today and adds practice time based on the last seven days of misses. Earlier imported history can be incomplete. Sessions are capped at 100 cards. Daily limits still apply and the plan warns when those limits put the date out of reach.
 
 **Coach picks** offers up to ten practice cards across active decks. It checks the last four scheduled ratings in the past 30 days, weighting recent misses and Again more heavily. Two consecutive Good or Easy ratings clear the recommendation. Practice leaves your schedule and recommendations unchanged.
 
@@ -75,7 +79,7 @@ Open **/offline** to unlock the download, including after a restart. Swipe the r
 
 Standard review is the default for every subject. Choose **Reverse sides** or **Listen first** to practice from the first line of the answer. Cloze cards keep the blank as the prompt. **Type answer** compares your text to the first answer line or the hidden words. You still decide the rating.
 
-The speaker opens local voice and speed controls. Automatic selection uses an available on-device detector, script hints and finally the browser language. For short or ambiguous text, choose the voice manually. Orin remembers it on this device for that deck, account and side. Without a local voice the other modes still work.
+The speaker opens local voice and speed controls. Automatic selection checks the first line against the writing system, so a translated example cannot change a term’s voice. For ambiguous text Orin uses on-device detection where available and falls back to the browser language. Auto shows the local voice and locale. Manual overrides are stored separately for different recognized scripts. For short or ambiguous text, choose the voice manually. Orin remembers it on this device for that deck, account and side. Without a local voice the other modes still work.
 
 Select text in the editor and use **B**, **I** or a color dot. Insert a list, a table or a LaTeX formula and check the live preview. Drop, paste or upload a small PNG, JPEG or WebP. Orin scales uploaded images to at most 1200 pixels and stores them as JPEG. A separate line beginning with `Pronunciation: ` provides an optional reading. These remain ordinary front and back fields.
 
@@ -105,6 +109,8 @@ Open **Import, export & backup** in the account menu or the **⋯** menu beside 
 
 Choose **Restore backup** and check the deck names and counts before confirming. Canceling leaves the library untouched. Restoring creates new decks in the current account and adds a number to matching names. If a write fails, the whole import rolls back.
 
+Native JSON transfers are limited to 128 MiB and Anki uploads to 64 MiB. For larger libraries export decks separately or use server backups.
+
 Orin v2 includes deck styles, notes, flags, suspension, active and retired cards, schedules and review history. Older v1 files lack flags, last review times and review history. The backup excludes trash, account settings, undo state, agent jobs and source documents. Use a PostgreSQL backup for full server recovery.
 
 ### Automatic server backups
@@ -116,6 +122,8 @@ The `backups` Docker volume keeps seven daily and four weekly snapshots. These u
 To recover, list snapshots with `docker compose exec backups ls /var/lib/postgresql/data/orin-backups`. Use `docker compose cp` to copy a chosen dump to a private directory. Restore into an empty, isolated PostgreSQL 16 database with `pg_restore --exit-on-error --no-owner --no-acl -d orin_recovery snapshot.dump`. Verify the restored data before switching servers.
 
 ## Deck builder
+
+Each account can have three queued or running generation jobs. Plans waiting for approval do not use a slot.
 
 From a deck, choose **Audit deck** and confirm the model before starting. Orin checks the deck for repeated prompts and sends note text in batches to the configured model. Review suggested corrections, possible gaps and uncertain claims. Audit findings are suggestions and may be incorrect. Check dated facts against your sources. Only basic text cards support direct corrections. Approve or reject individual proposals or review up to 100 at once.
 
@@ -129,6 +137,8 @@ Choose a difficulty or leave it automatic. **Cloze** proposes new notes with one
 
 **Attach** accepts up to eight text-based PDFs, TXT, Markdown or CSV files per request, 20 MB per file and 240,000 extracted characters in total. Scans need OCR first. Orin stores extracted text and reusable section summaries in your account’s **Documents** library. The original file stays in the browser. Deleting a document leaves material already copied to jobs and decks in place.
 
+Open a saved document to read extracted pages beside section summaries. For the original layout choose **Show original PDF** and pick the same local file. Select text in the extracted version, then choose **Highlight selection**. Orin saves one highlight per page as character offsets. **Ask** sends the selected passage or current page and question to your configured model. Answers stay in the open reader. **Draft cards from highlight** attaches the excerpt to the composer. It becomes a saved document when you send the request.
+
 Open **Original passage** in a document proposal to check the extracted section. On saved cards, reveal the answer and expand **Source** for the passage or web snippet. Multi-page PDFs show the section’s page range. A reference identifies the material used and does not guarantee factual support. Source excerpts are part of the note and can appear in downloaded Orin backups.
 
 **Web** is opt-in. Combine it with documents using **Plan first**. The model turns your request into a short query for English Wikipedia, or Google via Serper if you set `ORIN_SERPER_API_KEY`. Avoid private information in web requests. Orin shows the query and snippets, and flags missing results. Check generated answers even when links are available.
@@ -136,6 +146,8 @@ Open **Original passage** in a document proposal to check the extracted section.
 Orin saves completed steps in PostgreSQL. Reopen jobs from **Decks** or **Agent → Conversations**. Search earlier messages, replies or deck names and filter running jobs or pending approvals. Find reusable documents by filename below the request box. After a server restart, the interrupted step can resume after its 30-second lease expires. Cancelled and failed jobs keep progress for manual retry. Changing the model or endpoint pauses existing work until you restore the original settings and retry.
 
 Open **Agent inbox** on the deck list to see pending drafts, or use a deck’s pending badge to review just that deck. Expand a card to compare possible duplicates, read the source summary or edit the proposal. With a card row focused, use ↑ and ↓ to move, **A** to approve, **R** to reject and **E** to edit. The decision shortcuts only act on pending cards.
+
+Automatic checks hold possible duplicates, visible answers, unclear prompts and overloaded cards out of bulk approval. Open a proposal and use **Check with AI** to ask the model to review the draft and its cited material. **Use suggestion** edits the draft. Check it before approving. These checks can miss problems or flag valid questions.
 
 **Approve** saves that card immediately, even while the model is writing the rest. The first approval creates a new deck if needed. You can edit the name and suggested description before that first approval. To change an existing deck’s description, review the suggestion and choose **Update description**. Streaming models show individual cards. Other providers may return a batch at a time.
 
@@ -167,6 +179,7 @@ Development Agent requests require a loopback connection. For hosted use, choose
 ```bash
 just dev         # start everything (see Justfile for details)
 just test        # run backend tests
+just verify      # disposable PostgreSQL, Go tests and vet, frontend checks, tests and build
 just proto       # regenerate proto → Go + TypeScript
 just sqlc        # regenerate DB queries
 just migrate-up  # apply migrations

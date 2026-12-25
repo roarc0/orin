@@ -26,7 +26,8 @@ Squirrel paths below are relative to `~/repos/squirrel`.
 - [x] **Richer Anki imports.** Preview names, samples, duplicates and conversion warnings. Merge into a deck or create separate decks. Read legacy and compressed media manifests and round-trip supported images and audio.
 - [ ] **Transfer history.** Show progress and past results.
 - [x] **Scheduled backups.** Verify each daily server backup by restoring and counting rows. Keep seven daily and four weekly snapshots and display the verification time in Transfer.
-- [ ] **Safe uploads.** Cap upload size, guard `.apkg` extraction against zip bombs and path traversal, and stream large files instead of buffering them in memory.
+- [x] **Upload limits.** Bound transfer requests, Anki collection extraction and expanded media. Reject unsafe paths, symlinks and duplicate ZIP members.
+- [ ] **Streaming imports.** Replace buffered transfer messages for large packages.
 - [x] **Paste a batch.** Paste tab-separated question and answer pairs. Preview them, highlight duplicates, save valid rows in one operation and keep bad rows for fixing.
 
 ## Accounts (Google)
@@ -36,9 +37,13 @@ Squirrel paths below are relative to `~/repos/squirrel`.
 - [x] **Switch accounts.** Show the active identity and synchronize account changes across tabs. Save each account’s theme, preset or custom primary and secondary colors. Block stale writes and clear local draft edits when the owner changes.
 - [x] **Activation.** Verify Google login, rehearse a restore and ownership transfer on a copy, then compare counts after the transfer.
 - [ ] **Isolation.** Filter by owner on the server. Test two users against every read and write, including import, export, undo, jobs and publishing. Only operators can start the model or change credentials.
-- [ ] **Privacy and limits.** Add per-user queue budgets, job retention, and account export and deletion, with cascade tests. Users share inference capacity and nothing else.
+- [x] **Queue budget.** Limit generation to three active jobs per account, including retries and plan approvals.
+- [ ] **Privacy and limits.** Add job retention, and account export and deletion, with cascade tests. Users share inference capacity and nothing else.
 
 ## Agent deck builder
+
+- [x] **Card quality checks.** Hold potential answer leaks, ambiguity and overly long prompts for review. Preview an AI correction before applying it.
+- [x] **Document reader.** Browse saved pages beside summaries, reopen local PDFs, highlight text, ask questions and attach excerpts.
 
 - [x] **Model.** Verify Gemma 4 on the shared OpenAI-compatible endpoint, display status and offer local GGUF startup when the port is free. Orin leaves Squirrel’s server running. See Squirrel’s `backend/internal/localai`.
 - [x] **Sources.** Accept topics, pasted notes, PDFs and text files. Opt-in search sends only the topic to Wikipedia or Google via Serper. Show the provider before submission. The model has no write tools. See Squirrel’s `backend/internal/service/topic_service.go` and `backend/internal/mcp`.
@@ -60,6 +65,10 @@ Squirrel paths below are relative to `~/repos/squirrel`.
 - [ ] **Later.** OCR, office documents, sentence-level highlighting and regeneration of weak cards.
 
 ## Study
+
+- [x] **Exam plan.** Pace one deck toward a target date with due reviews first, a daily new-card allowance and a warning about restrictive limits.
+- [x] **Image occlusion.** Draw boxes and generate Anki-compatible image cards with optional answer labels.
+- [x] **Playback.** Choose the voice using the prompt’s script and first line. Keep local voice choices separate across scripts.
 
 - [x] **Fast rating.** On the keyboard, Space reveals, 1–4 rates, U undoes and E edits, with a `?` overlay listing the keys. Disable shortcuts while an editor has focus. Add tap-to-reveal alongside mobile swipes.
 - [x] **New-card limits.** Set a daily limit of new cards per deck, so a large import does not flood one day. Show remaining new cards next to due cards.
@@ -91,7 +100,8 @@ Squirrel paths below are relative to `~/repos/squirrel`.
 
 ## Engineering
 
-- [ ] **Single verification command.** One `just verify` that runs tests against a disposable seeded database, a fake model provider, phone and dark-mode screenshots, and a bundle budget. Reference: Squirrel's `justfile` and UI smoke tests.
+- [x] **Single verification command.** Run backend tests with disposable PostgreSQL and a simulated provider, vet, frontend checks, tests and a production build via `just verify`.
+- [ ] **Browser regression checks.** Automate phone and dark-mode screenshots and track the bundle budget.
 - [ ] **Feature map.** Document which UI, RPC, storage and tests own each feature, as in Squirrel's `AGENTS.md`. Lazy-load heavy views.
 - [ ] **Useful telemetry.** Build on the existing OpenTelemetry setup with a small dashboard of RPC latency and errors, import and export durations, and job queue depth. Alert when the nightly backup fails. Never include note text in spans.
 - [ ] **CI for core flows.** Run the first-card, cloze, queue and transfer checks on PostgreSQL. Smoke-test the packaged app, including a direct refresh on a deck URL.
