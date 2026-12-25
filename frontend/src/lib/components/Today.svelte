@@ -1,0 +1,89 @@
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import { summarize } from '#lib/studyStats.ts';
+  import { bookmark, type Bookmark } from '#lib/library.ts';
+  import type { Deck } from '$api/deck/v1/deck_pb.js';
+  import type { StatsResponse } from '$api/review/v1/review_pb.js';
+  import { reviewClient } from '#lib/api/client.ts';
+  import Landscape from './Landscape.svelte';
+  import DailyActions from './DailyActions.svelte';
+  import Arrow from '@lucide/svelte/icons/arrow-right';
+  import Flame from '@lucide/svelte/icons/flame';
+  import Wrench from '@lucide/svelte/icons/wrench';
+  let { decks,owner }: { decks:Deck[];owner:string } = $props();
+  let stats=$state.raw<StatsResponse>();
+  let resume=$state.raw<Bookmark>();
+  const due=$derived(decks.reduce((n,d)=>n+d.dueCount,0));
+  const fresh=$derived(decks.reduce((n,d)=>n+d.newCount,0));
+  const held=$derived(decks.reduce((n,d)=>n+d.heldCount,0));
+  const learning=$derived(decks.reduce((n,d)=>n+d.learningCount,0));
+  const difficult=$derived(stats?.decks.reduce((n,d)=>n+d.difficult,0));
+  const result=$derived(summarize(stats?.days ?? []));
+  const pct=$derived(Math.round(100*result.today/Math.max(1,due+result.today)));
+  const week=$derived(Array.from({length:7},(_,i)=>result.daily.get(6-i)?.reviews ?? 0));
+  const selected=$derived(decks.find(d=>d.id===resume?.deck));
+  onMount(()=>{
+    resume=bookmark(owner);
+  });
+  $effect(()=>{
+    decks;
+    const controller=new AbortController();
+    reviewClient.stats({timezone:Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'}, {signal:controller.signal, timeoutMs:15000})
+      .then(s=>{if(!controller.signal.aborted) stats=s})
+      .catch(()=>{if(!controller.signal.aborted) stats=undefined});
+    return ()=>controller.abort();
+  });
+</script>
+
+<section class="surface relative isolate grid gap-5 overflow-hidden rounded-2xl p-5 shadow-none sm:p-7 md:grid-cols-[1fr_auto] md:items-center">
+  <div class="pointer-events-none absolute inset-y-0 right-72 left-0 -z-10 hidden opacity-50 [mask-image:linear-gradient(90deg,transparent_35%,black_65%,transparent)] lg:block"><Landscape/></div>
+  <div>
+    <div class="flex items-center gap-4">
+      {#if stats}
+        <div class="radial-progress shrink-0 bg-primary/10 text-primary" style="--value:{pct};--size:4.5rem;--thickness:5px" role="progressbar" aria-label="Daily progress" aria-valuenow={pct}>
+          <span class="font-semibold tabular-nums text-base-content">{pct}%</span>
+        </div>
+      {/if}
+      <div>
+        <p class="mb-1 text-xs font-semibold tracking-widest text-base-content/65 uppercase">Today {#if stats}· {result.today} reviewed{/if}</p>
+        <h1 class="text-2xl font-semibold tracking-tight sm:text-3xl">{due ? due+(due===1?' card left':' cards left') : 'All caught up'}</h1>
+        {#if due}<p class="text-sm text-base-content/65" title="Estimated at 15 seconds per card">About {Math.ceil(due/4)} min</p>{/if}
+      </div>
+    </div>
+    <div class="mt-5 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+      {#each [[fresh,'New','bg-primary'],[learning,'Learning','bg-warning'],[due-fresh-learning,'Review','bg-success']] as [n,label,color]}
+        <span class="flex items-center gap-1.5"><span class="size-2 rounded-full {color}"></span><strong>{n}</strong> {label}</span>
+      {/each}
+    </div>
+    {#if held}<p class="mt-2 text-xs text-base-content/70">{held} new {held===1?'card':'cards'} held by daily limits</p>{/if}
+    <div class="mt-4 flex flex-wrap gap-2">
+      {#if resume && (resume.deck ? selected && (resume.practice || selected.dueCount) : due)}
+        <a class="btn btn-primary" href={'/review?'+(resume.deck?'deck='+encodeURIComponent(resume.deck)+(resume.practice?'&practice=1':''):'session='+(resume.quick?'quick':'all'))+'&resume=1'}>Resume · {resume.completed} done <Arrow size={15}/></a>
+        <a class="btn btn-ghost" href="/review">Other sessions</a>
+      {:else if due}<DailyActions {due}/>
+      {:else}<a class="btn btn-soft btn-primary" href="/review">Practice <Arrow size={15}/></a>{/if}
+    </div>
+  </div>
+  <div class="border-base-300 max-md:border-t max-md:pt-4 md:min-w-64 md:border-l md:pl-8">
+    <a class="block text-sm" href="/stats">
+      {#if stats}
+        <div class="flex items-center justify-between gap-4">
+          <span class="flex items-center gap-1 font-semibold"><Flame size={16} class="text-orange-500"/> {result.streak}-day streak</span>
+          <span class="hidden text-xs text-base-content/60 sm:block">Last 7 days</span>
+        </div>
+        <div class="mt-3 hidden justify-between gap-3 sm:flex">
+          {#each week as count,i}
+            {const date = $derived(new Date(Date.parse(stats.today)-(6-i)*86400000).toLocaleDateString(undefined,{weekday:'short',timeZone:'UTC'}))}
+            <span class="flex flex-col items-center justify-end gap-1 text-xs text-base-content/70" title="{date} · {count} reviews">
+              <span class="w-4 rounded-md {count ? i===6?'bg-primary':'bg-primary/40':'bg-base-300'}" style:height={4+count/Math.max(...week,1)*40+'px'}></span>
+              {date.slice(0,1)}
+            </span>
+          {/each}
+        </div>
+      {:else}View study stats →{/if}
+    </a>
+    {#if difficult}
+      <a class="mt-3 flex items-center gap-2 text-sm font-medium text-primary hover:underline" href="/browse?filter=difficult"><Wrench size={14}/> Rescue difficult cards · {difficult} <Arrow size={14}/></a>
+    {/if}
+  </div>
+</section>

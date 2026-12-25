@@ -189,6 +189,8 @@ JOIN decks d ON d.id = n.deck_id
 WHERE (d.public_id = $1
        OR ($1::text = '' AND $2::int = 1))
   AND NOT c.retired AND NOT n.suspended AND NOT n.trashed
+  AND ($2::int <> 1 OR (NOT d.archived AND c.id NOT IN (
+       SELECT h.card_id FROM held_cards h JOIN decks limited ON limited.id=h.deck_id WHERE limited.user_id=$3)))
   AND d.user_id = $3
   AND (
     $2::int = 2

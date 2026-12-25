@@ -5,7 +5,8 @@ WITH previous AS (
     JOIN notes n ON n.id = c.note_id
     JOIN decks d ON d.id = n.deck_id
     WHERE c.public_id = sqlc.arg(public_id) AND d.user_id = sqlc.arg(user_id)
-      AND NOT c.retired AND NOT n.suspended AND NOT n.trashed AND c.due_at <= NOW()
+      AND NOT c.retired AND NOT n.suspended AND NOT n.trashed AND c.due_at <= NOW() AND NOT d.archived
+      AND NOT EXISTS (SELECT 1 FROM held_cards h WHERE h.deck_id=d.id AND h.card_id=c.id)
     FOR UPDATE OF c
 ), graded AS (
     UPDATE cards c
@@ -62,7 +63,8 @@ SELECT d.public_id, d.name,
     count(*) FILTER (WHERE c.lapses>=2)::int AS difficult,
     COALESCE(bool_or((c.last_reviewed_at IS NOT NULL OR c.repetitions>0 OR c.lapses>0)
       AND NOT EXISTS (SELECT 1 FROM review_logs l WHERE l.card_id=c.id)),false)::boolean AS missing_history
-FROM decks d LEFT JOIN notes n ON n.deck_id=d.id AND NOT n.suspended AND NOT n.trashed
+FROM decks d LEFT JOIN notes n ON n.deck_id=d.id AND NOT d.archived AND NOT n.suspended AND NOT n.trashed
 LEFT JOIN cards c ON c.note_id=n.id AND NOT c.retired
+    AND c.id NOT IN (SELECT h.card_id FROM held_cards h JOIN decks limited ON limited.id=h.deck_id WHERE limited.user_id=sqlc.arg(owner))
 WHERE d.user_id=sqlc.arg(owner)
 GROUP BY d.public_id,d.name,day_index ORDER BY d.name,d.public_id;

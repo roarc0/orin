@@ -26,6 +26,8 @@ JOIN decks d ON d.id = n.deck_id
 WHERE (d.public_id = sqlc.arg(deck_public_id)
        OR (sqlc.arg(deck_public_id)::text = '' AND sqlc.arg(filter)::int = 1))
   AND NOT c.retired AND NOT n.suspended AND NOT n.trashed
+  AND (sqlc.arg(filter)::int <> 1 OR (NOT d.archived AND c.id NOT IN (
+       SELECT h.card_id FROM held_cards h JOIN decks limited ON limited.id=h.deck_id WHERE limited.user_id=sqlc.arg(user_id))))
   AND d.user_id = sqlc.arg(user_id)
   AND (
     sqlc.arg(filter)::int = 2

@@ -10,7 +10,7 @@ export const load: PageLoad = async ({ url, fetch, parent }) => {
   const session = !deckId && (requested === 'quick' || requested === 'all') ? requested : null;
   try {
     const { decks } = await deckClient.listDecks({});
-    return { deckId, practice, session, decks: decks.sort((a, b) => b.dueCount - a.dueCount) };
+    return { deckId, practice, session, decks: decks.filter(d=>!d.archived).sort((a, b) => b.dueCount - a.dueCount) };
   } catch {
     return { deckId, practice, session, decks: null };
   }

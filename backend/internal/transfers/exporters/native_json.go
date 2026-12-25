@@ -24,6 +24,11 @@ type DeckExport struct {
 	Description string       `json:"description"`
 	Color       string       `json:"color,omitempty"`
 	Icon        string       `json:"icon,omitempty"`
+	Topics      string       `json:"topics,omitempty"`
+	Pinned      bool         `json:"pinned,omitempty"`
+	Archived    bool         `json:"archived,omitempty"`
+	NewLimit    *int32       `json:"new_limit,omitempty"`
+	StudyZone   string       `json:"study_zone,omitempty"`
 	Notes       []NoteExport `json:"notes"`
 }
 
@@ -132,7 +137,7 @@ func ImportNativeJSON(data []byte) (*ImportResult, error) {
 	}
 	for i := range in.Decks {
 		d := &in.Decks[i]
-		if strings.TrimSpace(d.Name) == "" || strings.ContainsRune(d.Name+d.Description, 0) || !decks.ValidAppearance(d.Color, d.Icon) {
+		if strings.TrimSpace(d.Name) == "" || strings.ContainsRune(d.Name+d.Description, 0) || !decks.ValidAppearance(d.Color, d.Icon) || !decks.ValidSettings(d.Topics, d.NewLimit, d.StudyZone) {
 			return nil, ErrInvalidBackup
 		}
 		for j := range d.Notes {

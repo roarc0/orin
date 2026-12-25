@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { tick } from 'svelte';
-  import { goto, invalidateAll } from '$app/navigation';
+  import { tick, untrack } from 'svelte';
+  import { goto, invalidateAll, replaceState } from '$app/navigation';
   import ArrowRight from '@lucide/svelte/icons/arrow-right';
   import Sparkles from '@lucide/svelte/icons/sparkles';
   import Inbox from '@lucide/svelte/icons/inbox';
@@ -9,7 +9,11 @@
   import { deckClient } from '#lib/api/client.ts';
   import { activity, inbox, isActive, pendingCount } from '#lib/agent.svelte.ts';
   import Landscape from '#lib/components/Landscape.svelte';
-  import DailyActions from '#lib/components/DailyActions.svelte';
+  import Today from '#lib/components/Today.svelte';
+  import {topics,topicColor} from '#lib/library.ts';
+  import Grid from '@lucide/svelte/icons/layout-grid';
+  import List from '@lucide/svelte/icons/list';
+  import { page } from '$app/state';
   import DeckCard from '#lib/components/DeckCard.svelte';
   import TransferPanel from '#lib/components/TransferPanel.svelte';
   import { deckColors, deckIcons, deckTint } from '#lib/deckAppearance.ts';
@@ -25,12 +29,51 @@
   let description = $state('');
   let color = $state('');
   let icon = $state('');
-  let query = $state('');
+  let topicText = $state('');
+  let limit = $state<number>();
+  let query = $state(untrack(()=>page.url.searchParams.get('q') ?? ''));
+  let sort = $state(untrack(()=>page.url.searchParams.get('sort') ?? 'due'));
+  let archived = $state(false);
+  let topic = $state('');
+  let grouped = $state(false);
+  const preference = $derived('orin:list:'+data.user!.id);
+  let compact = $state(untrack(()=>{try{return localStorage.getItem(preference)==='true'}catch{return false}}));
+  let actionError = $state('');
+  const active = $derived(data.decks.filter(d=>!d.archived));
+  const decks = $derived(data.decks.filter(d=>d.archived===archived).sort((a,b) =>
+    Number(b.pinned)-Number(a.pinned) || (sort==='name'?0:sort==='recent'?Number(b.lastStudied-a.lastStudied):b.dueCount-a.dueCount) || a.name.localeCompare(b.name)));
+  const allTopics = $derived([...new Set(decks.flatMap(d=>topics(d.topics)))].sort());
+  const visible = $derived(decks.filter(d => (!topic || topics(d.topics).includes(topic)) && (d.name+' '+d.topics).toLowerCase().includes(query.trim().toLowerCase())));
+  const groups = $derived(grouped && !topic && allTopics.length ? [...allTopics,''].map(t=>({title:t,items:visible.filter(d=>t?topics(d.topics).includes(t):!d.topics)})).filter(g=>g.items.length) : [{title:'',items:visible}]);
 
-  const decks = $derived([...data.decks].sort((a,b) => b.dueCount - a.dueCount));
-  const visible = $derived(decks.filter(d => d.name.toLowerCase().includes(query.trim().toLowerCase())));
-  const dueDecks = $derived(decks.filter(d => d.dueCount));
-  const due = $derived(decks.reduce((sum, d) => sum + d.dueCount, 0));
+  function remember(){
+    const url=new URL(page.url.href);
+    if(query) url.searchParams.set('q',query); else url.searchParams.delete('q');
+    if(sort!=='due') url.searchParams.set('sort',sort); else url.searchParams.delete('sort');
+    if(url.href!==page.url.href) replaceState(url,page.state);
+  }
+  $effect(()=>{query;sort;untrack(remember)});
+
+  function view(value:boolean){
+    compact=value;
+    try{localStorage.setItem(preference,String(value))}catch{}
+  }
+  async function organize(deck:Deck, action:'pin'|'archive'|'copy'){
+    actionError='';
+    saving=true;
+    try {
+      if(action==='copy'){
+        await deckClient.createDeck({name:deck.name+' (copy)',copyFrom:deck.id});
+        archived=false; topic=query='';
+      } else {
+        await deckClient.updateDeck({id:deck.id,name:deck.name,description:deck.description,
+          ...(action==='pin'?{pinned:!deck.pinned}:{archived:!deck.archived})});
+        topic='';
+      }
+      await invalidateAll();
+    } catch { actionError='Could not update your library. Please try again.'; }
+    finally {saving=false;}
+  }
   const cards = $derived(decks.reduce((sum, d) => sum + d.cardCount, 0));
   const draft = $derived(activity.jobs.find(isActive));
   const pending = $derived(pendingCount(inbox()));
@@ -43,6 +86,8 @@
     description = deck?.description ?? '';
     color = deck?.color ?? '';
     icon = deck?.icon ?? '';
+    topicText = deck?.topics ?? '';
+    limit = deck && deck.newLimit>=0 ? deck.newLimit : undefined;
     error = '';
     await tick();
     dialog.showModal();
@@ -51,6 +96,7 @@
   async function save(event: SubmitEvent) {
     event.preventDefault();
     if (saving || (mode !== 'delete' && !name.trim())) return;
+    const options={topics:topics(topicText).join(', '),newLimit:limit??-1,zone:Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC'};
     saving = true;
     try {
       if (mode === 'delete') {
@@ -58,11 +104,12 @@
         dialog.close();
         await invalidateAll();
       } else if (mode === 'edit') {
-        await deckClient.updateDeck({ id: target!.id, name: name.trim(), description: description.trim(), color, icon });
+        topic='';
+        await deckClient.updateDeck({ id: target!.id, name: name.trim(), description: description.trim(), color, icon, ...options });
         dialog.close();
         await invalidateAll();
       } else {
-        const { deck } = await deckClient.createDeck({ name: name.trim(), description: description.trim(), color, icon });
+        const { deck } = await deckClient.createDeck({ name: name.trim(), description: description.trim(), color, icon, ...options });
         dialog.close();
         await goto('/decks/' + deck!.id);
       }
@@ -76,37 +123,20 @@
 
 <svelte:head><title>Decks | Orin</title></svelte:head>
 
-<section class="hero-panel relative isolate overflow-hidden rounded-2xl border border-base-300 p-5 sm:px-9 sm:py-8">
-  <Landscape />
-  <p class="text-xs font-semibold tracking-[.15em] text-base-content/65 uppercase">{cards ? 'Today' : 'Welcome to Orin'}</p>
-  <h1 class="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">
-    {due ? due + (due === 1 ? ' card due' : ' cards due') : cards ? 'All caught up' : 'What will you learn?'}
-  </h1>
-  <p class="mt-1.5 max-w-[75%] text-sm text-base-content/75 [overflow-wrap:anywhere] sm:max-w-[52%] sm:text-base">
-    {#if due}
-      {dueDecks.length > 1 ? 'Across ' + dueDecks.length + ' decks' : decks[0].name}
-    {:else if cards}
-      Practice anytime without changing your schedule.
-    {:else}
-      Add a question and answer to make your first flashcard.
-    {/if}
-  </p>
-  <div class="mt-5 flex flex-wrap items-center gap-1 sm:gap-2">
-    {#if due}
-      <DailyActions {due} />
-    {:else if cards}
-      <a class="btn btn-primary" href="/review">Choose a deck <ArrowRight size={17} /></a>
-    {:else}
-      {#if decks.length}
-        <a class="btn btn-primary" href="/decks/{decks[0].id}">Add first note</a>
-      {:else}
-        <button class="btn btn-primary" onclick={() => open('create')}><Plus size={17} /> Create a deck</button>
-      {/if}
+{#if active.some(d=>d.cardCount)}
+  <Today decks={active} owner={data.user!.id}/>
+{:else}
+  <section class="hero-panel relative isolate overflow-hidden rounded-2xl border border-base-300 p-6 sm:p-9">
+    <Landscape/>
+    <h1 class="text-3xl font-semibold tracking-tight">What will you learn?</h1>
+    <div class="mt-5 flex flex-wrap gap-2">
+      {#if active.length}<a class="btn btn-primary" href="/decks/{active[0].id}">Add first note</a>
+      {:else}<button class="btn btn-primary" onclick={()=>open('create')}><Plus size={17}/> Create a deck</button>{/if}
       <a class="btn btn-ghost" href="/transfer">Import a deck</a>
-      {#if !decks.length}<a class="btn btn-ghost" href="/agent"><Sparkles size={16} /> Build with AI</a>{/if}
-    {/if}
-  </div>
-</section>
+      <a class="btn btn-ghost" href="/agent"><Sparkles size={16}/> Build with AI</a>
+    </div>
+  </section>
+{/if}
 
 {#if pending}
   <a class="surface mt-4 flex items-center gap-3 rounded-xl px-4 py-3 text-sm shadow-none hover:border-primary/50" href="/agent?inbox=all">
@@ -128,11 +158,11 @@
   </a>
 {/if}
 
-{#if decks.length}
+{#if data.decks.length}
   <section class="mt-5 sm:mt-8">
     <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h2 class="text-xl font-semibold tracking-tight">Your decks</h2>
+        <h2 class="text-xl font-semibold tracking-tight">{archived?"Archived decks":"Your decks"}</h2>
         <p class="text-sm text-base-content/65">{decks.length} {decks.length === 1 ? 'deck' : 'decks'} · {cards} {cards === 1 ? 'card' : 'cards'}</p>
       </div>
       <div class="flex flex-wrap gap-2">
@@ -141,16 +171,43 @@
         <TransferPanel compact />
       </div>
     </div>
-    {#if decks.length > 6 || query}
-      <input type="search" class="input mb-4 w-full" aria-label="Search decks" placeholder="Search decks" bind:value={query} />
-    {/if}
-    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      {#each visible as deck (deck.id)}
-        <DeckCard {deck} onedit={(d) => open('edit', d)} ondelete={(d) => open('delete', d)} />
-      {:else}
-        <p>No matching decks.</p>
-      {/each}
+    <div class="mb-4 flex flex-wrap items-center gap-2">
+      <input type="search" class="input input-sm min-w-32 max-sm:w-full sm:flex-1" aria-label="Search decks" placeholder="Search decks and topics" bind:value={query}/>
+      <select class="select select-sm w-36 max-sm:flex-1" aria-label="Sort decks" bind:value={sort}>
+        <option value="due">Most due</option><option value="name">Name</option><option value="recent">Last studied</option>
+      </select>
+      <div class="join">
+        <button class="btn btn-sm join-item aria-pressed:bg-primary/15" aria-pressed={!compact} aria-label="Grid view" onclick={()=>view(false)}><Grid size={15}/></button>
+        <button class="btn btn-sm join-item aria-pressed:bg-primary/15" aria-pressed={compact} aria-label="List view" onclick={()=>view(true)}><List size={15}/></button>
+      </div>
+      {#if archived || active.length!==data.decks.length}
+        <button class="btn btn-sm btn-ghost aria-pressed:bg-primary/10" aria-pressed={archived} onclick={()=>{archived=!archived; topic=query=''}}>{archived?'Back to active':'Archived · '+(data.decks.length-active.length)}</button>
+      {/if}
     </div>
+    {#if allTopics.length}
+      <div class="mb-4 flex flex-wrap items-center gap-2">
+        {#each allTopics as t}
+          <button class="btn btn-sm rounded-full border-base-300 bg-base-100 text-xs aria-pressed:bg-primary/15" aria-pressed={topic===t} onclick={()=>topic=topic===t?'':t}>
+            <span class="size-2 rounded-full" style:background={topicColor(t)}></span>{t}
+          </button>
+        {/each}
+        {#if !topic}<label class="ml-auto flex items-center gap-2 text-sm"><input type="checkbox" class="checkbox checkbox-sm" bind:checked={grouped}/>Group by topic</label>{/if}
+      </div>
+    {/if}
+    {#if actionError}<p role="alert" class="text-error">{actionError}</p>{/if}
+    {#snippet tiles(items:Deck[])}
+      <div class={compact?'grid gap-2':'grid gap-4 sm:grid-cols-2 lg:grid-cols-3'}>
+        {#each items as deck (deck.id)}
+          <DeckCard {deck} {compact} {saving} {organize} onedit={(d) => open('edit', d)} ondelete={(d) => open('delete', d)} />
+        {/each}
+      </div>
+    {/snippet}
+    {#if !visible.length}<p>No matching decks.</p>{/if}
+    {#each groups as group (group.title)}
+      {#if grouped && !topic && allTopics.length}
+        <details open class="mb-4"><summary class="mb-3 cursor-pointer font-semibold">{group.title||'Untagged'} · {group.items.length}</summary>{@render tiles(group.items)}</details>
+      {:else}{@render tiles(group.items)}{/if}
+    {/each}
   </section>
 {/if}
 
@@ -166,6 +223,16 @@
       <label class="grid gap-2 text-sm font-medium">Description (optional)
         <textarea id="deck-description" class="textarea w-full" placeholder="What are you studying?" bind:value={description}></textarea>
       </label>
+      <div class="grid gap-3 sm:grid-cols-[1fr_9rem]">
+        <label class="grid gap-1 text-sm font-medium">Topics
+          <input class="input w-full" placeholder="Languages, Travel" maxlength="160" bind:value={topicText}/>
+          <span class="text-xs font-normal text-base-content/65">Separate with commas</span>
+        </label>
+        <label class="grid gap-1 text-sm font-medium">New cards / day
+          <input class="input w-full" placeholder="Unlimited" type="number" min="0" max="9999" bind:value={limit}/>
+          <span class="text-xs font-normal text-base-content/65">0 pauses new cards</span>
+        </label>
+      </div>
       <fieldset class="grid gap-2">
         <legend class="mb-2 text-sm font-medium">Color</legend>
         <div class="flex flex-wrap gap-2">

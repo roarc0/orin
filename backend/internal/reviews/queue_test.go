@@ -158,3 +158,83 @@ func TestMixedDueQueue(t *testing.T) {
 		t.Fatal(stats)
 	}
 }
+
+func TestDailyLimitAndArchive(t *testing.T) {
+	url := os.Getenv("DATABASE_URL")
+	if url == "" {
+		t.Skip("DATABASE_URL not set")
+	}
+	ctx := t.Context()
+	conn, err := sql.Open("pgx", url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	q := dbsqlc.New(conn)
+	user, err := users.NewService(q).ProvisionUser(ctx, auth.Principal{Subject: xid.New().String(), Email: "limit@example.test"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	uid := user.ID
+	defer conn.Exec("DELETE FROM users WHERE id=$1", uid)
+	library := decks.NewService(q)
+	trainer := reviews.NewService(q)
+	limit := int32(1)
+	d, err := library.CreateWithSettings(ctx, uid, decks.NewDeck{Name: "Study", Topics: "Examples", NewLimit: &limit, Zone: "Europe/Rome"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = notes.NewService(conn).CreateNote(ctx, uid, d.PublicID, "cloze0000000000000000001", map[string]string{"text": "{{c1::One}} {{c2::Two}}"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	check := func(expected int) string {
+		t.Helper()
+		row, e := library.GetDeck(ctx, uid, d.PublicID)
+		if e != nil || row.DueCount != int32(expected) || row.NewCount != int32(expected) {
+			t.Fatal(row, e)
+		}
+		cards, e := trainer.GetCards(ctx, uid, "", 1, 10, 0)
+		if e != nil || len(cards) != expected {
+			t.Fatal(cards, e)
+		}
+		stats, e := trainer.Stats(ctx, uid, time.Now(), time.UTC)
+		if e != nil || len(stats.Decks) != 1 || stats.Decks[0].Due != int32(expected) {
+			t.Fatal(stats, e)
+		}
+		if len(cards) > 0 {
+			return cards[0].PublicID
+		}
+		return ""
+	}
+	card := check(1)
+	result, err := trainer.SubmitReview(ctx, uid, card, reviews.RatingAgain)
+	if err != nil || result.ReviewID == 0 {
+		t.Fatal(err)
+	}
+	check(0)
+	practice, err := trainer.GetCards(ctx, uid, d.PublicID, 2, 10, 0)
+	if err != nil || len(practice) != 2 {
+		t.Fatal(err)
+	}
+	if err = trainer.UndoReview(ctx, uid, result.ReviewID); err != nil {
+		t.Fatal(err)
+	}
+	check(1)
+	archived := true
+	if _, err = library.UpdateDeck(ctx, uid, d.PublicID, d.Name, "", decks.Appearance{Archived: &archived}); err != nil {
+		t.Fatal(err)
+	}
+	check(0)
+	if _, err = library.CreateWithSettings(ctx, -1, decks.NewDeck{Name: "Foreign", CopyFrom: d.PublicID}); !errors.Is(err, sql.ErrNoRows) {
+		t.Fatal(err)
+	}
+	clone, err := library.CreateWithSettings(ctx, uid, decks.NewDeck{Name: "Copy", CopyFrom: d.PublicID})
+	if err != nil || clone.Archived || clone.Topics != "Examples" {
+		t.Fatal(clone, err)
+	}
+	fresh, err := library.GetDeck(ctx, uid, clone.PublicID)
+	if err != nil || fresh.CardCount != 2 || fresh.NewCount != 1 || fresh.HeldCount != 1 {
+		t.Fatal(fresh, err)
+	}
+}

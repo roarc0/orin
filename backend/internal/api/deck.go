@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"strings"
 
@@ -57,7 +58,13 @@ func (h *DeckHandler) CreateDeck(
 	if name == "" {
 		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("deck name is required"))
 	}
-	d, err := h.decks.CreateDeck(ctx, u.ID, name, req.Msg.Description, req.Msg.Color, req.Msg.Icon)
+	d, err := h.decks.CreateWithSettings(ctx, u.ID, decks.NewDeck{
+		Name: name, Description: req.Msg.Description, Color: req.Msg.Color, Icon: req.Msg.Icon,
+		Topics:   req.Msg.Topics,
+		NewLimit: req.Msg.NewLimit,
+		Zone:     req.Msg.Zone,
+		CopyFrom: req.Msg.CopyFrom,
+	})
 	if err != nil {
 		return nil, deckError(err)
 	}
@@ -99,7 +106,15 @@ func (h *DeckHandler) UpdateDeck(
 	if name == "" {
 		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("deck name is required"))
 	}
-	look := decks.Appearance{Color: req.Msg.Color, Icon: req.Msg.Icon}
+	look := decks.Appearance{
+		Color:    req.Msg.Color,
+		Icon:     req.Msg.Icon,
+		Topics:   req.Msg.Topics,
+		NewLimit: req.Msg.NewLimit,
+		Zone:     req.Msg.Zone,
+		Pinned:   req.Msg.Pinned,
+		Archived: req.Msg.Archived,
+	}
 	d, err := h.decks.UpdateDeck(ctx, u.ID, req.Msg.Id, name, req.Msg.Description, look)
 	if err != nil {
 		return nil, deckError(err)
@@ -126,7 +141,10 @@ func (h *DeckHandler) DeleteDeck(
 }
 
 func deckError(err error) error {
-	if errors.Is(err, decks.ErrInvalidAppearance) {
+	if errors.Is(err, sql.ErrNoRows) {
+		return connect.NewError(connect.CodeNotFound, errors.New("deck unavailable"))
+	}
+	if errors.Is(err, decks.ErrInvalidAppearance) || errors.Is(err, decks.ErrSettings) {
 		return connect.NewError(connect.CodeInvalidArgument, err)
 	}
 	return connect.NewError(connect.CodeInternal, err)
@@ -138,6 +156,15 @@ func rowToDeck(r dbsqlc.ListDecksRow) *deckv1.Deck {
 		Name:           r.Name,
 		Description:    r.Description,
 		CardCount:      r.CardCount,
+		Pinned:         r.Pinned,
+		Archived:       r.Archived,
+		Topics:         r.Topics,
+		NewLimit:       r.NewLimit,
+		NewCount:       r.NewCount,
+		LearningCount:  r.LearningCount,
+		MatureCount:    r.MatureCount,
+		HeldCount:      r.HeldCount,
+		LastStudied:    r.LastStudied,
 		DueCount:       r.DueCount,
 		SuspendedCount: r.SuspendedCount,
 		Color:          r.Color,
@@ -151,6 +178,10 @@ func deckToPb(d *dbsqlc.Deck) *deckv1.Deck {
 	return &deckv1.Deck{
 		Id:          d.PublicID,
 		Name:        d.Name,
+		Pinned:      d.Pinned,
+		Archived:    d.Archived,
+		Topics:      d.Topics,
+		NewLimit:    d.NewLimit,
 		Description: d.Description,
 		Color:       d.Color,
 		Icon:        d.Icon,

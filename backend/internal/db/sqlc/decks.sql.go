@@ -12,18 +12,23 @@ import (
 )
 
 const createDeck = `-- name: CreateDeck :one
-INSERT INTO decks (public_id, user_id, name, description, color, icon)
-VALUES ($1, $2, $3, $4, $5, $6)
-RETURNING id, public_id, user_id, name, description, created_at, updated_at, color, icon
+INSERT INTO decks (public_id, user_id, name, description, color, icon,topics,new_limit,study_zone,pinned,archived)
+VALUES ($1, $2, $3, $4, $5, $6, $7, coalesce($8::int,-1), coalesce(nullif($9::text,''),'UTC'),$10,$11)
+RETURNING id, public_id, user_id, name, description, created_at, updated_at, color, icon, pinned, archived, topics, new_limit, study_zone
 `
 
 type CreateDeckParams struct {
-	PublicID    string `json:"public_id"`
-	UserID      int64  `json:"user_id"`
-	Name        string `json:"name"`
-	Description string `json:"description"`
-	Color       string `json:"color"`
-	Icon        string `json:"icon"`
+	PublicID    string        `json:"public_id"`
+	UserID      int64         `json:"user_id"`
+	Name        string        `json:"name"`
+	Description string        `json:"description"`
+	Color       string        `json:"color"`
+	Icon        string        `json:"icon"`
+	Topics      string        `json:"topics"`
+	NewLimit    sql.NullInt32 `json:"new_limit"`
+	StudyZone   string        `json:"study_zone"`
+	Pinned      bool          `json:"pinned"`
+	Archived    bool          `json:"archived"`
 }
 
 func (q *Queries) CreateDeck(ctx context.Context, arg CreateDeckParams) (Deck, error) {
@@ -34,6 +39,11 @@ func (q *Queries) CreateDeck(ctx context.Context, arg CreateDeckParams) (Deck, e
 		arg.Description,
 		arg.Color,
 		arg.Icon,
+		arg.Topics,
+		arg.NewLimit,
+		arg.StudyZone,
+		arg.Pinned,
+		arg.Archived,
 	)
 	var i Deck
 	err := row.Scan(
@@ -46,6 +56,11 @@ func (q *Queries) CreateDeck(ctx context.Context, arg CreateDeckParams) (Deck, e
 		&i.UpdatedAt,
 		&i.Color,
 		&i.Icon,
+		&i.Pinned,
+		&i.Archived,
+		&i.Topics,
+		&i.NewLimit,
+		&i.StudyZone,
 	)
 	return i, err
 }
@@ -64,14 +79,91 @@ func (q *Queries) DeleteDeck(ctx context.Context, arg DeleteDeckParams) error {
 	return err
 }
 
+const duplicateDeck = `-- name: DuplicateDeck :one
+WITH source AS (
+  SELECT src.id, src.public_id, src.user_id, src.name, src.description, src.created_at, src.updated_at, src.color, src.icon, src.pinned, src.archived, src.topics, src.new_limit, src.study_zone FROM decks src WHERE src.public_id=$1 AND src.user_id=$2
+), clone AS (
+  INSERT INTO decks(public_id,user_id,name,description,color,icon,topics,new_limit,study_zone)
+  SELECT $3,user_id,$4,description,color,icon,topics,new_limit,study_zone FROM source
+  RETURNING id, public_id, user_id, name, description, created_at, updated_at, color, icon, pinned, archived, topics, new_limit, study_zone
+), originals AS (
+  SELECT n.id, n.public_id, n.deck_id, n.card_type_id, n.fields, n.created_at, n.updated_at, n.flagged, n.suspended, n.trashed,gen_random_uuid()::text AS new_id FROM notes n JOIN source s ON s.id=n.deck_id WHERE NOT n.trashed
+), copies AS (
+  INSERT INTO notes(public_id,deck_id,card_type_id,fields)
+  SELECT o.new_id,d.id,o.card_type_id,o.fields FROM originals o CROSS JOIN clone d RETURNING id,public_id
+), fresh AS (
+  INSERT INTO cards(public_id,note_id,template)
+  SELECT gen_random_uuid()::text,n.id,c.template FROM copies n JOIN originals o ON o.new_id=n.public_id
+  JOIN cards c ON c.note_id=o.id WHERE NOT c.retired
+)
+SELECT id, public_id, user_id, name, description, created_at, updated_at, color, icon, pinned, archived, topics, new_limit, study_zone FROM clone
+`
+
+type DuplicateDeckParams struct {
+	SourceID  string `json:"source_id"`
+	Owner     int64  `json:"owner"`
+	CloneID   string `json:"clone_id"`
+	CloneName string `json:"clone_name"`
+}
+
+type DuplicateDeckRow struct {
+	ID          int64     `json:"id"`
+	PublicID    string    `json:"public_id"`
+	UserID      int64     `json:"user_id"`
+	Name        string    `json:"name"`
+	Description string    `json:"description"`
+	CreatedAt   time.Time `json:"created_at"`
+	UpdatedAt   time.Time `json:"updated_at"`
+	Color       string    `json:"color"`
+	Icon        string    `json:"icon"`
+	Pinned      bool      `json:"pinned"`
+	Archived    bool      `json:"archived"`
+	Topics      string    `json:"topics"`
+	NewLimit    int32     `json:"new_limit"`
+	StudyZone   string    `json:"study_zone"`
+}
+
+func (q *Queries) DuplicateDeck(ctx context.Context, arg DuplicateDeckParams) (DuplicateDeckRow, error) {
+	row := q.db.QueryRowContext(ctx, duplicateDeck,
+		arg.SourceID,
+		arg.Owner,
+		arg.CloneID,
+		arg.CloneName,
+	)
+	var i DuplicateDeckRow
+	err := row.Scan(
+		&i.ID,
+		&i.PublicID,
+		&i.UserID,
+		&i.Name,
+		&i.Description,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.Color,
+		&i.Icon,
+		&i.Pinned,
+		&i.Archived,
+		&i.Topics,
+		&i.NewLimit,
+		&i.StudyZone,
+	)
+	return i, err
+}
+
 const getDeckByPublicID = `-- name: GetDeckByPublicID :one
-SELECT d.id, d.public_id, d.user_id, d.name, d.description, d.created_at, d.updated_at, d.color, d.icon,
+SELECT d.id, d.public_id, d.user_id, d.name, d.description, d.created_at, d.updated_at, d.color, d.icon, d.pinned, d.archived, d.topics, d.new_limit, d.study_zone,
     COUNT(c.id)::INT AS card_count,
-    COUNT(c.id) FILTER (WHERE c.due_at <= NOW() AND NOT n.suspended)::INT AS due_count,
+    COUNT(c.id) FILTER (WHERE c.due_at <= NOW() AND NOT n.suspended AND NOT d.archived AND h.card_id IS NULL)::INT AS due_count,
+    COUNT(c.id) FILTER (WHERE c.due_at<=now() AND NOT n.suspended AND NOT d.archived AND h.card_id IS NULL AND c.last_reviewed_at IS NULL AND c.repetitions=0 AND c.lapses=0)::int AS new_count,
+    COUNT(c.id) FILTER (WHERE c.due_at<=now() AND NOT n.suspended AND NOT d.archived AND (c.last_reviewed_at IS NOT NULL OR c.lapses>0 OR c.repetitions>0) AND c.repetitions<2)::int AS learning_count,
+    COUNT(c.id) FILTER (WHERE c.interval_days>=21 AND c.repetitions>0)::int AS mature_count,
+    COUNT(h.card_id)::int AS held_count,
+    coalesce(extract(epoch from max(c.last_reviewed_at)),0)::bigint AS last_studied,
     COUNT(c.id) FILTER (WHERE n.suspended)::INT AS suspended_count
 FROM decks d
 LEFT JOIN notes n ON n.deck_id = d.id AND NOT n.trashed
 LEFT JOIN cards c ON c.note_id = n.id AND NOT c.retired
+LEFT JOIN held_cards h ON h.card_id=c.id AND h.deck_id=d.id
 WHERE d.public_id = $1 AND d.user_id = $2
 GROUP BY d.id
 `
@@ -91,8 +183,18 @@ type GetDeckByPublicIDRow struct {
 	UpdatedAt      time.Time `json:"updated_at"`
 	Color          string    `json:"color"`
 	Icon           string    `json:"icon"`
+	Pinned         bool      `json:"pinned"`
+	Archived       bool      `json:"archived"`
+	Topics         string    `json:"topics"`
+	NewLimit       int32     `json:"new_limit"`
+	StudyZone      string    `json:"study_zone"`
 	CardCount      int32     `json:"card_count"`
 	DueCount       int32     `json:"due_count"`
+	NewCount       int32     `json:"new_count"`
+	LearningCount  int32     `json:"learning_count"`
+	MatureCount    int32     `json:"mature_count"`
+	HeldCount      int32     `json:"held_count"`
+	LastStudied    int64     `json:"last_studied"`
 	SuspendedCount int32     `json:"suspended_count"`
 }
 
@@ -109,21 +211,37 @@ func (q *Queries) GetDeckByPublicID(ctx context.Context, arg GetDeckByPublicIDPa
 		&i.UpdatedAt,
 		&i.Color,
 		&i.Icon,
+		&i.Pinned,
+		&i.Archived,
+		&i.Topics,
+		&i.NewLimit,
+		&i.StudyZone,
 		&i.CardCount,
 		&i.DueCount,
+		&i.NewCount,
+		&i.LearningCount,
+		&i.MatureCount,
+		&i.HeldCount,
+		&i.LastStudied,
 		&i.SuspendedCount,
 	)
 	return i, err
 }
 
 const listDecks = `-- name: ListDecks :many
-SELECT d.id, d.public_id, d.user_id, d.name, d.description, d.created_at, d.updated_at, d.color, d.icon,
+SELECT d.id, d.public_id, d.user_id, d.name, d.description, d.created_at, d.updated_at, d.color, d.icon, d.pinned, d.archived, d.topics, d.new_limit, d.study_zone,
     COUNT(c.id)::INT AS card_count,
-    COUNT(c.id) FILTER (WHERE c.due_at <= NOW() AND NOT n.suspended)::INT AS due_count,
+    COUNT(c.id) FILTER (WHERE c.due_at <= NOW() AND NOT n.suspended AND NOT d.archived AND h.card_id IS NULL)::INT AS due_count,
+    COUNT(c.id) FILTER (WHERE c.due_at<=now() AND NOT n.suspended AND NOT d.archived AND h.card_id IS NULL AND c.last_reviewed_at IS NULL AND c.repetitions=0 AND c.lapses=0)::int AS new_count,
+    COUNT(c.id) FILTER (WHERE c.due_at<=now() AND NOT n.suspended AND NOT d.archived AND (c.last_reviewed_at IS NOT NULL OR c.lapses>0 OR c.repetitions>0) AND c.repetitions<2)::int AS learning_count,
+    COUNT(c.id) FILTER (WHERE c.interval_days>=21 AND c.repetitions>0)::int AS mature_count,
+    COUNT(h.card_id)::int AS held_count,
+    coalesce(extract(epoch from max(c.last_reviewed_at)),0)::bigint AS last_studied,
     COUNT(c.id) FILTER (WHERE n.suspended)::INT AS suspended_count
 FROM decks d
 LEFT JOIN notes n ON n.deck_id = d.id AND NOT n.trashed
 LEFT JOIN cards c ON c.note_id = n.id AND NOT c.retired
+LEFT JOIN held_cards h ON h.card_id=c.id AND h.deck_id=d.id
 WHERE d.user_id = $1
 GROUP BY d.id
 ORDER BY d.created_at DESC
@@ -139,8 +257,18 @@ type ListDecksRow struct {
 	UpdatedAt      time.Time `json:"updated_at"`
 	Color          string    `json:"color"`
 	Icon           string    `json:"icon"`
+	Pinned         bool      `json:"pinned"`
+	Archived       bool      `json:"archived"`
+	Topics         string    `json:"topics"`
+	NewLimit       int32     `json:"new_limit"`
+	StudyZone      string    `json:"study_zone"`
 	CardCount      int32     `json:"card_count"`
 	DueCount       int32     `json:"due_count"`
+	NewCount       int32     `json:"new_count"`
+	LearningCount  int32     `json:"learning_count"`
+	MatureCount    int32     `json:"mature_count"`
+	HeldCount      int32     `json:"held_count"`
+	LastStudied    int64     `json:"last_studied"`
 	SuspendedCount int32     `json:"suspended_count"`
 }
 
@@ -163,8 +291,18 @@ func (q *Queries) ListDecks(ctx context.Context, userID int64) ([]ListDecksRow, 
 			&i.UpdatedAt,
 			&i.Color,
 			&i.Icon,
+			&i.Pinned,
+			&i.Archived,
+			&i.Topics,
+			&i.NewLimit,
+			&i.StudyZone,
 			&i.CardCount,
 			&i.DueCount,
+			&i.NewCount,
+			&i.LearningCount,
+			&i.MatureCount,
+			&i.HeldCount,
+			&i.LastStudied,
 			&i.SuspendedCount,
 		); err != nil {
 			return nil, err
@@ -184,8 +322,11 @@ const updateDeck = `-- name: UpdateDeck :one
 UPDATE decks SET name = $3, description = $4,
     color = COALESCE($5, color),
     icon = COALESCE($6, icon),
+    pinned = coalesce($7,pinned), archived = coalesce($8,archived),
+    topics = coalesce($9,topics), new_limit = coalesce($10,new_limit),
+    study_zone = coalesce(nullif($11::text,''),study_zone),
     updated_at = NOW()
-WHERE public_id = $1 AND user_id = $2 RETURNING id, public_id, user_id, name, description, created_at, updated_at, color, icon
+WHERE public_id = $1 AND user_id = $2 RETURNING id, public_id, user_id, name, description, created_at, updated_at, color, icon, pinned, archived, topics, new_limit, study_zone
 `
 
 type UpdateDeckParams struct {
@@ -195,6 +336,11 @@ type UpdateDeckParams struct {
 	Description string         `json:"description"`
 	Color       sql.NullString `json:"color"`
 	Icon        sql.NullString `json:"icon"`
+	Pinned      sql.NullBool   `json:"pinned"`
+	Archived    sql.NullBool   `json:"archived"`
+	Topics      sql.NullString `json:"topics"`
+	NewLimit    sql.NullInt32  `json:"new_limit"`
+	StudyZone   string         `json:"study_zone"`
 }
 
 func (q *Queries) UpdateDeck(ctx context.Context, arg UpdateDeckParams) (Deck, error) {
@@ -205,6 +351,11 @@ func (q *Queries) UpdateDeck(ctx context.Context, arg UpdateDeckParams) (Deck, e
 		arg.Description,
 		arg.Color,
 		arg.Icon,
+		arg.Pinned,
+		arg.Archived,
+		arg.Topics,
+		arg.NewLimit,
+		arg.StudyZone,
 	)
 	var i Deck
 	err := row.Scan(
@@ -217,6 +368,11 @@ func (q *Queries) UpdateDeck(ctx context.Context, arg UpdateDeckParams) (Deck, e
 		&i.UpdatedAt,
 		&i.Color,
 		&i.Icon,
+		&i.Pinned,
+		&i.Archived,
+		&i.Topics,
+		&i.NewLimit,
+		&i.StudyZone,
 	)
 	return i, err
 }

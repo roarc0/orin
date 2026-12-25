@@ -47,8 +47,9 @@ func TestLibraryRecovery(t *testing.T) {
 	retired := current
 	retired.ID, retired.Template, retired.Retired = "second", "cloze_2", true
 	note := exporters.NoteExport{ID: "note", CardType: "cloze", Flagged: true, Suspended: true, Fields: map[string]string{"text": "{{c1::שלום}}", "source": "book"}, Cards: []exporters.CardExport{current, retired}}
+	limit := int32(0)
 	data, err := exporters.ExportNativeJSON(exporters.ExportInput{Decks: []exporters.DeckExport{
-		{ID: "a", Name: "Empty"}, {ID: "b", Name: "Language", Color: "primary", Icon: "languages", Notes: []exporters.NoteExport{note}},
+		{ID: "a", Name: "Empty"}, {ID: "b", Name: "Language", Topics: "A, B", NewLimit: &limit, StudyZone: "Europe/Rome", Archived: true, Pinned: true, Color: "primary", Icon: "languages", Notes: []exporters.NoteExport{note}},
 	}})
 	if err != nil {
 		t.Fatal(err)
@@ -93,7 +94,7 @@ func TestLibraryRecovery(t *testing.T) {
 		t.Fatal(copy, err)
 	}
 	d := copy.Decks[0]
-	if d.Color != "primary" || d.Icon != "languages" || d.Description != "" || len(d.Notes) != 1 {
+	if d.NewLimit == nil || *d.NewLimit != 0 || !d.Archived || !d.Pinned || d.StudyZone != "Europe/Rome" || d.Topics != "A, B" || d.Color != "primary" || d.Icon != "languages" || d.Description != "" || len(d.Notes) != 1 {
 		t.Fatal(d)
 	}
 	got := d.Notes[0]

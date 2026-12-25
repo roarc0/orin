@@ -1,4 +1,8 @@
 <script lang="ts">
+  import Pin from '@lucide/svelte/icons/pin';
+  import Copy from '@lucide/svelte/icons/copy';
+  import Archive from '@lucide/svelte/icons/archive';
+  import { topics,topicColor } from '#lib/library.ts';
   import MoreVertical from '@lucide/svelte/icons/ellipsis-vertical';
   import Search from '@lucide/svelte/icons/search';
   import Pencil from '@lucide/svelte/icons/pencil';
@@ -13,7 +17,10 @@
   import { saveFile } from '#lib/download.ts';
   import { inbox, pendingCount } from '#lib/agent.svelte.ts';
 
-  let { deck, onedit, ondelete }: {
+  let { deck, onedit, ondelete,compact,organize,saving }: {
+    compact:boolean;
+    saving:boolean;
+    organize:(deck:Deck,action:'pin'|'archive'|'copy')=>void;
     deck: Deck;
     onedit: (deck: Deck) => void;
     ondelete: (deck: Deck) => void;
@@ -46,7 +53,7 @@
   }
 </script>
 
-<article class="surface flex min-w-0 flex-col gap-3 rounded-2xl p-4 sm:gap-4 sm:p-5 shadow-none transition-colors hover:border-primary/40">
+<article class={['surface flex min-w-0 flex-col gap-3 rounded-2xl shadow-none transition-colors hover:border-primary/40',compact?'p-3 sm:flex-row sm:items-center':'p-4 sm:gap-4 sm:p-5']}>
   <div class="flex items-center justify-between gap-2">
     <span class="grid size-9 place-items-center rounded-xl {deck.color ? '' : 'text-base-content/55'}" style={deckTint(deck.color)}>
       <Icon size={20} />
@@ -55,13 +62,14 @@
       <span class="ml-auto flex items-center gap-1.5 text-xs text-base-content/65" role="status">
         <span class="loading loading-spinner loading-xs"></span> Exporting
       </span>
+    {:else if deck.archived}<span class="ml-auto text-xs">Archived</span>
     {:else if deck.cardCount}
       <span class="ml-auto rounded-full px-3 py-1 text-xs font-semibold {deck.dueCount ? 'bg-primary/10 text-base-content' : 'bg-success/15'}">
         {deck.dueCount ? deck.dueCount + ' due' : 'Caught up'}
       </span>
     {/if}
     <div class="dropdown dropdown-end">
-      <button class="btn btn-ghost btn-sm btn-square" type="button" aria-label="Deck actions for {deck.name}">
+      <button class="btn btn-ghost btn-sm btn-square" type="button" disabled={saving} aria-label="Deck actions for {deck.name}">
         <MoreVertical size={18} />
       </button>
       <div class="dropdown-content z-10 mt-2 w-52 rounded-box border border-base-300 bg-base-100 p-1 shadow-lg">
@@ -69,6 +77,9 @@
         <button class="btn btn-ghost btn-sm w-full justify-start" type="button" onclick={() => { closeMenu(); onedit(deck); }}>
           <Pencil size={16} /> Rename and style
         </button>
+        <button class="btn btn-ghost btn-sm w-full justify-start" onclick={()=>{closeMenu();organize(deck,'pin')}}><Pin size={16}/> {deck.pinned?'Unpin':'Pin to top'}</button>
+        <button class="btn btn-ghost btn-sm w-full justify-start" onclick={()=>{closeMenu();organize(deck,'copy')}} title="Copy notes with a fresh schedule"><Copy size={16}/> Duplicate</button>
+        <button class="btn btn-ghost btn-sm w-full justify-start" onclick={()=>{closeMenu();organize(deck,'archive')}}><Archive size={16}/> {deck.archived?'Unarchive':'Archive'}</button>
         <button class="btn btn-ghost btn-sm w-full justify-start" type="button" disabled={exporting} onclick={() => exportDeck(TransferFormat.ANKI_APKG)}>
           <Download size={16} /> Export for Anki
         </button>
@@ -81,11 +92,26 @@
       </div>
     </div>
   </div>
-  <div class="flex-1 [overflow-wrap:anywhere]">
+  <div class="min-w-0 flex-1 [overflow-wrap:anywhere]">
+    {#if deck.pinned}<Pin class="mr-1 inline text-primary" size={15} aria-label="Pinned"/>{/if}
     <a class="text-lg font-semibold tracking-tight hover:text-primary" href="/decks/{deck.id}">{deck.name}</a>
     <p class="mt-1 line-clamp-2 text-sm text-base-content/65">
-      {deck.cardCount} {deck.cardCount === 1 ? 'card' : 'cards'}{deck.description && deck.description !== 'Imported from external source' ? ' · ' + deck.description : ''}
+      {deck.cardCount} {deck.cardCount === 1 ? 'card' : 'cards'}{!compact && deck.description && deck.description !== 'Imported from external source' ? ' · ' + deck.description : ''}
     </p>
+    {#if deck.topics || deck.newLimit>=0}
+      <div class="mt-2 flex flex-wrap items-center gap-2 text-xs">
+        {#each topics(deck.topics) as t}
+          <span class="rounded-md px-2 py-0.5" style:background={'color-mix(in oklab,'+topicColor(t)+' 15%,transparent)'}>{t}</span>
+        {/each}
+        {#if deck.newLimit>=0}<span class="text-base-content/65">{deck.newLimit} new/day</span>{/if}
+      </div>
+    {/if}
+    {#if deck.cardCount && !deck.archived}
+      <div class="mt-3 flex max-w-sm items-center gap-2 text-xs text-base-content/65" title="Mature cards have a review interval of at least 21 days">
+        <progress class="progress progress-success h-1 min-w-0 flex-1" aria-label="Mature cards" value={deck.matureCount} max={deck.cardCount}></progress>
+        {Math.round(100*deck.matureCount/deck.cardCount)}% mature
+      </div>
+    {/if}
     {#if exportError}<p role="alert" class="mt-1 text-sm text-error">{exportError}</p>{/if}
     {#if drafts.length}
       <a class="mt-2 inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary hover:underline"
@@ -95,7 +121,9 @@
     {/if}
   </div>
   <div class="flex items-center gap-2">
-    {#if deck.suspendedCount && deck.suspendedCount === deck.cardCount}
+    {#if deck.archived}
+      <button class="btn btn-soft flex-1" disabled={saving} onclick={()=>organize(deck,'archive')}>Unarchive</button>
+    {:else if deck.suspendedCount && deck.suspendedCount === deck.cardCount}
       <a class="btn btn-soft flex-1" href="/browse?deck={deck.id}&filter=suspended">All suspended</a>
       <a class="btn btn-ghost" href="/decks/{deck.id}">Manage</a>
     {:else if deck.cardCount}

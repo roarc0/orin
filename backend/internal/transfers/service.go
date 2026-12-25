@@ -226,7 +226,18 @@ func exportInput(ctx context.Context, q *dbsqlc.Queries, userID int64, scope, sc
 		}
 	}
 	for _, deck := range decks {
-		deckOut := exporters.DeckExport{ID: deck.PublicID, Name: deck.Name, Description: deck.Description, Color: deck.Color, Icon: deck.Icon}
+		deckOut := exporters.DeckExport{
+			ID:          deck.PublicID,
+			Name:        deck.Name,
+			Description: deck.Description,
+			Color:       deck.Color,
+			Icon:        deck.Icon,
+			Topics:      deck.Topics,
+			Pinned:      deck.Pinned,
+			Archived:    deck.Archived,
+			NewLimit:    &deck.NewLimit,
+			StudyZone:   deck.StudyZone,
+		}
 		noteRows, err := q.ListNotesByDeck(ctx, dbsqlc.ListNotesByDeckParams{PublicID: deck.PublicID, UserID: userID})
 		if err != nil {
 			return exporters.ExportInput{}, fmt.Errorf("list export notes: %w", err)
@@ -290,6 +301,11 @@ func persistExternalImport(ctx context.Context, q *dbsqlc.Queries, userID int64,
 			Description: description,
 			Color:       color,
 			Icon:        icon,
+			Topics:      deck.Topics,
+			Pinned:      deck.Pinned,
+			Archived:    deck.Archived,
+			NewLimit:    decks.Limit(deck.NewLimit),
+			StudyZone:   deck.StudyZone,
 		})
 		if err != nil {
 			return nil, fmt.Errorf("create imported deck: %w", err)

@@ -36,6 +36,15 @@ type Deck struct {
 	// Lucide icon name from the allowlist; empty for the default.
 	Icon           string `protobuf:"bytes,9,opt,name=icon,proto3" json:"icon,omitempty"`
 	SuspendedCount int32  `protobuf:"varint,10,opt,name=suspended_count,json=suspendedCount,proto3" json:"suspended_count,omitempty"`
+	Pinned         bool   `protobuf:"varint,11,opt,name=pinned,proto3" json:"pinned,omitempty"`
+	Archived       bool   `protobuf:"varint,12,opt,name=archived,proto3" json:"archived,omitempty"`
+	Topics         string `protobuf:"bytes,13,opt,name=topics,proto3" json:"topics,omitempty"`
+	NewLimit       int32  `protobuf:"varint,14,opt,name=new_limit,json=newLimit,proto3" json:"new_limit,omitempty"` // -1 means unlimited
+	NewCount       int32  `protobuf:"varint,15,opt,name=new_count,json=newCount,proto3" json:"new_count,omitempty"`
+	LearningCount  int32  `protobuf:"varint,16,opt,name=learning_count,json=learningCount,proto3" json:"learning_count,omitempty"`
+	MatureCount    int32  `protobuf:"varint,17,opt,name=mature_count,json=matureCount,proto3" json:"mature_count,omitempty"`
+	HeldCount      int32  `protobuf:"varint,18,opt,name=held_count,json=heldCount,proto3" json:"held_count,omitempty"`
+	LastStudied    int64  `protobuf:"varint,19,opt,name=last_studied,json=lastStudied,proto3" json:"last_studied,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -140,6 +149,69 @@ func (x *Deck) GetSuspendedCount() int32 {
 	return 0
 }
 
+func (x *Deck) GetPinned() bool {
+	if x != nil {
+		return x.Pinned
+	}
+	return false
+}
+
+func (x *Deck) GetArchived() bool {
+	if x != nil {
+		return x.Archived
+	}
+	return false
+}
+
+func (x *Deck) GetTopics() string {
+	if x != nil {
+		return x.Topics
+	}
+	return ""
+}
+
+func (x *Deck) GetNewLimit() int32 {
+	if x != nil {
+		return x.NewLimit
+	}
+	return 0
+}
+
+func (x *Deck) GetNewCount() int32 {
+	if x != nil {
+		return x.NewCount
+	}
+	return 0
+}
+
+func (x *Deck) GetLearningCount() int32 {
+	if x != nil {
+		return x.LearningCount
+	}
+	return 0
+}
+
+func (x *Deck) GetMatureCount() int32 {
+	if x != nil {
+		return x.MatureCount
+	}
+	return 0
+}
+
+func (x *Deck) GetHeldCount() int32 {
+	if x != nil {
+		return x.HeldCount
+	}
+	return 0
+}
+
+func (x *Deck) GetLastStudied() int64 {
+	if x != nil {
+		return x.LastStudied
+	}
+	return 0
+}
+
 type ListDecksRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -226,6 +298,10 @@ type CreateDeckRequest struct {
 	Description   string                 `protobuf:"bytes,2,opt,name=description,proto3" json:"description,omitempty"`
 	Color         string                 `protobuf:"bytes,3,opt,name=color,proto3" json:"color,omitempty"`
 	Icon          string                 `protobuf:"bytes,4,opt,name=icon,proto3" json:"icon,omitempty"`
+	Topics        string                 `protobuf:"bytes,5,opt,name=topics,proto3" json:"topics,omitempty"`
+	NewLimit      *int32                 `protobuf:"varint,6,opt,name=new_limit,json=newLimit,proto3,oneof" json:"new_limit,omitempty"`
+	Zone          string                 `protobuf:"bytes,7,opt,name=zone,proto3" json:"zone,omitempty"`
+	CopyFrom      string                 `protobuf:"bytes,8,opt,name=copy_from,json=copyFrom,proto3" json:"copy_from,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -284,6 +360,34 @@ func (x *CreateDeckRequest) GetColor() string {
 func (x *CreateDeckRequest) GetIcon() string {
 	if x != nil {
 		return x.Icon
+	}
+	return ""
+}
+
+func (x *CreateDeckRequest) GetTopics() string {
+	if x != nil {
+		return x.Topics
+	}
+	return ""
+}
+
+func (x *CreateDeckRequest) GetNewLimit() int32 {
+	if x != nil && x.NewLimit != nil {
+		return *x.NewLimit
+	}
+	return 0
+}
+
+func (x *CreateDeckRequest) GetZone() string {
+	if x != nil {
+		return x.Zone
+	}
+	return ""
+}
+
+func (x *CreateDeckRequest) GetCopyFrom() string {
+	if x != nil {
+		return x.CopyFrom
 	}
 	return ""
 }
@@ -428,6 +532,11 @@ type UpdateDeckRequest struct {
 	Description   string                 `protobuf:"bytes,3,opt,name=description,proto3" json:"description,omitempty"`
 	Color         *string                `protobuf:"bytes,4,opt,name=color,proto3,oneof" json:"color,omitempty"`
 	Icon          *string                `protobuf:"bytes,5,opt,name=icon,proto3,oneof" json:"icon,omitempty"`
+	Pinned        *bool                  `protobuf:"varint,6,opt,name=pinned,proto3,oneof" json:"pinned,omitempty"`
+	Archived      *bool                  `protobuf:"varint,7,opt,name=archived,proto3,oneof" json:"archived,omitempty"`
+	Topics        *string                `protobuf:"bytes,8,opt,name=topics,proto3,oneof" json:"topics,omitempty"`
+	NewLimit      *int32                 `protobuf:"varint,9,opt,name=new_limit,json=newLimit,proto3,oneof" json:"new_limit,omitempty"`
+	Zone          string                 `protobuf:"bytes,10,opt,name=zone,proto3" json:"zone,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -493,6 +602,41 @@ func (x *UpdateDeckRequest) GetColor() string {
 func (x *UpdateDeckRequest) GetIcon() string {
 	if x != nil && x.Icon != nil {
 		return *x.Icon
+	}
+	return ""
+}
+
+func (x *UpdateDeckRequest) GetPinned() bool {
+	if x != nil && x.Pinned != nil {
+		return *x.Pinned
+	}
+	return false
+}
+
+func (x *UpdateDeckRequest) GetArchived() bool {
+	if x != nil && x.Archived != nil {
+		return *x.Archived
+	}
+	return false
+}
+
+func (x *UpdateDeckRequest) GetTopics() string {
+	if x != nil && x.Topics != nil {
+		return *x.Topics
+	}
+	return ""
+}
+
+func (x *UpdateDeckRequest) GetNewLimit() int32 {
+	if x != nil && x.NewLimit != nil {
+		return *x.NewLimit
+	}
+	return 0
+}
+
+func (x *UpdateDeckRequest) GetZone() string {
+	if x != nil {
+		return x.Zone
 	}
 	return ""
 }
@@ -625,7 +769,7 @@ var File_deck_v1_deck_proto protoreflect.FileDescriptor
 
 const file_deck_v1_deck_proto_rawDesc = "" +
 	"\n" +
-	"\x12deck/v1/deck.proto\x12\adeck.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xd1\x02\n" +
+	"\x12deck/v1/deck.proto\x12\adeck.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xe3\x04\n" +
 	"\x04Deck\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12 \n" +
@@ -640,29 +784,56 @@ const file_deck_v1_deck_proto_rawDesc = "" +
 	"\x05color\x18\b \x01(\tR\x05color\x12\x12\n" +
 	"\x04icon\x18\t \x01(\tR\x04icon\x12'\n" +
 	"\x0fsuspended_count\x18\n" +
-	" \x01(\x05R\x0esuspendedCount\"\x12\n" +
+	" \x01(\x05R\x0esuspendedCount\x12\x16\n" +
+	"\x06pinned\x18\v \x01(\bR\x06pinned\x12\x1a\n" +
+	"\barchived\x18\f \x01(\bR\barchived\x12\x16\n" +
+	"\x06topics\x18\r \x01(\tR\x06topics\x12\x1b\n" +
+	"\tnew_limit\x18\x0e \x01(\x05R\bnewLimit\x12\x1b\n" +
+	"\tnew_count\x18\x0f \x01(\x05R\bnewCount\x12%\n" +
+	"\x0elearning_count\x18\x10 \x01(\x05R\rlearningCount\x12!\n" +
+	"\fmature_count\x18\x11 \x01(\x05R\vmatureCount\x12\x1d\n" +
+	"\n" +
+	"held_count\x18\x12 \x01(\x05R\theldCount\x12!\n" +
+	"\flast_studied\x18\x13 \x01(\x03R\vlastStudied\"\x12\n" +
 	"\x10ListDecksRequest\"8\n" +
 	"\x11ListDecksResponse\x12#\n" +
-	"\x05decks\x18\x01 \x03(\v2\r.deck.v1.DeckR\x05decks\"s\n" +
+	"\x05decks\x18\x01 \x03(\v2\r.deck.v1.DeckR\x05decks\"\xec\x01\n" +
 	"\x11CreateDeckRequest\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12 \n" +
 	"\vdescription\x18\x02 \x01(\tR\vdescription\x12\x14\n" +
 	"\x05color\x18\x03 \x01(\tR\x05color\x12\x12\n" +
-	"\x04icon\x18\x04 \x01(\tR\x04icon\"7\n" +
+	"\x04icon\x18\x04 \x01(\tR\x04icon\x12\x16\n" +
+	"\x06topics\x18\x05 \x01(\tR\x06topics\x12 \n" +
+	"\tnew_limit\x18\x06 \x01(\x05H\x00R\bnewLimit\x88\x01\x01\x12\x12\n" +
+	"\x04zone\x18\a \x01(\tR\x04zone\x12\x1b\n" +
+	"\tcopy_from\x18\b \x01(\tR\bcopyFromB\f\n" +
+	"\n" +
+	"_new_limit\"7\n" +
 	"\x12CreateDeckResponse\x12!\n" +
 	"\x04deck\x18\x01 \x01(\v2\r.deck.v1.DeckR\x04deck\" \n" +
 	"\x0eGetDeckRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\"4\n" +
 	"\x0fGetDeckResponse\x12!\n" +
-	"\x04deck\x18\x01 \x01(\v2\r.deck.v1.DeckR\x04deck\"\xa0\x01\n" +
+	"\x04deck\x18\x01 \x01(\v2\r.deck.v1.DeckR\x04deck\"\xe2\x02\n" +
 	"\x11UpdateDeckRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12 \n" +
 	"\vdescription\x18\x03 \x01(\tR\vdescription\x12\x19\n" +
 	"\x05color\x18\x04 \x01(\tH\x00R\x05color\x88\x01\x01\x12\x17\n" +
-	"\x04icon\x18\x05 \x01(\tH\x01R\x04icon\x88\x01\x01B\b\n" +
+	"\x04icon\x18\x05 \x01(\tH\x01R\x04icon\x88\x01\x01\x12\x1b\n" +
+	"\x06pinned\x18\x06 \x01(\bH\x02R\x06pinned\x88\x01\x01\x12\x1f\n" +
+	"\barchived\x18\a \x01(\bH\x03R\barchived\x88\x01\x01\x12\x1b\n" +
+	"\x06topics\x18\b \x01(\tH\x04R\x06topics\x88\x01\x01\x12 \n" +
+	"\tnew_limit\x18\t \x01(\x05H\x05R\bnewLimit\x88\x01\x01\x12\x12\n" +
+	"\x04zone\x18\n" +
+	" \x01(\tR\x04zoneB\b\n" +
 	"\x06_colorB\a\n" +
-	"\x05_icon\"7\n" +
+	"\x05_iconB\t\n" +
+	"\a_pinnedB\v\n" +
+	"\t_archivedB\t\n" +
+	"\a_topicsB\f\n" +
+	"\n" +
+	"_new_limit\"7\n" +
 	"\x12UpdateDeckResponse\x12!\n" +
 	"\x04deck\x18\x01 \x01(\v2\r.deck.v1.DeckR\x04deck\"#\n" +
 	"\x11DeleteDeckRequest\x12\x0e\n" +
@@ -676,7 +847,8 @@ const file_deck_v1_deck_proto_rawDesc = "" +
 	"\n" +
 	"UpdateDeck\x12\x1a.deck.v1.UpdateDeckRequest\x1a\x1b.deck.v1.UpdateDeckResponse\x12E\n" +
 	"\n" +
-	"DeleteDeck\x12\x1a.deck.v1.DeleteDeckRequest\x1a\x1b.deck.v1.DeleteDeckResponseB-Z+github.com/roarc/orin/api/go/deck/v1;deckv1b\x06proto3"
+	"DeleteDeck\x12\x1a.deck.v1.DeleteDeckRequest\x1a\x1b.deck.v1.DeleteDeckResponseB\x82\x01\n" +
+	"\vcom.deck.v1B\tDeckProtoP\x01Z+github.com/roarc/orin/api/go/deck/v1;deckv1\xa2\x02\x03DXX\xaa\x02\aDeck.V1\xca\x02\aDeck\\V1\xe2\x02\x13Deck\\V1\\GPBMetadata\xea\x02\bDeck::V1b\x06proto3"
 
 var (
 	file_deck_v1_deck_proto_rawDescOnce sync.Once
@@ -734,6 +906,7 @@ func file_deck_v1_deck_proto_init() {
 	if File_deck_v1_deck_proto != nil {
 		return
 	}
+	file_deck_v1_deck_proto_msgTypes[3].OneofWrappers = []any{}
 	file_deck_v1_deck_proto_msgTypes[7].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{

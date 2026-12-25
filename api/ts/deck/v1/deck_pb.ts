@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file deck/v1/deck.proto.
  */
 export const file_deck_v1_deck: GenFile = /*@__PURE__*/
-  fileDesc("ChJkZWNrL3YxL2RlY2sucHJvdG8SB2RlY2sudjEi8gEKBERlY2sSCgoCaWQYASABKAkSDAoEbmFtZRgCIAEoCRITCgtkZXNjcmlwdGlvbhgDIAEoCRISCgpjYXJkX2NvdW50GAQgASgFEhEKCWR1ZV9jb3VudBgFIAEoBRIuCgpjcmVhdGVkX2F0GAYgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIuCgp1cGRhdGVkX2F0GAcgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBINCgVjb2xvchgIIAEoCRIMCgRpY29uGAkgASgJEhcKD3N1c3BlbmRlZF9jb3VudBgKIAEoBSISChBMaXN0RGVja3NSZXF1ZXN0IjEKEUxpc3REZWNrc1Jlc3BvbnNlEhwKBWRlY2tzGAEgAygLMg0uZGVjay52MS5EZWNrIlMKEUNyZWF0ZURlY2tSZXF1ZXN0EgwKBG5hbWUYASABKAkSEwoLZGVzY3JpcHRpb24YAiABKAkSDQoFY29sb3IYAyABKAkSDAoEaWNvbhgEIAEoCSIxChJDcmVhdGVEZWNrUmVzcG9uc2USGwoEZGVjaxgBIAEoCzINLmRlY2sudjEuRGVjayIcCg5HZXREZWNrUmVxdWVzdBIKCgJpZBgBIAEoCSIuCg9HZXREZWNrUmVzcG9uc2USGwoEZGVjaxgBIAEoCzINLmRlY2sudjEuRGVjayJ8ChFVcGRhdGVEZWNrUmVxdWVzdBIKCgJpZBgBIAEoCRIMCgRuYW1lGAIgASgJEhMKC2Rlc2NyaXB0aW9uGAMgASgJEhIKBWNvbG9yGAQgASgJSACIAQESEQoEaWNvbhgFIAEoCUgBiAEBQggKBl9jb2xvckIHCgVfaWNvbiIxChJVcGRhdGVEZWNrUmVzcG9uc2USGwoEZGVjaxgBIAEoCzINLmRlY2sudjEuRGVjayIfChFEZWxldGVEZWNrUmVxdWVzdBIKCgJpZBgBIAEoCSIUChJEZWxldGVEZWNrUmVzcG9uc2Uy5AIKC0RlY2tTZXJ2aWNlEkIKCUxpc3REZWNrcxIZLmRlY2sudjEuTGlzdERlY2tzUmVxdWVzdBoaLmRlY2sudjEuTGlzdERlY2tzUmVzcG9uc2USRQoKQ3JlYXRlRGVjaxIaLmRlY2sudjEuQ3JlYXRlRGVja1JlcXVlc3QaGy5kZWNrLnYxLkNyZWF0ZURlY2tSZXNwb25zZRI8CgdHZXREZWNrEhcuZGVjay52MS5HZXREZWNrUmVxdWVzdBoYLmRlY2sudjEuR2V0RGVja1Jlc3BvbnNlEkUKClVwZGF0ZURlY2sSGi5kZWNrLnYxLlVwZGF0ZURlY2tSZXF1ZXN0GhsuZGVjay52MS5VcGRhdGVEZWNrUmVzcG9uc2USRQoKRGVsZXRlRGVjaxIaLmRlY2sudjEuRGVsZXRlRGVja1JlcXVlc3QaGy5kZWNrLnYxLkRlbGV0ZURlY2tSZXNwb25zZUItWitnaXRodWIuY29tL3JvYXJjL29yaW4vYXBpL2dvL2RlY2svdjE7ZGVja3YxYgZwcm90bzM", [file_google_protobuf_timestamp]);
+  fileDesc("ChJkZWNrL3YxL2RlY2sucHJvdG8SB2RlY2sudjEiogMKBERlY2sSCgoCaWQYASABKAkSDAoEbmFtZRgCIAEoCRITCgtkZXNjcmlwdGlvbhgDIAEoCRISCgpjYXJkX2NvdW50GAQgASgFEhEKCWR1ZV9jb3VudBgFIAEoBRIuCgpjcmVhdGVkX2F0GAYgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIuCgp1cGRhdGVkX2F0GAcgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBINCgVjb2xvchgIIAEoCRIMCgRpY29uGAkgASgJEhcKD3N1c3BlbmRlZF9jb3VudBgKIAEoBRIOCgZwaW5uZWQYCyABKAgSEAoIYXJjaGl2ZWQYDCABKAgSDgoGdG9waWNzGA0gASgJEhEKCW5ld19saW1pdBgOIAEoBRIRCgluZXdfY291bnQYDyABKAUSFgoObGVhcm5pbmdfY291bnQYECABKAUSFAoMbWF0dXJlX2NvdW50GBEgASgFEhIKCmhlbGRfY291bnQYEiABKAUSFAoMbGFzdF9zdHVkaWVkGBMgASgDIhIKEExpc3REZWNrc1JlcXVlc3QiMQoRTGlzdERlY2tzUmVzcG9uc2USHAoFZGVja3MYASADKAsyDS5kZWNrLnYxLkRlY2siqgEKEUNyZWF0ZURlY2tSZXF1ZXN0EgwKBG5hbWUYASABKAkSEwoLZGVzY3JpcHRpb24YAiABKAkSDQoFY29sb3IYAyABKAkSDAoEaWNvbhgEIAEoCRIOCgZ0b3BpY3MYBSABKAkSFgoJbmV3X2xpbWl0GAYgASgFSACIAQESDAoEem9uZRgHIAEoCRIRCgljb3B5X2Zyb20YCCABKAlCDAoKX25ld19saW1pdCIxChJDcmVhdGVEZWNrUmVzcG9uc2USGwoEZGVjaxgBIAEoCzINLmRlY2sudjEuRGVjayIcCg5HZXREZWNrUmVxdWVzdBIKCgJpZBgBIAEoCSIuCg9HZXREZWNrUmVzcG9uc2USGwoEZGVjaxgBIAEoCzINLmRlY2sudjEuRGVjayKUAgoRVXBkYXRlRGVja1JlcXVlc3QSCgoCaWQYASABKAkSDAoEbmFtZRgCIAEoCRITCgtkZXNjcmlwdGlvbhgDIAEoCRISCgVjb2xvchgEIAEoCUgAiAEBEhEKBGljb24YBSABKAlIAYgBARITCgZwaW5uZWQYBiABKAhIAogBARIVCghhcmNoaXZlZBgHIAEoCEgDiAEBEhMKBnRvcGljcxgIIAEoCUgEiAEBEhYKCW5ld19saW1pdBgJIAEoBUgFiAEBEgwKBHpvbmUYCiABKAlCCAoGX2NvbG9yQgcKBV9pY29uQgkKB19waW5uZWRCCwoJX2FyY2hpdmVkQgkKB190b3BpY3NCDAoKX25ld19saW1pdCIxChJVcGRhdGVEZWNrUmVzcG9uc2USGwoEZGVjaxgBIAEoCzINLmRlY2sudjEuRGVjayIfChFEZWxldGVEZWNrUmVxdWVzdBIKCgJpZBgBIAEoCSIUChJEZWxldGVEZWNrUmVzcG9uc2Uy5AIKC0RlY2tTZXJ2aWNlEkIKCUxpc3REZWNrcxIZLmRlY2sudjEuTGlzdERlY2tzUmVxdWVzdBoaLmRlY2sudjEuTGlzdERlY2tzUmVzcG9uc2USRQoKQ3JlYXRlRGVjaxIaLmRlY2sudjEuQ3JlYXRlRGVja1JlcXVlc3QaGy5kZWNrLnYxLkNyZWF0ZURlY2tSZXNwb25zZRI8CgdHZXREZWNrEhcuZGVjay52MS5HZXREZWNrUmVxdWVzdBoYLmRlY2sudjEuR2V0RGVja1Jlc3BvbnNlEkUKClVwZGF0ZURlY2sSGi5kZWNrLnYxLlVwZGF0ZURlY2tSZXF1ZXN0GhsuZGVjay52MS5VcGRhdGVEZWNrUmVzcG9uc2USRQoKRGVsZXRlRGVjaxIaLmRlY2sudjEuRGVsZXRlRGVja1JlcXVlc3QaGy5kZWNrLnYxLkRlbGV0ZURlY2tSZXNwb25zZUKCAQoLY29tLmRlY2sudjFCCURlY2tQcm90b1ABWitnaXRodWIuY29tL3JvYXJjL29yaW4vYXBpL2dvL2RlY2svdjE7ZGVja3YxogIDRFhYqgIHRGVjay5WMcoCB0RlY2tcVjHiAhNEZWNrXFYxXEdQQk1ldGFkYXRh6gIIRGVjazo6VjFiBnByb3RvMw", [file_google_protobuf_timestamp]);
 
 /**
  * @generated from message deck.v1.Deck
@@ -71,6 +71,53 @@ export type Deck = Message<"deck.v1.Deck"> & {
    * @generated from field: int32 suspended_count = 10;
    */
   suspendedCount: number;
+
+  /**
+   * @generated from field: bool pinned = 11;
+   */
+  pinned: boolean;
+
+  /**
+   * @generated from field: bool archived = 12;
+   */
+  archived: boolean;
+
+  /**
+   * @generated from field: string topics = 13;
+   */
+  topics: string;
+
+  /**
+   * -1 means unlimited
+   *
+   * @generated from field: int32 new_limit = 14;
+   */
+  newLimit: number;
+
+  /**
+   * @generated from field: int32 new_count = 15;
+   */
+  newCount: number;
+
+  /**
+   * @generated from field: int32 learning_count = 16;
+   */
+  learningCount: number;
+
+  /**
+   * @generated from field: int32 mature_count = 17;
+   */
+  matureCount: number;
+
+  /**
+   * @generated from field: int32 held_count = 18;
+   */
+  heldCount: number;
+
+  /**
+   * @generated from field: int64 last_studied = 19;
+   */
+  lastStudied: bigint;
 };
 
 /**
@@ -133,6 +180,26 @@ export type CreateDeckRequest = Message<"deck.v1.CreateDeckRequest"> & {
    * @generated from field: string icon = 4;
    */
   icon: string;
+
+  /**
+   * @generated from field: string topics = 5;
+   */
+  topics: string;
+
+  /**
+   * @generated from field: optional int32 new_limit = 6;
+   */
+  newLimit?: number | undefined;
+
+  /**
+   * @generated from field: string zone = 7;
+   */
+  zone: string;
+
+  /**
+   * @generated from field: string copy_from = 8;
+   */
+  copyFrom: string;
 };
 
 /**
@@ -223,6 +290,31 @@ export type UpdateDeckRequest = Message<"deck.v1.UpdateDeckRequest"> & {
    * @generated from field: optional string icon = 5;
    */
   icon?: string | undefined;
+
+  /**
+   * @generated from field: optional bool pinned = 6;
+   */
+  pinned?: boolean | undefined;
+
+  /**
+   * @generated from field: optional bool archived = 7;
+   */
+  archived?: boolean | undefined;
+
+  /**
+   * @generated from field: optional string topics = 8;
+   */
+  topics?: string | undefined;
+
+  /**
+   * @generated from field: optional int32 new_limit = 9;
+   */
+  newLimit?: number | undefined;
+
+  /**
+   * @generated from field: string zone = 10;
+   */
+  zone: string;
 };
 
 /**

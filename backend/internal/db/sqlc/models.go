@@ -74,6 +74,16 @@ type Deck struct {
 	UpdatedAt   time.Time `json:"updated_at"`
 	Color       string    `json:"color"`
 	Icon        string    `json:"icon"`
+	Pinned      bool      `json:"pinned"`
+	Archived    bool      `json:"archived"`
+	Topics      string    `json:"topics"`
+	NewLimit    int32     `json:"new_limit"`
+	StudyZone   string    `json:"study_zone"`
+}
+
+type HeldCard struct {
+	DeckID int64 `json:"deck_id"`
+	CardID int64 `json:"card_id"`
 }
 
 type LoginSession struct {
