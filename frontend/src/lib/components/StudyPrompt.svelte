@@ -1,0 +1,58 @@
+<script lang="ts">
+  import ClozePrompt from './ClozePrompt.svelte';
+  import CardText from './CardText.svelte';
+  import ReadAloud from './ReadAloud.svelte';
+  import { compare,sides } from '#lib/practice.ts';
+  let {front,back,active,mode,revealed=$bindable(),deckId,rate=$bindable()}:{
+    front:string; back:string;active?:number;mode:string;revealed:boolean;deckId:string;rate:number;
+  }=$props();
+  let typed=$state('');
+  const content=$derived(sides(front,back,active));
+  const reversed=$derived(!active && !!content.answer && (mode==='reverse'||mode==='listen'));
+  const listening=$derived(mode==='listen' && reversed);
+  const diff=$derived(revealed && typed ? compare(typed,content.answer) : null);
+</script>
+
+{#if active && (mode==='listen'||mode==='reverse')}
+  <p class="mb-3 text-xs text-base-content/65">Fill in the blank · standard review</p>
+{/if}
+{#if listening && !revealed}
+  <ReadAloud listen text={content.answer} label="Listen" {deckId} side="back" bind:rate/>
+  <p class="mt-4 text-sm text-base-content/70">Listen and recall the other side.</p>
+{:else}
+  <div class="whitespace-pre-wrap text-balance text-xl leading-relaxed font-medium tracking-tight sm:text-3xl sm:leading-relaxed" dir="auto">
+    {#if active}<ClozePrompt text={front} {active} {revealed}/>{:else}<CardText text={reversed?content.first:front}/>{/if}
+  </div>
+  {#if reversed}
+    <ReadAloud text={content.answer} label="Read prompt aloud" {deckId} side="back" bind:rate/>
+  {:else}
+    <ReadAloud text={content.cue} label="Read question aloud" {deckId} side="front" bind:rate/>
+  {/if}
+{/if}
+{#if mode==='write' && !revealed}
+  <form class="mx-auto mt-4 max-w-sm" onsubmit={e=>{e.preventDefault();revealed=true}}>
+    <input class="input w-full text-center" dir="auto" aria-label="Your answer" placeholder="Type your answer" autocomplete="off" autocapitalize="off" spellcheck="false" bind:value={typed}/>
+    <p class="mt-2 text-xs text-base-content/60">{active?'Type the hidden words':'Compare with the first answer line'} · Enter to check</p>
+  </form>
+{/if}
+{#if revealed}
+  {#if typed}
+    <div class="mt-3 text-sm">
+      {#if diff?.every(run=>run.kind==='same')}<strong>Matches the answer</strong>
+      {:else if diff}
+        <p dir="auto" class="text-xl">{#each diff as run}{#if run.kind==='extra'}<del class="bg-error/20">{run.text}</del>{:else if run.kind==='missing'}<ins class="bg-success/25">{run.text}</ins>{:else}{run.text}{/if}{/each}</p>
+        <p class="mt-1 text-xs text-base-content/65">Crossed out · extra &nbsp; Underlined · missing</p>
+      {:else}<p dir="auto">{typed}</p>{/if}
+    </div>
+  {/if}
+  {#if back || active}
+    <div class="mx-auto my-5 h-px w-16 bg-base-300"></div>
+    <p dir="auto" class="whitespace-pre-wrap text-xl leading-relaxed sm:text-2xl"><CardText text={reversed?front:content.first}/></p>
+    {#if reversed}<ReadAloud text={content.cue} label="Read answer aloud" {deckId} side="front" bind:rate/>
+    {:else}<ReadAloud text={active?content.answer:content.spoken} label="Read answer aloud" {deckId} side="back" bind:rate/>{/if}
+    {#if content.reading}
+      <details class="mx-auto my-2 w-fit"><summary class="cursor-pointer text-sm text-primary">Pronunciation</summary><p dir="auto"><CardText text={content.reading}/></p></details>
+    {/if}
+    {#if content.rest}<p dir="auto" class="mt-3 whitespace-pre-wrap text-base leading-relaxed text-base-content/75"><CardText text={content.rest}/></p>{/if}
+  {/if}
+{/if}

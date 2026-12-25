@@ -12,15 +12,17 @@ Squirrel paths below are relative to `~/repos/squirrel`.
 ## Deck library
 
 - [x] **Color, icon, rename and export from the list.** The ⋮ menu on each deck card offers **Rename and style**, **Export for Anki** and **Export Orin backup**. Colors are daisyUI theme tokens and icons come from a server-checked Lucide allowlist. Both survive native JSON round trips, and renames that leave them unset keep the current style.
-- [ ] **Organize.** Add duplicate (notes only, with a fresh schedule), archive (hidden from the list and from due counts) and pin to top. Add sorting by due count, name or last studied, plus a name filter. Keep the sort and filter in the URL.
-- [ ] **Topic tags.** Create, rename, color and delete tags per account, such as *Languages* or *Work*. A deck can have several. Select multiple decks on the list and apply or remove tags in one step. Group the deck list by tag, with collapsible sections and an *Untagged* group, or show it flat. Filter to one or more topics, or hide some, and remember the choice per account; due counts and **Study 10** follow the visible decks, so studying one topic is one tap. Store tags in a `deck_tags` join table owned by the user, include them in native JSON round trips, and expose them in ⌘K.
+- [x] **Organize.** Pin, archive, duplicate with fresh schedules, search and sort by name, last studied or due count. Switch between a grid and a compact list. A mature card has reached an interval of at least 21 days.
+- [x] **Topic groups.** Assign comma-separated topics in the deck editor. Filter by topic and collapse groups. Native backups preserve topics, pins, archive state and limits.
+- [ ] **Topic management.** Add bulk assignment, account-wide rename and color controls, multi-topic selection and study sessions scoped to selected topics.
 - [ ] **Undo instead of confirm.** Delete and archive happen at once and show an **Undo** toast for 10 seconds. Back this with a soft delete that is purged later, so a misclick never loses a deck.
 
 ## Import, export and backup
 
 - [x] **Back up and restore the library.** The deck list menu and Transfer page offer verified JSON downloads and a restore preview with names and counts. Restores create new decks in one transaction. Tested recovery, name collisions, account boundaries and rollback on a failed review insert.
 - [x] **Native JSON v2.** Preserve flags, active and retired cards, schedules, last review times and review logs. Accept v1 with a warning and reject unsupported versions before writing.
-- [ ] **Anki export fidelity.** Export cloze notes to `.apkg` as real cloze notes and warn about losses from the individual deck menu too.
+- [x] **Anki export fidelity.** Write basic and cloze models with one card per distinct deletion number. Round-trip bold, italics and restricted color spans. Test exports in Anki's importer.
+- [ ] **Anki transfer preview.** Show unsupported fields, templates, media and scheduling losses for individual deck exports.
 - [ ] **Richer Anki imports.** Preview deck names, sample prompts, duplicates and unsupported fields before writing. Keep safe formatting, images and audio. Show transfer history and progress.
 - [ ] **Scheduled backups.** Run a nightly `pg_dump` with retention (7 daily, 4 weekly), plus a monthly restore drill into a throwaway database that compares row counts. Show the last successful backup in the UI.
 - [ ] **Safe uploads.** Cap upload size, guard `.apkg` extraction against zip bombs and path traversal, and stream large files instead of buffering them in memory.
@@ -42,6 +44,7 @@ Squirrel paths below are relative to `~/repos/squirrel`.
 - [x] **Generation.** Summarize sections, draft cards in batches, filter duplicate questions and associate each sourced card with a summary or search snippet.
 - [x] **Durable jobs.** Save each section and batch in PostgreSQL under the owner. Reopen jobs from history, the dashboard or a URL. Support cancellation, resume and deletion. Verified recovery after a backend restart. See Squirrel’s `backend/internal/service/continuous_refresh.go`.
 - [x] **New decks.** Review, edit and select cards before creating a deck in one transaction. Test double submission and cross-account access.
+- [ ] **Full agent mode.** Add a workspace with searchable conversations, attached documents, source excerpts, a task plan and live progress beside proposed card and deck changes. Support follow-ups, cancellation, resuming after restart and explicit review before any write. Let a tutor conversation open here with the selected card and learner-approved context.
 - [ ] **Draft sync.** Sync unsubmitted text edits across devices. Approvals, rejections and saved edits already persist in the account.
 - [x] **Requests and revisions.** Use a single request to plan the size and topic. Reuse saved documents and summaries. Review the conversation beside proposed additions or edits to an existing deck. Keep the original schedule and reject stale edits. Carry approved note IDs through follow-ups, propose deck descriptions and check normalized fronts across the deck.
 - [x] **Live review.** Preview complete cards as they arrive. Edit, approve or reject individually or in bulk. Save each approval immediately and reverse the addition or edit on rejection. Bulk changes are atomic. New arrivals start pending. Test partial responses, cancellation, double approval and account isolation.
@@ -54,10 +57,11 @@ Squirrel paths below are relative to `~/repos/squirrel`.
 ## Study
 
 - [ ] **Fast rating.** On the keyboard, Space reveals, 1–4 rates, U undoes and E edits, with a `?` overlay listing the keys. Disable shortcuts while an editor has focus. On phones, tap to reveal and swipe left for **Again** and right for **Good**, with large rating buttons within thumb reach.
-- [ ] **New-card limits.** Set a daily limit of new cards per deck, so a large import does not flood one day. Show remaining new cards next to due cards.
+- [x] **New-card limits.** Set a daily limit of new cards per deck, so a large import does not flood one day. Show remaining new cards next to due cards.
 - [x] **Stats and forecast.** Study activity, streaks, 30-day recall and a seven-day forecast by deck, with drill-down to difficult notes. Local days exclude practice and undone ratings.
-- [ ] **Leech rescue.** List cards with repeated lapses, and offer to split, rewrite (optionally with the agent) or pause each one.
+- [x] **Leech rescue.** List cards with repeated lapses, and offer to split, rewrite (optionally with the agent) or pause each one.
 - [x] **Card browser and quick search.** Use ⌘K to search both sides, decks and jobs. Filter by schedule, type, status or repeated fronts. Edit in a drawer and undo bulk moves, replacements, flags, suspension and trash.
+- [x] **Study tools.** Standard review, reverse sides, listening, typing and local read-aloud with per-deck voice overrides. Keep the same underlying notes. Display formatting and tutor edits during review.
 - [ ] **Templates.** Support note types beyond basic and cloze, and keep imported fields intact on edit and export.
 - [ ] **Later.** Offline installable study with idempotent sync, and an opt-in FSRS simulation with a rollback path.
 
@@ -71,7 +75,8 @@ Squirrel paths below are relative to `~/repos/squirrel`.
 - [ ] **Study screen.** A thin progress bar for cards left, and an end-of-session summary (reviewed, missed, still due) with **Retry missed** and **Study 10 more**.
 - [ ] **Phone bar.** **Decks · Study · Agent · Me**, with Study as a larger centered button that starts the daily session in one tap. Me holds account, theme, backup and import.
 - [ ] **Consistent states.** Use the same skeleton, empty state and retry-on-error pattern on every page, never a blank screen or a silent zero.
-- [ ] **Pick up where you left off.** Reopening the app resumes an unfinished session, with the same card and the remaining queue.
+- [x] **Daily dashboard.** Show a daily ring, study time estimate, queue breakdown and streak. Resume the last session in this browser using saved card IDs and fresh contents.
+- [ ] **Cross-device resume.** Sync session progress, missed-card retries, unsent typed answers and last-rating undo across devices.
 - [ ] **Accessible by default.** Visible focus rings, labeled icon buttons and reduced motion when the OS asks for it. Check contrast for every theme.
 
 ## Engineering

@@ -27,6 +27,12 @@ Back up PostgreSQL and verify that the backup restores before transferring owner
 
 This command moves the local decks with their notes, schedules, review history, undo state, transfers and agent jobs in one transaction. The local theme carries over if the destination has no preference. The command refuses to merge into a nonempty library. Signing in alone never moves data.
 
+## Deck library
+
+Use the deck menu to pin a deck, archive it or make a copy with a fresh schedule. Archived decks stay in backups and leave the daily queue. **Rename and style** also lets you assign comma-separated topics and set **New cards / day**. Leave it empty for unlimited, or use zero to pause introductions. A first logged review spends one slot, including Again. Undo returns it. The limit resets at midnight in the time zone saved with the setting. Practice stays available.
+
+The daily ring compares today's reviews with reviews plus cards due now. The time estimate assumes 15 seconds per card. **Learning** covers previously studied cards with fewer than two consecutive successful reviews. **Mature** measures the share with a successful review and an interval of at least 21 days. Topic filters narrow the library list. The daily session covers all active decks.
+
 ## Daily review
 
 Open **Decks** or **Review** to study due cards across your decks. With more than ten due, choose **Study 10** for a short session or **Review all** to work through the queue. Previously studied cards come first. To focus on one subject, use **Study** on its deck.
@@ -37,13 +43,25 @@ The summary shows how many cards remain. Retrying missed cards and practicing a 
 
 Press **F** or choose **Flag for edit** to keep studying and fix the note later. Flagged notes appear in the session summary and on **Review**. Saving an edit clears the flag. All blanks on a note share the same flag.
 
+The last unfinished session can be resumed from **Decks** on this browser. Orin stores the current page of card IDs, mode and progress per account. It rechecks the queue on resume. Typed drafts, last-rating undo and the missed-card retry list stay in the open review tab.
+
+### Study tools and Anki
+
+Standard review is the default for every subject. Choose **Reverse sides** or **Listen first** to practice from the first line of the answer. Cloze cards keep the blank as the prompt. **Type answer** compares your text to the first answer line or the hidden words. You still decide the rating.
+
+The speaker opens local voice and speed controls. Automatic selection uses an available on-device detector, script hints and finally the browser language. For short or ambiguous text, choose the voice manually. Orin remembers it on this device for that deck, account and side. Without a local voice the other modes still work.
+
+Select text in the editor and use **B**, **I** or a color dot. The preview renders a restricted set of Anki field tags. A separate line beginning with `Pronunciation: ` provides an optional reading. These remain ordinary front and back fields. Anki packages keep basic and cloze prompts with fresh schedules. Use a native backup for scheduling, deck settings and history. Custom templates, media and arbitrary HTML styles are outside this subset.
+
 ### Card tutor
 
 Reveal a card and choose **Ask tutor**, or use **Help with last miss** after rating a card Again. Ask a question, get examples or a mnemonic, or request a rewrite, split or related cards. The configured model receives the current cue, answer, template, question and up to four exchanges from this card. Ordinary chat stays in the review tab. Proposals and their requests are saved to the Agent inbox. Approve an edit to keep the current schedule. Cloze and legacy cards without separate front and back fields get new basic cards to protect the original.
 
+Use **Improve answer** to turn a follow-up discussion into a proposed answer. The current question stays in place for editable basic cards. From **Decks**, open **Rescue difficult cards** or filter the browser by **Difficult**. Choose **Rescue** beside a note with two or more lapses, then **Diagnose and simplify** to request a proposal. Compare it with the original, approve or reject it, or use **Split**. For a note with several blanks the tutor focuses on the most frequently missed one.
+
 ## Study stats
 
-Open **Stats** for daily reviews, current streak, 30-day recall and the next seven days of scheduled cards. Recall counts Hard, Good and Easy as remembered. Practice and undone ratings are excluded. Streaks continue through yesterday until today ends in the browser's time zone. Select a deck or a day to explore its activity. The forecast includes overdue work today and excludes suspended and trashed notes. History follows the note when it moves between decks.
+Open **Stats** for daily reviews, current streak, 30-day recall and the next seven days of scheduled cards. Recall counts Hard, Good and Easy as remembered. Practice and undone ratings are excluded. Streaks continue through yesterday until today ends in the browser's time zone. Select a deck or a day to explore its activity. The forecast includes overdue work today and excludes archived decks, suspended and trashed notes, and new cards held by today’s limit. It does not project future releases from that backlog. History follows the note when it moves between decks.
 
 ## Card browser
 

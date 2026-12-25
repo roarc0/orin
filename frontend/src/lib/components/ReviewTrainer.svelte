@@ -14,7 +14,14 @@
   import { Rating, ReviewCardFilter, type ReviewCard } from '$api/review/v1/review_pb.js';
   import { deckClient, noteClient, reviewClient } from '#lib/api/client.ts';
   import { clozeIds } from '#lib/cloze.ts';
-  import ClozePrompt from './ClozePrompt.svelte';
+  import StudyPrompt from './StudyPrompt.svelte';
+  import { page } from '$app/state';
+  import { bookmark, type Bookmark } from '#lib/library.ts';
+  const owner=$derived(page.data.user!.id);
+  let mode=$state('standard');
+  let rate=$state(1);
+  let offset=$state('');
+  let saved:Bookmark|undefined;
 
   let { deck, decks, practice, quick }: {
     deck?: Deck;
@@ -37,6 +44,7 @@
   let retrying = $state(false);
   let pageToken = $state('');
   let completed = $state(0);
+  let initialDone=$state(0);
   let remaining = $state(0);
   let last = $state.raw<{ card: ReviewCard; rating: Rating; id: bigint; next: string } | null>(null);
   let undoError = $state('');
@@ -52,7 +60,7 @@
   const card = $derived(cards[0]);
   const total = $derived(quick || retrying
     ? completed + cards.length
-    : Math.max(completed + cards.length, practice && deck ? deck.cardCount - deck.suspendedCount : due));
+    : Math.max(completed + cards.length, practice && deck ? deck.cardCount - deck.suspendedCount : due+initialDone));
   const checkingRemaining = $derived(quick && completed === 10 && !retrying);
 
   async function loadCards() {
@@ -65,14 +73,23 @@
         return;
       }
       // Grading removes rows from the due queue, so only practice advances the offset.
+      offset=practice?pageToken:'';
       const res = await reviewClient.getCards({
         deckId: deck?.id ?? '',
         limit: quick ? 10 - completed : 50,
-        pageToken: practice ? pageToken : '',
+        pageToken: offset,
         filter: practice ? ReviewCardFilter.ALL : ReviewCardFilter.DUE,
       });
       cards = res.cards;
       pageToken = res.nextPageToken;
+      if(saved){
+        const ids=saved.ids;
+        const byId=new Map(cards.map(c=>[c.id,c]));
+        const current=ids.flatMap(id=>byId.get(id)??[]);
+        cards=practice ? current : [...current,...cards.filter(c=>!ids.includes(c.id))];
+        revealed=saved.revealed && cards[0]?.id===ids[0];
+        saved=undefined;
+      }
     } catch {
       error = checkingRemaining
         ? 'Reviews saved. Retry to check how many cards remain.'
@@ -82,7 +99,22 @@
     }
   }
 
-  onMount(() => { void loadCards(); });
+  onMount(() => {
+    const resume=page.url.searchParams.has('resume') && bookmark(owner);
+    if(resume && resume.deck===(deck?.id??'') && resume.practice===practice && resume.quick===quick){
+      saved=resume;
+      completed=initialDone=resume.completed;
+      ratings=resume.ratings;
+      mode=resume.mode;
+      pageToken=resume.offset;
+    }
+    void loadCards();
+  });
+
+  $effect(()=>{
+    if(loading || error || retrying) return;
+    bookmark(owner,card?{deck:deck?.id??'',practice,quick,completed,ratings,ids:cards.map(c=>c.id),offset,revealed,mode}:null);
+  });
 
   function clearUndo() {
     last = null;
@@ -91,7 +123,7 @@
 
   function studyMore() {
     clearUndo();
-    completed = remaining = 0;
+    initialDone = completed = remaining = 0;
     ratings = [];
     missed = [];
     retrying = false;
@@ -255,8 +287,8 @@
   {#if undoError}<p class="mt-2 text-center text-sm text-error" role="alert">{undoError}</p>{/if}
 {/snippet}
 
-<section class="mx-auto max-w-3xl">
-  <header class="mb-5 flex items-center justify-between gap-3">
+<section class="trainer mx-auto max-w-3xl">
+  <header class="mb-4 flex items-center justify-between gap-3">
     <a class="btn btn-ghost btn-sm -ml-2" href="/decks"><ArrowLeft size={17} /> Exit</a>
     <h1 class="truncate text-base font-semibold">{deck?.name ?? (quick ? 'Quick review' : 'Daily review')}</h1>
     <span class="shrink-0 text-sm font-medium tabular-nums text-base-content/70">
@@ -277,8 +309,16 @@
     {const ids = $derived(clozeIds(front))}
     {const index = $derived(Number(card.template.split('_')[1] ?? 1))}
     {const active = $derived(ids.includes(index) ? index : ids[0])}
-    <div class="mb-5 h-1.5 overflow-hidden rounded-full bg-base-300">
+    <div class="mb-3 h-1.5 overflow-hidden rounded-full bg-base-300">
       <div class="h-full bg-primary motion-safe:transition-all" style:width={100 * completed / total + '%'}></div>
+    </div>
+    <div class="mb-3 flex justify-end">
+      <select class="select select-sm w-auto border-base-300 bg-base-100" aria-label="Study mode" bind:value={mode} disabled={saving} onchange={()=>revealed=false}>
+        <option value="standard">Standard review</option>
+        <option value="reverse">Reverse sides</option>
+        <option value="listen">Listen first</option>
+        <option value="write">Type answer</option>
+      </select>
     </div>
     <div class="surface flex min-h-[min(48dvh,26rem)] flex-col rounded-3xl p-6 text-center sm:p-10">
       <div class="flex items-center justify-between gap-2">
@@ -289,7 +329,7 @@
           aria-pressed={card.flagged} aria-keyshortcuts="F" title="Flag this note to edit after review (F)"
           disabled={saving || flagging} onclick={toggleFlag}>
           <Flag size={15} fill={card.flagged ? 'currentColor' : 'none'} />
-          {card.flagged ? 'Flagged' : 'Flag for edit'}
+          <span class="max-sm:sr-only">{card.flagged ? 'Flagged' : 'Flag for edit'}</span>
           <kbd aria-hidden="true" class="hidden rounded border border-current/30 px-1.5 sm:block">F</kbd>
         </button>
       </div>
@@ -297,11 +337,9 @@
         <p class="mt-1 text-sm text-base-content/65">Practice leaves your schedule unchanged.</p>
       {/if}
       <div class="my-auto py-6 [overflow-wrap:anywhere]" aria-live="polite" aria-atomic="true">
-        <p class="whitespace-pre-wrap text-balance text-xl leading-relaxed font-medium tracking-tight sm:text-3xl sm:leading-relaxed">{#if active}<ClozePrompt text={front} {active} {revealed} />{:else}{front}{/if}</p>
-        {#if revealed && back}
-          <div class="mx-auto my-6 h-px w-16 bg-base-300"></div>
-          <p class="whitespace-pre-wrap text-xl leading-relaxed text-base-content/85 sm:text-2xl">{back}</p>
-        {/if}
+        {#key card.id+mode}
+          <StudyPrompt {front} {back} {active} {mode} bind:revealed deckId={card.deckId} bind:rate/>
+        {/key}
         {#if revealed}
           <div class="mt-5">{#key card.id}<CardTutor {card} onedit={tutorEdit}/>{/key}</div>
         {/if}
@@ -394,3 +432,13 @@
       onrefresh={() => { if (!practice && !cards.length) remaining = due; }} />
   {/if}
 </section>
+
+
+<style>
+  @media (min-width: 1100px) {
+    .trainer:has(:global(.tutor-panel[open])) {
+      margin-left: 0;
+      max-width: calc(100% - 31rem);
+    }
+  }
+</style>
