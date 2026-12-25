@@ -47,7 +47,7 @@ dev api_port=env("PORT", "8080") ui_port="5173":
     trap cleanup INT TERM EXIT
     (cd backend && go run github.com/air-verse/air@latest 2>&1 | sed 's/^/[backend]  /') &
     BACKEND=$!
-    (cd frontend && npm run dev -- --port $UI_PORT --strictPort 2>&1 | sed 's/^/[frontend] /') &
+    (unset GOOGLE_CLIENT_SECRET GOOGLE_CLIENT_ID ORIN_AI_KEY ORIN_AI_PASSWORD ORIN_SERPER_API_KEY DATABASE_URL; cd frontend && npm run dev -- --port $UI_PORT --strictPort 2>&1 | sed 's/^/[frontend] /') &
     FRONTEND=$!
     echo ""
     echo "  UI:      http://localhost:$UI_PORT"
