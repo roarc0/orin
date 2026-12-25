@@ -74,6 +74,7 @@ message DeckStats {
   int32 difficult = 4;
   bool missing_history = 5;
   repeated int32 forecast = 6;
+  int32 recommended = 7;
 }
 message StatsResponse {
   repeated StudyDay days = 1;

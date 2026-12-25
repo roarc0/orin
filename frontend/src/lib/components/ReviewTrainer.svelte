@@ -393,7 +393,7 @@
 <section class="trainer mx-auto max-w-3xl">
   <header class="mb-4 flex items-center justify-between gap-3">
     <a class="btn btn-ghost btn-sm -ml-2" href="/decks" onclick={()=>{if(duration) checkpoint()}}><ArrowLeft size={17} /> Exit</a>
-    <h1 class="truncate text-base font-semibold">{deck?.name ?? (custom ? custom.topic || (practice?'Focused practice':'Custom review') : quick ? 'Quick review' : 'Daily review')}</h1>
+    <h1 class="truncate text-base font-semibold">{deck?.name ?? (custom ? custom.topic || (custom.focus==='coach'?'Coach picks':practice?'Focused practice':'Custom review') : quick ? 'Quick review' : 'Daily review')}</h1>
     <span class="shrink-0 text-sm font-medium tabular-nums text-base-content/70">
       {#if card && duration && !retrying}{completed} done · {left ? Math.floor(left/60)+':'+String(left%60).padStart(2,'0') : 'Last card'}
       {:else if card}{completed + 1} of {total}{:else}{completed} done{/if}

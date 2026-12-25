@@ -11,7 +11,7 @@ export const load: PageLoad = async ({ url, fetch, parent }) => {
   const focus = url.searchParams.get('focus');
   const bound = (key:string) => Math.min(100,Math.max(1,Math.floor(Number(url.searchParams.get(key))) || 1));
   const custom = session === 'custom' ? {
-    focus: focus==='weak' || focus==='recent' ? focus : '',
+    focus: focus==='coach' || focus==='weak' || focus==='recent' ? focus : '',
     topic: url.searchParams.get('topic') || '',
     minutes: url.searchParams.has('minutes') ? bound('minutes') : 0,
     count: url.searchParams.has('minutes') ? 0 : bound('cards')

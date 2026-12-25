@@ -186,28 +186,31 @@ FROM cards c
 JOIN notes n ON n.id = c.note_id
 JOIN card_types ct ON ct.id = n.card_type_id
 JOIN decks d ON d.id = n.deck_id
-WHERE (d.public_id = $1
-       OR ($1::text = '' AND NOT d.archived AND ($2::int = 1 OR $3::text <> '' OR $4::text <> '')))
+LEFT JOIN coach_cards coach ON $1::text='coach' AND coach.card_id=c.id
+WHERE (d.public_id = $2
+       OR ($2::text = '' AND NOT d.archived AND ($3::int = 1 OR $1::text <> '' OR $4::text <> '')))
   AND ($4::text = '' OR c.public_id = ANY(string_to_array($4, ',')))
-  AND ($5::text = '' OR $5 = ANY(regexp_split_to_array(trim(d.topics), '\s*,\s*')))
-  AND ($3::text = '' OR ($3='weak' AND c.lapses >= 2)
-       OR ($3='recent' AND EXISTS (SELECT 1 FROM review_logs l
+  AND ($5::text = '' OR regexp_split_to_array($5::text, '\s*,\s*') && regexp_split_to_array(trim(d.topics), '\s*,\s*'))
+  AND ($1::text = '' OR coach.card_id IS NOT NULL OR ($1='weak' AND c.lapses >= 2)
+       OR ($1='recent' AND EXISTS (SELECT 1 FROM review_logs l
            WHERE l.card_id=c.id AND l.rating=1 AND l.reviewed_at >= now()-interval '7 days')))
   AND NOT c.retired AND NOT n.suspended AND NOT n.trashed
-  AND ($2::int <> 1 OR (NOT d.archived AND c.id NOT IN (
+  AND ($3::int <> 1 OR (NOT d.archived AND c.id NOT IN (
        SELECT h.card_id FROM held_cards h JOIN decks limited ON limited.id=h.deck_id WHERE limited.user_id=$6)))
   AND d.user_id = $6
   AND (
-    $2::int = 2
-    OR ($2::int = 1 AND c.due_at <= NOW())
-    OR ($2::int = 3 AND c.due_at > NOW())
+    $3::int = 2
+    OR ($3::int = 1 AND c.due_at <= NOW())
+    OR ($3::int = 3 AND c.due_at > NOW())
   )
 ORDER BY
-    CASE WHEN $1::text = '' THEN
+    CASE WHEN $1='coach' THEN row_number() OVER (PARTITION BY d.id ORDER BY coach.score DESC,c.due_at,c.public_id) END,
+    coach.score DESC,
+    CASE WHEN $2::text = '' THEN
         c.last_reviewed_at IS NULL AND c.repetitions = 0 AND c.lapses = 0 END,
-    CASE WHEN $1::text = '' THEN
+    CASE WHEN $2::text = '' THEN
         ROW_NUMBER() OVER (PARTITION BY n.id ORDER BY c.due_at, c.public_id) END,
-    CASE WHEN $1::text = '' THEN
+    CASE WHEN $2::text = '' THEN
         ROW_NUMBER() OVER (PARTITION BY d.id ORDER BY c.due_at, c.public_id) END,
     c.due_at, c.last_reviewed_at NULLS FIRST, c.public_id
 LIMIT $7
@@ -215,9 +218,9 @@ OFFSET $8
 `
 
 type GetReviewCardsParams struct {
+	Focus        string `json:"focus"`
 	DeckPublicID string `json:"deck_public_id"`
 	Filter       int32  `json:"filter"`
-	Focus        string `json:"focus"`
 	Selected     string `json:"selected"`
 	Topic        string `json:"topic"`
 	UserID       int64  `json:"user_id"`
@@ -245,9 +248,9 @@ type GetReviewCardsRow struct {
 // In mixed sessions, prioritize learned cards, separate siblings and rotate decks.
 func (q *Queries) GetReviewCards(ctx context.Context, arg GetReviewCardsParams) ([]GetReviewCardsRow, error) {
 	rows, err := q.db.QueryContext(ctx, getReviewCards,
+		arg.Focus,
 		arg.DeckPublicID,
 		arg.Filter,
-		arg.Focus,
 		arg.Selected,
 		arg.Topic,
 		arg.UserID,

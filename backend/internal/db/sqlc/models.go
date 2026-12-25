@@ -64,6 +64,11 @@ type CardType struct {
 	CreatedAt time.Time       `json:"created_at"`
 }
 
+type CoachCard struct {
+	CardID int64 `json:"card_id"`
+	Score  int32 `json:"score"`
+}
+
 type Deck struct {
 	ID          int64     `json:"id"`
 	PublicID    string    `json:"public_id"`

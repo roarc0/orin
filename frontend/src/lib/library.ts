@@ -35,7 +35,7 @@ export function parseBookmark(payload:string): Bookmark|undefined {
       || ![row.practice,row.quick,row.revealed,row.retrying??false].every(v=>typeof v==='boolean')
       || !['standard','reverse','listen','write'].includes(row.mode)
       || !Number.isSafeInteger(row.completed) || row.completed<0 || !Number.isSafeInteger(row.elapsed??0)) return;
-    if(row.custom && (typeof row.custom.topic!=='string' || !['','weak','recent'].includes(row.custom.focus)
+    if(row.custom && (typeof row.custom.topic!=='string' || !['','weak','recent','coach'].includes(row.custom.focus)
       || ![row.custom.minutes,row.custom.count].every(n=>Number.isInteger(n) && n>=0 && n<=100))) return;
     if(row.last && (typeof row.last.card!=='string' || typeof row.last.next!=='string'
       || ![1,2,3,4].includes(row.last.rating) || !/^\d{1,19}$/.test(row.last.id))) return;

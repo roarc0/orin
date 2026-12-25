@@ -68,7 +68,7 @@ func (h *ReviewHandler) GetCards(
 	}
 	filter := normalizeReviewCardFilter(req.Msg.Filter)
 	focus := req.Msg.Focus
-	if focus != "" && ((focus != "weak" && focus != "recent") || filter != reviewv1.ReviewCardFilter_REVIEW_CARD_FILTER_ALL) || len(req.Msg.Topic) > 500 {
+	if focus != "" && ((focus != "weak" && focus != "recent" && focus != "coach") || filter != reviewv1.ReviewCardFilter_REVIEW_CARD_FILTER_ALL) || len(req.Msg.Topic) > 500 {
 		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("invalid session"))
 	}
 	if req.Msg.DeckId == "" && focus == "" && filter != reviewv1.ReviewCardFilter_REVIEW_CARD_FILTER_DUE {

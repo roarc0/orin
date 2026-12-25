@@ -104,6 +104,7 @@
   <div class="flex flex-wrap gap-2">
     <select aria-label="Session focus" class="select min-w-40 flex-1" bind:value={focus}>
       <option value="">Due now</option>
+      <option value="coach">Coach picks</option>
       <option value="weak">Weak cards</option>
       <option value="recent">Recent mistakes</option>
     </select>
@@ -124,7 +125,7 @@
     {:else}<p role="alert" class="text-sm text-error">Choose 1–100.</p>{/if}
   </div>
   <p class="mt-3 text-xs leading-relaxed text-base-content/70">
-    {#if focus}{focus==='weak'?'Missed at least twice.':'Missed in the last 7 days.'} Practice leaves scheduling unchanged.{/if}
+    {#if focus}{focus==='coach'?'Recent Again and Hard ratings, weighted by recency.':focus==='weak'?'Missed at least twice.':'Missed in the last 7 days.'} Practice leaves scheduling unchanged.{/if}
     {unit==='cards' && amount>0?'About '+Math.ceil(amount/4)+' min at 15 seconds per card.':'Finish the current card when time runs out.'}
   </p>
 </section>

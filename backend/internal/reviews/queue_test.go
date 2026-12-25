@@ -298,6 +298,13 @@ func TestDailyLimitAndArchive(t *testing.T) {
 		t.Fatal(weak, e)
 	}
 	stats, e := trainer.Stats(ctx, uid, time.Now(), time.UTC)
+	suggested, e2 := trainer.Queue(ctx, uid, "", 2, 10, 0, "coach", "Another, Examples")
+	if e2 != nil || len(suggested) != 1 || suggested[0].PublicID != card || stats.Decks[0].Recommended != 1 {
+		t.Fatal(suggested, e2, stats)
+	}
+	if got, e := trainer.Queue(ctx, -1, "", 2, 10, 0, "coach", ""); e != nil || len(got) != 0 {
+		t.Fatal("foreign recommendation", e)
+	}
 	if e != nil || stats.Settings.DailyGoal != 25 || !stats.Settings.Fsrs {
 		t.Fatal(stats, e)
 	}

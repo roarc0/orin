@@ -39,6 +39,7 @@ func (s *Service) Stats(ctx context.Context, uid int64, now time.Time, zone *tim
 		}
 		deck.Due += r.Due
 		deck.Difficult += r.Difficult
+		deck.Recommended += r.Recommended
 		deck.MissingHistory = deck.MissingHistory || r.MissingHistory
 		if r.DayIndex < 7 {
 			deck.Forecast[r.DayIndex] = r.Scheduled

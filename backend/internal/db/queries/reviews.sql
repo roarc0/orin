@@ -61,11 +61,13 @@ SELECT d.public_id, d.name,
     GREATEST(0, (c.due_at AT TIME ZONE sqlc.arg(zone)::text)::date - sqlc.arg(today)::date)::int AS day_index,
     count(c.id)::int AS scheduled, count(*) FILTER (WHERE c.due_at<=sqlc.arg(current_time_at)::timestamptz)::int AS due,
     count(*) FILTER (WHERE c.lapses>=2)::int AS difficult,
+    count(coach.card_id)::int AS recommended,
     COALESCE(bool_or((c.last_reviewed_at IS NOT NULL OR c.repetitions>0 OR c.lapses>0)
       AND NOT EXISTS (SELECT 1 FROM review_logs l WHERE l.card_id=c.id)),false)::boolean AS missing_history
 FROM decks d LEFT JOIN notes n ON n.deck_id=d.id AND NOT d.archived AND NOT n.suspended AND NOT n.trashed
 LEFT JOIN cards c ON c.note_id=n.id AND NOT c.retired
     AND c.id NOT IN (SELECT h.card_id FROM held_cards h JOIN decks limited ON limited.id=h.deck_id WHERE limited.user_id=sqlc.arg(owner))
+LEFT JOIN coach_cards coach ON coach.card_id=c.id
 WHERE d.user_id=sqlc.arg(owner)
 GROUP BY d.public_id,d.name,day_index ORDER BY d.name,d.public_id;
 

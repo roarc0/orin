@@ -704,6 +704,7 @@ type DeckStats struct {
 	Difficult      int32                  `protobuf:"varint,4,opt,name=difficult,proto3" json:"difficult,omitempty"`
 	MissingHistory bool                   `protobuf:"varint,5,opt,name=missing_history,json=missingHistory,proto3" json:"missing_history,omitempty"`
 	Forecast       []int32                `protobuf:"varint,6,rep,packed,name=forecast,proto3" json:"forecast,omitempty"`
+	Recommended    int32                  `protobuf:"varint,7,opt,name=recommended,proto3" json:"recommended,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -778,6 +779,13 @@ func (x *DeckStats) GetForecast() []int32 {
 		return x.Forecast
 	}
 	return nil
+}
+
+func (x *DeckStats) GetRecommended() int32 {
+	if x != nil {
+		return x.Recommended
+	}
+	return 0
 }
 
 type StatsResponse struct {
@@ -1088,14 +1096,15 @@ const file_review_v1_review_proto_rawDesc = "" +
 	"\adeck_id\x18\x01 \x01(\tR\x06deckId\x12\x19\n" +
 	"\bdays_ago\x18\x02 \x01(\x05R\adaysAgo\x12\x18\n" +
 	"\areviews\x18\x03 \x01(\x05R\areviews\x12\x16\n" +
-	"\x06missed\x18\x04 \x01(\x05R\x06missed\"\xa4\x01\n" +
+	"\x06missed\x18\x04 \x01(\x05R\x06missed\"\xc6\x01\n" +
 	"\tDeckStats\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x10\n" +
 	"\x03due\x18\x03 \x01(\x05R\x03due\x12\x1c\n" +
 	"\tdifficult\x18\x04 \x01(\x05R\tdifficult\x12'\n" +
 	"\x0fmissing_history\x18\x05 \x01(\bR\x0emissingHistory\x12\x1a\n" +
-	"\bforecast\x18\x06 \x03(\x05R\bforecast\"\xb0\x01\n" +
+	"\bforecast\x18\x06 \x03(\x05R\bforecast\x12 \n" +
+	"\vrecommended\x18\a \x01(\x05R\vrecommended\"\xb0\x01\n" +
 	"\rStatsResponse\x12'\n" +
 	"\x04days\x18\x01 \x03(\v2\x13.review.v1.StudyDayR\x04days\x12*\n" +
 	"\x05decks\x18\x02 \x03(\v2\x14.review.v1.DeckStatsR\x05decks\x12\x14\n" +

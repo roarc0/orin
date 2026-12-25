@@ -195,11 +195,13 @@ SELECT d.public_id, d.name,
     GREATEST(0, (c.due_at AT TIME ZONE $1::text)::date - $2::date)::int AS day_index,
     count(c.id)::int AS scheduled, count(*) FILTER (WHERE c.due_at<=$3::timestamptz)::int AS due,
     count(*) FILTER (WHERE c.lapses>=2)::int AS difficult,
+    count(coach.card_id)::int AS recommended,
     COALESCE(bool_or((c.last_reviewed_at IS NOT NULL OR c.repetitions>0 OR c.lapses>0)
       AND NOT EXISTS (SELECT 1 FROM review_logs l WHERE l.card_id=c.id)),false)::boolean AS missing_history
 FROM decks d LEFT JOIN notes n ON n.deck_id=d.id AND NOT d.archived AND NOT n.suspended AND NOT n.trashed
 LEFT JOIN cards c ON c.note_id=n.id AND NOT c.retired
     AND c.id NOT IN (SELECT h.card_id FROM held_cards h JOIN decks limited ON limited.id=h.deck_id WHERE limited.user_id=$4)
+LEFT JOIN coach_cards coach ON coach.card_id=c.id
 WHERE d.user_id=$4
 GROUP BY d.public_id,d.name,day_index ORDER BY d.name,d.public_id
 `
@@ -218,6 +220,7 @@ type StudyScheduleRow struct {
 	Scheduled      int32  `json:"scheduled"`
 	Due            int32  `json:"due"`
 	Difficult      int32  `json:"difficult"`
+	Recommended    int32  `json:"recommended"`
 	MissingHistory bool   `json:"missing_history"`
 }
 
@@ -242,6 +245,7 @@ func (q *Queries) StudySchedule(ctx context.Context, arg StudyScheduleParams) ([
 			&i.Scheduled,
 			&i.Due,
 			&i.Difficult,
+			&i.Recommended,
 			&i.MissingHistory,
 		); err != nil {
 			return nil, err

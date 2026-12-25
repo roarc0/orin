@@ -18,6 +18,8 @@
   const fresh=$derived(decks.reduce((n,d)=>n+d.newCount,0));
   const held=$derived(decks.reduce((n,d)=>n+d.heldCount,0));
   const learning=$derived(decks.reduce((n,d)=>n+d.learningCount,0));
+  const picks=$derived((stats?.decks??[]).filter(d=>d.recommended>0).sort((a,b)=>b.recommended-a.recommended));
+  const size=$derived(Math.min(10,picks.reduce((n,d)=>n+d.recommended,0)));
   const difficult=$derived(stats?.decks.reduce((n,d)=>n+d.difficult,0));
   const result=$derived(summarize(stats?.days ?? []));
   const goal=$derived(stats?.settings?.dailyGoal);
@@ -96,3 +98,20 @@
     {/if}
   </div>
 </section>
+
+{#if size}
+  <section class="surface mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4 shadow-none sm:px-7">
+    <div class="min-w-0 flex-1 basis-64">
+      <h2 class="font-semibold">Coach picks</h2>
+      <p class="mt-1 text-sm text-base-content/70">You rated these cards Again or Hard recently. Practice leaves your schedule unchanged.</p>
+      <div class="mt-2 flex flex-wrap gap-2">
+        {#each picks.slice(0,4) as pick}
+          {const deck=$derived(decks.find(d=>d.id===pick.id))}
+          <span class="max-w-full truncate rounded-full bg-base-200 px-2.5 py-1 text-xs" title={deck?.topics}>{pick.name} · {pick.recommended}{deck?.topics?' · '+deck.topics:''}</span>
+        {/each}
+        {#if picks.length>4}<span class="text-sm">+{picks.length-4} more</span>{/if}
+      </div>
+    </div>
+    <a class="btn btn-soft btn-primary" href="/review?session=custom&focus=coach&cards={size}">Practice {size} <Arrow size={16}/></a>
+  </section>
+{/if}
