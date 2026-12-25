@@ -7,7 +7,8 @@ Squirrel paths below are relative to `~/repos/squirrel`.
 ## Next up
 
 1. **Account isolation.** Extend two-user tests to every transfer and review operation.
-2. **Toasts.** Make saved, failed and undo feedback consistent across screens.
+2. **Anki compatibility.** Test structured packages in Anki desktop, including field order, reverse cards, TTS and missing voices.
+3. **Large imports.** Stream packages and keep progress, cancellation and past results visible.
 
 ## Deck library
 
@@ -22,7 +23,7 @@ Squirrel paths below are relative to `~/repos/squirrel`.
 - [x] **Back up and restore the library.** The deck list menu and Transfer page offer verified JSON downloads and a restore preview with names and counts. Restores create new decks in one transaction. Tested recovery, name collisions, account boundaries and rollback on a failed review insert.
 - [x] **Native JSON v2.** Preserve flags, active and retired cards, schedules, last review times and review logs. Accept v1 with a warning and reject unsupported versions before writing.
 - [x] **Anki export fidelity.** Write basic and cloze models with one card per distinct deletion number. Round-trip bold, italics, restricted color spans, lists, tables, inline math and raster images. Test exports in Anki's importer.
-- [ ] **Anki transfer preview.** Show unsupported fields, templates, media and scheduling losses for individual deck exports.
+- [x] **Anki transfer preview.** Show deck counts and compatibility limits for fields, templates, media, speech and scheduling before download. Offer a native backup.
 - [x] **Richer Anki imports.** Preview names, samples, duplicates and conversion warnings. Merge into a deck or create separate decks. Read legacy and compressed media manifests and round-trip supported images and audio.
 - [ ] **Transfer history.** Show progress and past results.
 - [x] **Scheduled backups.** Verify each daily server backup by restoring and counting rows. Keep seven daily and four weekly snapshots and display the verification time in Transfer.
@@ -38,7 +39,7 @@ Squirrel paths below are relative to `~/repos/squirrel`.
 - [x] **Activation.** Verify Google login, rehearse a restore and ownership transfer on a copy, then compare counts after the transfer.
 - [ ] **Isolation.** Filter by owner on the server. Test two users against every read and write, including import, export, undo, jobs and publishing. Only operators can start the model or change credentials.
 - [x] **Queue budget.** Limit generation to three active jobs per account, including retries and plan approvals.
-- [ ] **Privacy and limits.** Add job retention, and account export and deletion, with cascade tests. Users share inference capacity and nothing else.
+- [x] **Privacy and limits.** Offer 30- or 90-day job retention, account JSON downloads and confirmed Google account deletion. Test deletion cascades and check the operator ID for model startup outside development.
 
 ## Agent deck builder
 
@@ -64,7 +65,8 @@ Squirrel paths below are relative to `~/repos/squirrel`.
 - [x] **Explain this card.** Ask about a revealed card or the last miss. Get examples, mnemonics and explanations. Review proposed rewrites, splits and related cards in place or through the Agent inbox.
 - [ ] **Measure.** Run a representative textbook and track coverage, unsupported answers, time per section and retries. Never log source text.
 - [x] **Grounded drafts.** Show document passages, PDF page ranges and web snippets behind revealed answers. Offer Anki cloze drafts and difficulty levels.
-- [ ] **Later.** OCR, office documents, sentence-level highlighting and regeneration of weak cards.
+- [x] **Study materials.** Extract DOCX and PPTX text, recognize English scans and images locally, and highlight a sentence in the document reader.
+- [x] **Agent improvements.** Draft into template fields, suggest an individual field and propose rewrites for repeatedly missed cards.
 
 ## Study
 
@@ -81,7 +83,7 @@ Squirrel paths below are relative to `~/repos/squirrel`.
 - [x] **Review layout.** Keep all four ratings visible after reveal and dock the tutor beside a card on desktop.
 - [x] **Pronunciation.** Switch voices between phrases, remember each language, compare a short local recording and optionally connect a local neural speech service.
 - [x] **Study tools.** Standard review, reverse sides, listening, typing and local read-aloud with per-deck voice overrides. Keep the same underlying notes. Display formatting and tutor edits during review.
-- [ ] **Templates.** Support note types beyond basic and cloze, and keep imported fields intact on edit and export.
+- [x] **Templates.** Design and reuse structured notes, preview field styling and speech languages, schedule forward, reverse and listening cards independently, and preserve supported custom fields through Anki import, edit and export.
 - [x] **Custom sessions.** Set a goal, limit by count or time, choose a topic and practice weak or recently missed cards.
 - [x] **Scheduling.** Opt in to FSRS, compare projected returns at a chosen retention, or switch back to Classic without rewriting due dates.
 - [x] **Offline review.** Installable app, encrypted card downloads, stale-rating checks on reconnect, four ratings and mobile swipes.
@@ -91,8 +93,8 @@ Squirrel paths below are relative to `~/repos/squirrel`.
 
 - [x] **Command palette.** Jump to decks and study sessions, search cards, create decks, start audits and reach account settings. Transfer lives in the account menu.
 - [ ] **Two tabs.** Evaluate whether Decks and Agent alone work better than the current direct Review and Stats links.
-- [ ] **Toasts.** Extend shared feedback to saves, exports and failures across screens. Deck and note actions already share Undo, and inline editing keeps failed drafts.
-- [ ] **Optimistic edits.** Renames, flags and ratings update immediately and roll back with a toast if the save fails.
+- [x] **Toasts.** Share feedback for saves, exports and failures. Deck and note actions retain Undo, and failed inline edits keep drafts.
+- [x] **Optimistic edits.** Update inline renames, flags and scheduled ratings immediately with rollback on failure. Wait for confirmation on the last card and in custom sessions.
 - [x] **Reuse the browser editor.** Bring the card browser’s drawer to deck pages, including support for changing cloze numbers and navigating flagged notes.
 - [x] **Activity tray.** Show running jobs, progress and pending approvals in the header.
 - [x] **Study screen.** A thin progress bar for cards left, and an end-of-session summary (reviewed, missed, still due) with **Retry missed** and **Study 10 more**.

@@ -21,6 +21,12 @@ Open the account menu in the upper right. **Appearance** saves your theme and co
 2. In the root `.env`, set `AUTH_MODE=google`, `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. Keep the secret on the server. Restart with `just dev 8082 5175` for the example above. Use the printed UI URL. If the port changed, update the registered callback. For a hosted instance set `ORIN_PUBLIC_URL` to its HTTPS origin and serve the frontend, `/auth/` and RPCs on that origin.
 3. Choose **Sign in with Google**. The account menu shows your identity and offers **Switch account** and **Sign out**. Orin uses [Google’s stable subject identifier](https://developers.google.com/identity/openid-connect/openid-connect). Each Google identity starts with an empty library. The browser holds an HTTP-only session cookie for up to 30 days. Sign-out revokes that browser session and resets open tabs. Background jobs stay with their owner.
 
+### Privacy and data
+
+Open **Privacy and data** in the account menu to download your data as JSON. Use **Transfer** for a restorable library backup. Agent history stays indefinitely by default. A 30- or 90-day limit lets the worker remove older finished jobs and their drafts on its hourly check, including proposals still awaiting review. Approved notes and saved documents remain.
+
+Google users can permanently delete their Orin account by entering their **Account ID**. This ends its sessions and removes its server library and Agent data. Previous backups and device downloads remain. Signing in again creates an empty library.
+
 ### Bring a local library into Google sign-in
 
 Back up PostgreSQL and verify that the backup restores before transferring ownership. In the empty Google account, verify the email and copy the **Account ID** from the menu. Run `just claim-google ACCOUNT_ID` on the server with the original `DEV_AUTH_SUBJECT` and the same database. Reload Orin.
@@ -75,6 +81,12 @@ Use the production build on HTTPS or localhost. Install Orin from your browser m
 
 Open **/offline** to unlock the download, including after a restart. Swipe the revealed card left for Again or right for Good, or use any of the four buttons. Ratings sync while this page is unlocked and online. Sign in with the original account if needed. The server uses sync time and skips cards whose due date changed. Remove the download after sync to prepare a new one.
 
+### Note templates
+
+In **Add note**, choose **Vocabulary**, **Medicine** or **General** and open **Customize**, or start with **Design template**. Drag fields or use the move buttons. Choose which extra fields appear on the question and which stay hidden until reveal. Preview text size, emphasis, alignment and color. Set a language code such as `it-IT` per field to guide speech, or leave it blank for automatic detection.
+
+Each note produces a forward card. **Reverse** shows the answer field as the prompt. **Listening** speaks that field and hides its text until reveal. Each direction has its own schedule and the same four ratings. Saving a template makes it available across your account. Existing notes keep their layout until you edit and save them individually.
+
 ### Study tools and Anki
 
 Standard review is the default for every subject. Choose **Reverse sides** or **Listen first** to practice from the first line of the answer. Cloze cards keep the blank as the prompt. **Type answer** compares your text to the first answer line or the hidden words. You still decide the rating.
@@ -97,7 +109,9 @@ Select text in the editor and use **B**, **I** or a color dot. Insert a list, a 
 
 In **Import, export & backup**, select an Anki package to preview deck names, sample prompts, matching prompts and unsupported content. Create separate decks or add the notes to one existing deck. Skipping matches compares prompts within the package and against the destination, or against the library when creating decks. Existing notes are left unchanged even if the answer differs.
 
-Orin converts notes to basic or cloze. Legacy and compressed Anki packages support PNG, JPEG, WebP, MP3, WAV and Ogg media up to 2 MiB per file and 64 MiB total expanded references. Exports include local image files and Anki sound references. Custom templates, arbitrary styling and full review history do not round-trip. Use a native backup for scheduling, deck settings and history.
+Choose **Export for Anki** from a deck’s menu to preview compatibility and choose a package or a native backup. Orin supports basic, cloze and structured notes. For supported third-party note types, Orin treats the first two fields as question and answer, keeps extra fields and recognizes simple reverse cards. Orin templates include their field order and directions. Listening exports use Anki speech when the answer field has a language code and a visible prompt otherwise.
+
+Legacy and compressed Anki packages support PNG, JPEG, WebP, MP3, WAV and Ogg media up to 2 MiB per file and 64 MiB total expanded references. Exports include local image files and Anki sound references. Arbitrary template HTML, scripts and custom styling may be lost. Anki exports start with fresh schedules. Use a native backup for scheduling, deck settings and history.
 
 ### Card tutor
 
@@ -137,7 +151,7 @@ To recover, list snapshots with `docker compose exec backups ls /var/lib/postgre
 
 Each account can have three queued or running generation jobs. Plans waiting for approval do not use a slot.
 
-**Deck health** appears when a deck has repeated questions or active notes with at least two lapses. Practice weak cards without changing schedules. For repeated basic text questions, compare up to 40 notes at once, pick the question and schedule to keep and edit the combined answer. Other copies and their review history go to Trash. The merged note keeps only the selected source. **Undo merge** restores the last batch until you leave the deck or merge again.
+**Deck health** appears when a deck has repeated questions or active notes with at least two lapses. Practice weak cards without changing schedules or choose **Rewrite with AI** to review proposed changes to repeatedly missed cards before applying them. For repeated basic text questions, compare up to 40 notes at once, pick the question and schedule to keep and edit the combined answer. Other copies and their review history go to Trash. The merged note keeps only the selected source. **Undo merge** restores the last batch until you leave the deck or merge again.
 
 From a deck, choose **Audit deck** and confirm the model before starting. Orin checks the deck for repeated prompts and sends note text in batches to the configured model. Editable cards with two or more lapses carry a repeated-miss marker. Expand an edit to compare the original with the proposed card. Review suggested corrections, possible gaps and uncertain claims. Audit findings are suggestions and may be incorrect. Check dated facts against your sources. Only basic text cards support direct corrections. Approve or reject individual proposals or review up to 100 at once.
 
@@ -149,9 +163,11 @@ Select **Plan first** to review up to 12 topics, reorder them or edit the public
 
 Choose a difficulty or leave it automatic. **Cloze** proposes new notes with one Anki `{{c1::answer}}` blank and an explanation on the back. The normal editor still supports multiple blanks.
 
-**Attach** accepts up to eight text-based PDFs, TXT, Markdown or CSV files per request, 20 MB per file and 240,000 extracted characters in total. Scans need OCR first. Orin stores extracted text and reusable section summaries in your account’s **Documents** library. The original file stays in the browser. Deleting a document leaves material already copied to jobs and decks in place.
+Choose a saved template or preset in **Agent** to draft new notes with separate fields. Check and edit the fields before approval. In the structured note editor, **Suggest with AI** sends the current note text to the configured model. Choose **Use suggestion** to update one field, then save the note.
 
-Open a saved document to read extracted pages beside section summaries. For the original layout choose **Show original PDF** and pick the same local file. Select text in the extracted version, then choose **Highlight selection**. Orin saves one highlight per page as character offsets. **Ask** sends the selected passage or current page and question to your configured model. Answers stay in the open reader. **Draft cards from highlight** attaches the excerpt to the composer. It becomes a saved document when you send the request.
+**Attach** accepts up to eight files per request, 20 MB per file and 240,000 extracted characters in total. Supported formats include PDF, DOCX, PPTX, PNG, JPEG, TXT, Markdown and CSV. The browser reads the main text of Word documents and slides and runs English OCR locally on images and PDF pages without embedded text. Check the extracted text for recognition errors. Orin stores extracted text and reusable section summaries in your account’s **Documents** library. The original file stays in the browser. Deleting a document leaves material already copied to jobs and decks in place.
+
+Open a saved document to read extracted pages beside section summaries. For the original layout choose **Show original PDF** and pick the same local file. Select text in the extracted version, then choose **Highlight selection** or **Highlight sentence** in browsers with sentence detection. Orin saves one highlight per page as character offsets. **Ask** sends the selected passage or current page and question to your configured model. Answers stay in the open reader. **Draft cards from highlight** attaches the excerpt to the composer. It becomes a saved document when you send the request.
 
 Open **Original passage** in a document proposal to check the extracted section. On saved cards, reveal the answer and expand **Source** for the passage or web snippet. Multi-page PDFs show the section’s page range. A reference identifies the material used and does not guarantee factual support. Source excerpts are part of the note and can appear in downloaded Orin backups.
 
@@ -177,7 +193,7 @@ For independent startup, install `llama-server` on your PATH and set `ORIN_AI_MO
 
 For another OpenAI-compatible provider, set `ORIN_AI_URL` (base URL including the API version) and `ORIN_AI_MODEL` (exact model ID). The provider must support `GET /models` and `POST /chat/completions` with JSON object output. Use HTTPS outside loopback. Set `ORIN_AI_KEY` for bearer authentication or `ORIN_AI_USERNAME` and `ORIN_AI_PASSWORD` for Basic authentication. Keep credentials server-side. A remote model receives the material you submit.
 
-Development Agent requests require a loopback connection. For hosted use, choose Google sign-in or a trusted authenticating proxy that strips incoming identity headers and sets the verified user’s headers. Model startup is disabled outside development.
+Development Agent requests require a loopback connection. For hosted use, choose Google sign-in or a trusted authenticating proxy that strips incoming identity headers and sets the verified user’s headers. Starting a model requires a loopback connection to the server. Outside development, set `ORIN_AI_OPERATOR_ID` to the authorized user’s **Account ID** to allow startup from the UI. No operator setting is needed to use an already running model.
 
 ## Requirements
 
