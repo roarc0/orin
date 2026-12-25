@@ -29,11 +29,13 @@ func (h *UserHandler) GetCurrentUser(
 	return connect.NewResponse(&userv1.GetCurrentUserResponse{
 		Mode: p.Mode,
 		User: &userv1.User{
-			Theme:       u.Theme,
-			Id:          u.PublicID,
-			Email:       u.Email,
-			DisplayName: u.DisplayName,
-			CreatedAt:   timestamppb.New(u.CreatedAt),
+			Theme:          u.Theme,
+			PrimaryColor:   u.PrimaryColor,
+			SecondaryColor: u.SecondaryColor,
+			Id:             u.PublicID,
+			Email:          u.Email,
+			DisplayName:    u.DisplayName,
+			CreatedAt:      timestamppb.New(u.CreatedAt),
 		},
 	}), nil
 }
@@ -43,7 +45,7 @@ func (h *UserHandler) SetTheme(ctx context.Context, req *connect.Request[userv1.
 	if err != nil {
 		return nil, err
 	}
-	if err = h.users.SetTheme(ctx, p.Subject, req.Msg.Theme); err != nil {
+	if err = h.users.SetTheme(ctx, p.Subject, req.Msg.Theme, req.Msg.PrimaryColor, req.Msg.SecondaryColor); err != nil {
 		if errors.Is(err, users.ErrTheme) {
 			return nil, connect.NewError(connect.CodeInvalidArgument, err)
 		}

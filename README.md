@@ -15,7 +15,7 @@ Open http://localhost:5173 (frontend) or http://localhost:8080 (API).
 
 ## Google sign-in
 
-Open the account menu in the upper right. **Appearance** saves your selection to your account. **System** follows each device’s color scheme. The local development account imports its old browser theme on first use.
+Open the account menu in the upper right. **Appearance** saves your theme and colors to your account. Choose one of eight accent pairs or open **Custom colors** to set primary and secondary colors separately. **Reset colors** restores the current theme’s palette. **System** follows each device’s color scheme. The local development account imports its old browser theme on first use.
 
 1. Choose **Set up Google sign-in** in the local menu. In [Google Cloud](https://console.cloud.google.com/auth/clients), create an OAuth **Web application** for Orin. Register the exact redirect URI shown in the menu, such as `http://localhost:5175/auth/callback`. For a private installation restrict access in Google’s audience settings. Orin accepts any verified user the OAuth app permits, including access to the configured model.
 2. In the root `.env`, set `AUTH_MODE=google`, `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. Keep the secret on the server. Restart with `just dev 8082 5175` for the example above. Use the printed UI URL. If the port changed, update the registered callback. For a hosted instance set `ORIN_PUBLIC_URL` to its HTTPS origin and serve the frontend, `/auth/` and RPCs on that origin.

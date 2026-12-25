@@ -15,7 +15,7 @@ UPDATE users SET email = $2, display_name = $3, updated_at = NOW()
 WHERE id = $1 RETURNING *;
 
 -- name: SaveTheme :execrows
-UPDATE users SET theme = $2, updated_at = NOW() WHERE external_subject = $1;
+UPDATE users SET theme = $2, primary_color = $3, secondary_color = $4, updated_at = NOW() WHERE external_subject = $1;
 
 -- name: StartSession :exec
 WITH account AS (

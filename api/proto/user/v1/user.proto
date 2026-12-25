@@ -11,6 +11,8 @@ message User {
   string display_name = 3;
   google.protobuf.Timestamp created_at = 4;
   string theme = 5;
+  string primary_color = 6;
+  string secondary_color = 7;
 }
 
 message GetCurrentUserRequest {}
@@ -19,7 +21,11 @@ message GetCurrentUserResponse {
   string mode = 2;
 }
 
-message SetThemeRequest { string theme = 1; }
+message SetThemeRequest {
+  string theme = 1;
+  string primary_color = 2;
+  string secondary_color = 3;
+}
 message SetThemeResponse {}
 
 service UserService {

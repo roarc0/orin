@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"regexp"
 
 	"github.com/roarc/orin/backend/internal/auth"
 	dbsqlc "github.com/roarc/orin/backend/internal/db/sqlc"
@@ -61,15 +62,19 @@ func (s *Service) GetByPublicID(ctx context.Context, publicID string) (*dbsqlc.U
 	return &u, nil
 }
 
-var ErrTheme = errors.New("unknown theme")
+var ErrTheme = errors.New("invalid theme or color")
+var hexColor = regexp.MustCompile("^(#[0-9a-fA-F]{6})?$")
 
-func (s *Service) SetTheme(ctx context.Context, subject, theme string) error {
+func (s *Service) SetTheme(ctx context.Context, subject, theme, primary, secondary string) error {
+	if !hexColor.MatchString(primary) || !hexColor.MatchString(secondary) {
+		return ErrTheme
+	}
 	switch theme {
 	case "system", "light", "dark", "mint", "dim", "corporate", "nord", "midnight", "coffee", "rose", "amber":
 	default:
 		return ErrTheme
 	}
-	n, err := s.q.SaveTheme(ctx, dbsqlc.SaveThemeParams{ExternalSubject: subject, Theme: theme})
+	n, err := s.q.SaveTheme(ctx, dbsqlc.SaveThemeParams{ExternalSubject: subject, Theme: theme, PrimaryColor: primary, SecondaryColor: secondary})
 	if err == nil && n == 0 {
 		return sql.ErrNoRows
 	}

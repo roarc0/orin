@@ -23,14 +23,16 @@ const (
 )
 
 type User struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	Email         string                 `protobuf:"bytes,2,opt,name=email,proto3" json:"email,omitempty"`
-	DisplayName   string                 `protobuf:"bytes,3,opt,name=display_name,json=displayName,proto3" json:"display_name,omitempty"`
-	CreatedAt     *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
-	Theme         string                 `protobuf:"bytes,5,opt,name=theme,proto3" json:"theme,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	Id             string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Email          string                 `protobuf:"bytes,2,opt,name=email,proto3" json:"email,omitempty"`
+	DisplayName    string                 `protobuf:"bytes,3,opt,name=display_name,json=displayName,proto3" json:"display_name,omitempty"`
+	CreatedAt      *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	Theme          string                 `protobuf:"bytes,5,opt,name=theme,proto3" json:"theme,omitempty"`
+	PrimaryColor   string                 `protobuf:"bytes,6,opt,name=primary_color,json=primaryColor,proto3" json:"primary_color,omitempty"`
+	SecondaryColor string                 `protobuf:"bytes,7,opt,name=secondary_color,json=secondaryColor,proto3" json:"secondary_color,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *User) Reset() {
@@ -94,6 +96,20 @@ func (x *User) GetCreatedAt() *timestamppb.Timestamp {
 func (x *User) GetTheme() string {
 	if x != nil {
 		return x.Theme
+	}
+	return ""
+}
+
+func (x *User) GetPrimaryColor() string {
+	if x != nil {
+		return x.PrimaryColor
+	}
+	return ""
+}
+
+func (x *User) GetSecondaryColor() string {
+	if x != nil {
+		return x.SecondaryColor
 	}
 	return ""
 }
@@ -187,10 +203,12 @@ func (x *GetCurrentUserResponse) GetMode() string {
 }
 
 type SetThemeRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Theme         string                 `protobuf:"bytes,1,opt,name=theme,proto3" json:"theme,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	Theme          string                 `protobuf:"bytes,1,opt,name=theme,proto3" json:"theme,omitempty"`
+	PrimaryColor   string                 `protobuf:"bytes,2,opt,name=primary_color,json=primaryColor,proto3" json:"primary_color,omitempty"`
+	SecondaryColor string                 `protobuf:"bytes,3,opt,name=secondary_color,json=secondaryColor,proto3" json:"secondary_color,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *SetThemeRequest) Reset() {
@@ -226,6 +244,20 @@ func (*SetThemeRequest) Descriptor() ([]byte, []int) {
 func (x *SetThemeRequest) GetTheme() string {
 	if x != nil {
 		return x.Theme
+	}
+	return ""
+}
+
+func (x *SetThemeRequest) GetPrimaryColor() string {
+	if x != nil {
+		return x.PrimaryColor
+	}
+	return ""
+}
+
+func (x *SetThemeRequest) GetSecondaryColor() string {
+	if x != nil {
+		return x.SecondaryColor
 	}
 	return ""
 }
@@ -270,20 +302,24 @@ var File_user_v1_user_proto protoreflect.FileDescriptor
 
 const file_user_v1_user_proto_rawDesc = "" +
 	"\n" +
-	"\x12user/v1/user.proto\x12\auser.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xa0\x01\n" +
+	"\x12user/v1/user.proto\x12\auser.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xee\x01\n" +
 	"\x04User\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
 	"\x05email\x18\x02 \x01(\tR\x05email\x12!\n" +
 	"\fdisplay_name\x18\x03 \x01(\tR\vdisplayName\x129\n" +
 	"\n" +
 	"created_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x12\x14\n" +
-	"\x05theme\x18\x05 \x01(\tR\x05theme\"\x17\n" +
+	"\x05theme\x18\x05 \x01(\tR\x05theme\x12#\n" +
+	"\rprimary_color\x18\x06 \x01(\tR\fprimaryColor\x12'\n" +
+	"\x0fsecondary_color\x18\a \x01(\tR\x0esecondaryColor\"\x17\n" +
 	"\x15GetCurrentUserRequest\"O\n" +
 	"\x16GetCurrentUserResponse\x12!\n" +
 	"\x04user\x18\x01 \x01(\v2\r.user.v1.UserR\x04user\x12\x12\n" +
-	"\x04mode\x18\x02 \x01(\tR\x04mode\"'\n" +
+	"\x04mode\x18\x02 \x01(\tR\x04mode\"u\n" +
 	"\x0fSetThemeRequest\x12\x14\n" +
-	"\x05theme\x18\x01 \x01(\tR\x05theme\"\x12\n" +
+	"\x05theme\x18\x01 \x01(\tR\x05theme\x12#\n" +
+	"\rprimary_color\x18\x02 \x01(\tR\fprimaryColor\x12'\n" +
+	"\x0fsecondary_color\x18\x03 \x01(\tR\x0esecondaryColor\"\x12\n" +
 	"\x10SetThemeResponse2\xa1\x01\n" +
 	"\vUserService\x12?\n" +
 	"\bSetTheme\x12\x18.user.v1.SetThemeRequest\x1a\x19.user.v1.SetThemeResponse\x12Q\n" +

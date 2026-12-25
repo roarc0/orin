@@ -41,7 +41,7 @@
     inset: 0 0 0 auto;
     height: 100%;
     width: 60%;
-    color: color-mix(in srgb, var(--color-primary) 40%, var(--color-base-content));
+    color: color-mix(in srgb, color-mix(in srgb, var(--color-primary) 55%, var(--color-secondary)) 40%, var(--color-base-content));
     mask-image: linear-gradient(90deg, transparent, black 62%);
   }
   @media (max-width: 760px) {

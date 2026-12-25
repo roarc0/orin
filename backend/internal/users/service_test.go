@@ -66,15 +66,18 @@ func TestAccountThemes(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if err := svc.SetTheme(ctx, a.Subject, "mint"); err != nil {
+	if err := svc.SetTheme(ctx, a.Subject, "mint", "#0c22aa", "#2BAD19"); err != nil {
 		t.Fatal(err)
 	}
-	if err := svc.SetTheme(ctx, a.Subject, "invalid"); err != users.ErrTheme {
+	if err := svc.SetTheme(ctx, a.Subject, "invalid", "", ""); err != users.ErrTheme {
 		t.Fatal("accepted invalid theme")
+	}
+	if err := svc.SetTheme(ctx, a.Subject, "mint", "#abcdef", "url(foo)"); err != users.ErrTheme {
+		t.Fatal("accepted invalid color")
 	}
 	for _, p := range []auth.Principal{a, b} {
 		u, err := svc.ProvisionUser(ctx, p)
-		if err != nil || p == a && u.Theme != "mint" || p == b && u.Theme != "" {
+		if err != nil || p == a && (u.Theme != "mint" || u.PrimaryColor != "#0c22aa" || u.SecondaryColor != "#2BAD19") || p == b && (u.Theme != "" || u.PrimaryColor != "" || u.SecondaryColor != "") {
 			t.Fatal("wrong account preference", err)
 		}
 	}

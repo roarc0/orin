@@ -32,7 +32,7 @@ Squirrel paths below are relative to `~/repos/squirrel`.
 
 - [x] **Sign-in.** Follow Squirrel’s sign-in flow using Google’s stable subject ID, state and PKCE. Use revocable PostgreSQL sessions and HTTP-only cookies. Test expiry, sign-out and stale tabs.
 - [x] **Claim existing data.** The operator can move a local library to an empty Google account with `just claim-google`. Test successful transfer and rollback on conflict using a disposable database.
-- [x] **Switch accounts.** Show the active identity and synchronize account changes across tabs. Save themes by account. Block stale writes and clear local draft edits when the owner changes.
+- [x] **Switch accounts.** Show the active identity and synchronize account changes across tabs. Save each account’s theme, preset or custom primary and secondary colors. Block stale writes and clear local draft edits when the owner changes.
 - [x] **Activation.** Verify Google login, rehearse a restore and ownership transfer on a copy, then compare counts after the transfer.
 - [ ] **Isolation.** Filter by owner on the server. Test two users against every read and write, including import, export, undo, jobs and publishing. Only operators can start the model or change credentials.
 - [ ] **Privacy and limits.** Add per-user queue budgets, job retention, and account export and deletion, with cascade tests. Users share inference capacity and nothing else.

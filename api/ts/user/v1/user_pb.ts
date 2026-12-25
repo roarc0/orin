@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file user/v1/user.proto.
  */
 export const file_user_v1_user: GenFile = /*@__PURE__*/
-  fileDesc("ChJ1c2VyL3YxL3VzZXIucHJvdG8SB3VzZXIudjEidgoEVXNlchIKCgJpZBgBIAEoCRINCgVlbWFpbBgCIAEoCRIUCgxkaXNwbGF5X25hbWUYAyABKAkSLgoKY3JlYXRlZF9hdBgEIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASDQoFdGhlbWUYBSABKAkiFwoVR2V0Q3VycmVudFVzZXJSZXF1ZXN0IkMKFkdldEN1cnJlbnRVc2VyUmVzcG9uc2USGwoEdXNlchgBIAEoCzINLnVzZXIudjEuVXNlchIMCgRtb2RlGAIgASgJIiAKD1NldFRoZW1lUmVxdWVzdBINCgV0aGVtZRgBIAEoCSISChBTZXRUaGVtZVJlc3BvbnNlMqEBCgtVc2VyU2VydmljZRI/CghTZXRUaGVtZRIYLnVzZXIudjEuU2V0VGhlbWVSZXF1ZXN0GhkudXNlci52MS5TZXRUaGVtZVJlc3BvbnNlElEKDkdldEN1cnJlbnRVc2VyEh4udXNlci52MS5HZXRDdXJyZW50VXNlclJlcXVlc3QaHy51c2VyLnYxLkdldEN1cnJlbnRVc2VyUmVzcG9uc2VCLVorZ2l0aHViLmNvbS9yb2FyYy9vcmluL2FwaS9nby91c2VyL3YxO3VzZXJ2MWIGcHJvdG8z", [file_google_protobuf_timestamp]);
+  fileDesc("ChJ1c2VyL3YxL3VzZXIucHJvdG8SB3VzZXIudjEipgEKBFVzZXISCgoCaWQYASABKAkSDQoFZW1haWwYAiABKAkSFAoMZGlzcGxheV9uYW1lGAMgASgJEi4KCmNyZWF0ZWRfYXQYBCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEg0KBXRoZW1lGAUgASgJEhUKDXByaW1hcnlfY29sb3IYBiABKAkSFwoPc2Vjb25kYXJ5X2NvbG9yGAcgASgJIhcKFUdldEN1cnJlbnRVc2VyUmVxdWVzdCJDChZHZXRDdXJyZW50VXNlclJlc3BvbnNlEhsKBHVzZXIYASABKAsyDS51c2VyLnYxLlVzZXISDAoEbW9kZRgCIAEoCSJQCg9TZXRUaGVtZVJlcXVlc3QSDQoFdGhlbWUYASABKAkSFQoNcHJpbWFyeV9jb2xvchgCIAEoCRIXCg9zZWNvbmRhcnlfY29sb3IYAyABKAkiEgoQU2V0VGhlbWVSZXNwb25zZTKhAQoLVXNlclNlcnZpY2USPwoIU2V0VGhlbWUSGC51c2VyLnYxLlNldFRoZW1lUmVxdWVzdBoZLnVzZXIudjEuU2V0VGhlbWVSZXNwb25zZRJRCg5HZXRDdXJyZW50VXNlchIeLnVzZXIudjEuR2V0Q3VycmVudFVzZXJSZXF1ZXN0Gh8udXNlci52MS5HZXRDdXJyZW50VXNlclJlc3BvbnNlQi1aK2dpdGh1Yi5jb20vcm9hcmMvb3Jpbi9hcGkvZ28vdXNlci92MTt1c2VydjFiBnByb3RvMw", [file_google_protobuf_timestamp]);
 
 /**
  * @generated from message user.v1.User
@@ -42,6 +42,16 @@ export type User = Message<"user.v1.User"> & {
    * @generated from field: string theme = 5;
    */
   theme: string;
+
+  /**
+   * @generated from field: string primary_color = 6;
+   */
+  primaryColor: string;
+
+  /**
+   * @generated from field: string secondary_color = 7;
+   */
+  secondaryColor: string;
 };
 
 /**
@@ -94,6 +104,16 @@ export type SetThemeRequest = Message<"user.v1.SetThemeRequest"> & {
    * @generated from field: string theme = 1;
    */
   theme: string;
+
+  /**
+   * @generated from field: string primary_color = 2;
+   */
+  primaryColor: string;
+
+  /**
+   * @generated from field: string secondary_color = 3;
+   */
+  secondaryColor: string;
 };
 
 /**

@@ -286,3 +286,8 @@
   --radius-field: 0.75rem;
   --radius-box: 0.75rem;
 }
+
+/* Keep accent text legible even when a custom fill matches the page. */
+:root[data-custom-primary] :is(.text-primary, .btn-soft.btn-primary:not(:hover, :disabled)) {
+  color: color-mix(in oklch, var(--color-primary) 30%, var(--color-base-content));
+}
