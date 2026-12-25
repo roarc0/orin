@@ -425,7 +425,7 @@ func insertAnkiCollection(db *sql.DB, input ExportInput) error {
 	}
 	model := func(id int64, kind int, name, front, back, q, a string) map[string]any {
 		return map[string]any{"id": id, "name": name, "type": kind, "mod": now, "usn": -1, "sortf": 0, "did": 1, "latexPre": "", "latexPost": "", "req": []any{},
-			"css":   ".card { font-family: sans-serif; font-size: 22px; text-align:center } .cloze { font-weight:bold; color:#3975ce }",
+			"css":   ".card { font-family: sans-serif; font-size: 22px; text-align:center } img { max-width:100% } table { margin:auto; border-collapse:collapse } td,th { padding:.35em; border:1px solid } ul,ol { text-align:start } .cloze { font-weight:bold; color:#3975ce }",
 			"flds":  []map[string]any{field(front, 0), field(back, 1)},
 			"tmpls": []map[string]any{{"name": "Card 1", "ord": 0, "qfmt": q, "afmt": a, "bqfmt": "", "bafmt": ""}}}
 	}

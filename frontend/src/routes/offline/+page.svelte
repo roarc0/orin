@@ -51,7 +51,16 @@
         const {cards} = await reviewClient.getCards({filter:ReviewCardFilter.DUE,limit:20},{headers:{'X-Orin-Account':user.id}});
         const due = cards.filter(c => c.dueAt);
         if (!due.length) { error='No cards due right now.'; return; }
-        await save({owner:user.id,cards:due,pending:[],synced:0,skipped:0});
+        // Leave storage headroom for ratings on image-heavy downloads.
+        while (due.length) {
+          try {
+            await save({owner:user.id,cards:due,pending:[],synced:0,skipped:0});
+            break;
+          } catch (e) {
+            if (!(e instanceof DOMException) || e.name!=='QuotaExceededError' || due.length===1) throw e;
+            due.splice(Math.floor(due.length/2));
+          }
+        }
       }
       password = '';
     } catch { error = revision ? 'Could not unlock. Check your passphrase or reload.' : 'Download failed. Check sign-in, connection and free storage.'; }

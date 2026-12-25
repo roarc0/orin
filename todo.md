@@ -21,9 +21,9 @@ Squirrel paths below are relative to `~/repos/squirrel`.
 
 - [x] **Back up and restore the library.** The deck list menu and Transfer page offer verified JSON downloads and a restore preview with names and counts. Restores create new decks in one transaction. Tested recovery, name collisions, account boundaries and rollback on a failed review insert.
 - [x] **Native JSON v2.** Preserve flags, active and retired cards, schedules, last review times and review logs. Accept v1 with a warning and reject unsupported versions before writing.
-- [x] **Anki export fidelity.** Write basic and cloze models with one card per distinct deletion number. Round-trip bold, italics and restricted color spans. Test exports in Anki's importer.
+- [x] **Anki export fidelity.** Write basic and cloze models with one card per distinct deletion number. Round-trip bold, italics, restricted color spans, lists, tables, inline math and raster images. Test exports in Anki's importer.
 - [ ] **Anki transfer preview.** Show unsupported fields, templates, media and scheduling losses for individual deck exports.
-- [ ] **Richer Anki imports.** Preview deck names, sample prompts, duplicates and unsupported fields before writing. Keep safe formatting, images and audio. Show transfer history and progress.
+- [ ] **Richer Anki imports.** Preview deck names, sample prompts, duplicates and unsupported fields before writing. Extend image support to compressed media manifests and add audio. Show transfer history and progress.
 - [ ] **Scheduled backups.** Run a nightly `pg_dump` with retention (7 daily, 4 weekly), plus a monthly restore drill into a throwaway database that compares row counts. Show the last successful backup in the UI.
 - [ ] **Safe uploads.** Cap upload size, guard `.apkg` extraction against zip bombs and path traversal, and stream large files instead of buffering them in memory.
 - [ ] **Paste a batch.** Paste tab-separated question and answer pairs. Preview them, highlight duplicates, save valid rows in one operation and keep bad rows for fixing.
@@ -44,7 +44,8 @@ Squirrel paths below are relative to `~/repos/squirrel`.
 - [x] **Generation.** Summarize sections, draft cards in batches, filter duplicate questions and associate each sourced card with a summary or search snippet.
 - [x] **Durable jobs.** Save each section and batch in PostgreSQL under the owner. Reopen jobs from history, the dashboard or a URL. Support cancellation, resume and deletion. Verified recovery after a backend restart. See Squirrel’s `backend/internal/service/continuous_refresh.go`.
 - [x] **New decks.** Review, edit and select cards before creating a deck in one transaction. Test double submission and cross-account access.
-- [ ] **Full agent mode.** Add a workspace with searchable conversations, attached documents, source excerpts, a task plan and live progress beside proposed card and deck changes. Support follow-ups, cancellation, resuming after restart and explicit review before any write. Let a tutor conversation open here with the selected card and learner-approved context.
+- [x] **Agent workspace.** Search requests and replies, filter active jobs and pending approvals, reuse documents and summaries, and review live proposals beside the conversation. Follow-ups keep earlier turns.
+- [ ] **Tutor handoff.** Open a tutor conversation with the selected card and learner-approved context. Show a separate editable task plan.
 - [ ] **Draft sync.** Sync unsubmitted text edits across devices. Approvals, rejections and saved edits already persist in the account.
 - [x] **Requests and revisions.** Use a single request to plan the size and topic. Reuse saved documents and summaries. Review the conversation beside proposed additions or edits to an existing deck. Keep the original schedule and reject stale edits. Carry approved note IDs through follow-ups, propose deck descriptions and check normalized fronts across the deck.
 - [x] **Live review.** Preview complete cards as they arrive. Edit, approve or reject individually or in bulk. Save each approval immediately and reverse the addition or edit on rejection. Bulk changes are atomic. New arrivals start pending. Test partial responses, cancellation, double approval and account isolation.
@@ -56,14 +57,17 @@ Squirrel paths below are relative to `~/repos/squirrel`.
 
 ## Study
 
-- [ ] **Fast rating.** On the keyboard, Space reveals, 1–4 rates, U undoes and E edits, with a `?` overlay listing the keys. Disable shortcuts while an editor has focus. On phones, tap to reveal and swipe left for **Again** and right for **Good**, with large rating buttons within thumb reach.
+- [ ] **Fast rating.** On the keyboard, Space reveals, 1–4 rates, U undoes and E edits, with a `?` overlay listing the keys. Disable shortcuts while an editor has focus. Add tap-to-reveal alongside mobile swipes.
 - [x] **New-card limits.** Set a daily limit of new cards per deck, so a large import does not flood one day. Show remaining new cards next to due cards.
 - [x] **Stats and forecast.** Study activity, streaks, 30-day recall and a seven-day forecast by deck, with drill-down to difficult notes. Local days exclude practice and undone ratings.
 - [x] **Leech rescue.** List cards with repeated lapses, and offer to split, rewrite (optionally with the agent) or pause each one.
 - [x] **Card browser and quick search.** Use ⌘K to search both sides, decks and jobs. Filter by schedule, type, status or repeated fronts. Edit in a drawer and undo bulk moves, replacements, flags, suspension and trash.
 - [x] **Study tools.** Standard review, reverse sides, listening, typing and local read-aloud with per-deck voice overrides. Keep the same underlying notes. Display formatting and tutor edits during review.
 - [ ] **Templates.** Support note types beyond basic and cloze, and keep imported fields intact on edit and export.
-- [ ] **Later.** Offline installable study with idempotent sync, and an opt-in FSRS simulation with a rollback path.
+- [x] **Custom sessions.** Set a goal, limit by count or time, choose a topic and practice weak or recently missed cards.
+- [x] **Scheduling.** Opt in to FSRS, compare projected returns at a chosen retention, or switch back to Classic without rewriting due dates.
+- [x] **Offline review.** Installable app, encrypted card downloads, stale-rating checks on reconnect, four ratings and mobile swipes.
+- [x] **Visual editor.** Format, add images, tables, lists and formulas, and preview both sides before saving.
 
 ## Experience polish
 

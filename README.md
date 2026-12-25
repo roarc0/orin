@@ -25,13 +25,13 @@ Open the account menu in the upper right. **Appearance** saves your theme and co
 
 Back up PostgreSQL and verify that the backup restores before transferring ownership. In the empty Google account, verify the email and copy the **Account ID** from the menu. Run `just claim-google ACCOUNT_ID` on the server with the original `DEV_AUTH_SUBJECT` and the same database. Reload Orin.
 
-This command moves the local decks with their notes, schedules, review history, undo state, transfers and agent jobs in one transaction. The local theme carries over if the destination has no preference. The command refuses to merge into a nonempty library. Signing in alone never moves data.
+This command moves the local decks with their notes, schedules, review history, undo state, transfers and agent jobs in one transaction. The local theme and study settings carry over where the destination has no preference. The command refuses to merge into a nonempty library. Signing in alone never moves data.
 
 ## Deck library
 
 Use the deck menu to pin a deck, archive it or make a copy with a fresh schedule. Archived decks stay in backups and leave the daily queue. **Rename and style** also lets you assign comma-separated topics and set **New cards / day**. Leave it empty for unlimited, or use zero to pause introductions. A first logged review spends one slot, including Again. Undo returns it. The limit resets at midnight in the time zone saved with the setting. Practice stays available.
 
-The daily ring compares today's reviews with reviews plus cards due now. The time estimate assumes 15 seconds per card. **Learning** covers previously studied cards with fewer than two consecutive successful reviews. **Mature** measures the share with a successful review and an interval of at least 21 days. Topic filters narrow the library list. The daily session covers all active decks.
+The daily ring tracks your daily goal. Without a goal it compares today's reviews with reviews plus cards due now. The time estimate assumes 15 seconds per card. **Learning** covers previously studied cards with fewer than two consecutive successful reviews. **Mature** measures the share with a successful review and an interval of at least 21 days. Topic filters narrow the library list. The daily session covers all active decks.
 
 ## Daily review
 
@@ -43,7 +43,19 @@ Every revealed card asks for a rating, including in practice and when retrying m
 
 Press **F** or choose **Flag for edit** to keep studying and fix the note later. Flagged notes appear in the session summary and on **Review**. Saving an edit clears the flag. All blanks on a note share the same flag.
 
-The last unfinished session can be resumed from **Decks** on this browser. Orin stores the current page of card IDs, mode and progress per account. It rechecks the queue on resume. Typed drafts, last-rating undo and the missed-card retry list stay in the open review tab.
+The last unfinished standard, practice or quick session can be resumed from **Decks** on this browser. Orin stores the current page of card IDs, mode and progress per account. It rechecks the queue on resume. Typed drafts, last-rating undo and the missed-card retry list stay in the open review tab.
+
+### Custom sessions and scheduling
+
+In **Review → Custom session**, set a card count or a time limit and optionally choose a deck topic. **Due now** updates the schedule. **Weak cards** uses cards missed at least twice and **Recent mistakes** uses misses from the last seven days. Both are practice. The timer pauses in hidden tabs and waits for the current rating before ending the session. Custom sessions stay in the open tab.
+
+**Goal & scheduling** saves a daily review goal and scheduler per account. Classic remains the default. FSRS uses the library's default weights and replays each card’s logged ratings. Cards without logs start fresh. The comparison counts how many of the next 100 due cards would return within 7 and 30 days if rated Good today. Each card counts once per window. Changing retention or switching back to Classic affects future ratings only. Existing due dates stay in place.
+
+### Offline and mobile
+
+Use the production build on HTTPS or localhost. Install Orin from your browser menu if supported. Under **Review → Offline review**, save up to 20 due cards with a passphrase. Storage space can reduce this count. One encrypted download is available per browser profile. Keep the passphrase and site data until you have synced.
+
+Open **/offline** to unlock the download, including after a restart. Swipe the revealed card left for Again or right for Good, or use any of the four buttons. Ratings sync while this page is unlocked and online. Sign in with the original account if needed. The server uses sync time and skips cards whose due date changed. Remove the download after sync to prepare a new one.
 
 ### Study tools and Anki
 
@@ -51,7 +63,7 @@ Standard review is the default for every subject. Choose **Reverse sides** or **
 
 The speaker opens local voice and speed controls. Automatic selection uses an available on-device detector, script hints and finally the browser language. For short or ambiguous text, choose the voice manually. Orin remembers it on this device for that deck, account and side. Without a local voice the other modes still work.
 
-Select text in the editor and use **B**, **I** or a color dot. The preview renders a restricted set of Anki field tags. A separate line beginning with `Pronunciation: ` provides an optional reading. These remain ordinary front and back fields. Anki packages keep basic and cloze prompts with fresh schedules. Use a native backup for scheduling, deck settings and history. Custom templates, media and arbitrary HTML styles are outside this subset.
+Select text in the editor and use **B**, **I** or a color dot. Insert a list, a table or a LaTeX formula and check the live preview. Drop, paste or upload a small PNG, JPEG or WebP. Orin scales uploaded images to at most 1200 pixels and stores them as JPEG. Anki exports include numbered image files. Imports support raster images up to 1 MiB each and 64 MiB total in packages with a JSON media manifest. A separate line beginning with `Pronunciation: ` provides an optional reading. These remain ordinary front and back fields. Anki packages keep basic and cloze prompts with fresh schedules. Use a native backup for scheduling, deck settings and history. Custom templates, audio and arbitrary HTML styles are outside this subset.
 
 ### Card tutor
 
@@ -85,7 +97,7 @@ Open **Agent** and describe what you want in one request. Include a count if you
 
 **Web** is opt-in and separate from documents. The model turns your request into a short query for English Wikipedia, or Google via Serper if you set `ORIN_SERPER_API_KEY`. Avoid private information in web requests. Orin shows the query and snippets, and flags missing results. Check generated answers even when links are available.
 
-Orin saves completed steps in PostgreSQL. Reopen jobs from **Decks** or **Agent → History**. After a server restart, the interrupted step can resume after its 30-second lease expires. Cancelled and failed jobs keep progress for manual retry. Changing the model or endpoint pauses existing work until you restore the original settings and retry.
+Orin saves completed steps in PostgreSQL. Reopen jobs from **Decks** or **Agent → Conversations**. Search earlier messages, replies or deck names and filter running jobs or pending approvals. Find reusable documents by filename below the request box. After a server restart, the interrupted step can resume after its 30-second lease expires. Cancelled and failed jobs keep progress for manual retry. Changing the model or endpoint pauses existing work until you restore the original settings and retry.
 
 Open **Agent inbox** on the deck list to see pending drafts, or use a deck’s pending badge to review just that deck. Expand a card to compare possible duplicates, read the source summary or edit the proposal. With a card row focused, use ↑ and ↓ to move, **A** to approve, **R** to reject and **E** to edit. The decision shortcuts only act on pending cards.
 

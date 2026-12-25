@@ -4,6 +4,7 @@
   import { plain } from '#lib/format.ts';
   import { clozeIds } from '#lib/cloze.ts';
   import ClozePrompt from './ClozePrompt.svelte';
+  import RichField from './RichField.svelte';
   import Plus from '@lucide/svelte/icons/plus';
 
   let {
@@ -18,7 +19,6 @@
     oncancel?: () => void;
   } = $props();
 
-  import RichField from './RichField.svelte';
   let front = $state(untrack(() => edit?.front ?? ''));
   let back = $state(untrack(() => edit?.back ?? ''));
   let frontEl:RichField;
