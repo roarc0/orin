@@ -4,11 +4,40 @@ set dotenv-load
 default:
     @just --list
 
-# Start all services (db + backend + frontend); Ctrl-C stops everything
-# Busy ports are skipped to the next free one; preferred ports: just dev 8090 5180
-dev api_port=env("PORT", "8080") ui_port="5173":
+alias run := dev
+
+# First run creates .env and installs frontend packages.
+# Busy ports are skipped to the next free one; preferred ports: just run 8090 5180
+# The UI port defaults to the one in ORIN_PUBLIC_URL with Google sign-in, else 5173.
+# Start everything (db + backend + frontend); Ctrl-C stops it all
+dev api_port=env("PORT", "8080") ui_port="":
     #!/usr/bin/env bash
     set -euo pipefail
+    if [ ! -f .env ]; then
+        echo "Creating .env from .env.example"
+        cp .env.example .env
+        # Restart so just loads the new file
+        exec {{quote(just_executable())}} dev {{quote(api_port)}} {{quote(ui_port)}}
+    fi
+    for tool in docker go npm; do
+        command -v $tool >/dev/null || { echo "Missing $tool. See Requirements in README.md"; exit 1; }
+    done
+    if ! docker info >/dev/null 2>&1; then
+        if [ "$(uname)" = Darwin ]; then
+            echo "Starting Docker..."
+            open -ga Docker || true
+            for _ in $(seq 60); do docker info >/dev/null 2>&1 && break; sleep 2; done
+        fi
+        docker info >/dev/null 2>&1 || { echo "Docker is not running. Start it and retry"; exit 1; }
+    fi
+    if [ ! -f frontend/node_modules/.package-lock.json ] || [ frontend/package-lock.json -nt frontend/node_modules/.package-lock.json ]; then
+        echo "Installing frontend packages..."
+        (cd frontend && npm ci --no-audit --no-fund)
+    fi
+    WANT_UI_PORT={{quote(ui_port)}}
+    if [[ -z "$WANT_UI_PORT" && "${AUTH_MODE:-}" == google && "${ORIN_PUBLIC_URL:-}" =~ ^http://localhost:([0-9]+)$ ]]; then
+        WANT_UI_PORT=${BASH_REMATCH[1]}
+    fi
     free_port() {
         local p=$1
         while lsof -nP -iTCP:$p -sTCP:LISTEN >/dev/null 2>&1; do p=$((p + 1)); done
@@ -25,7 +54,7 @@ dev api_port=env("PORT", "8080") ui_port="5173":
     done
     pkill -f "$PWD/backend/tmp/main" 2>/dev/null || true
     API_PORT=$(free_port {{api_port}})
-    UI_PORT=$(free_port {{ui_port}})
+    UI_PORT=$(free_port "${WANT_UI_PORT:-5173}")
     export PORT=$API_PORT VITE_API_URL=http://localhost:$API_PORT
     if [[ "${AUTH_MODE:-}" == google ]]; then
         export ORIN_PUBLIC_URL="${ORIN_PUBLIC_URL:-http://localhost:$UI_PORT}"
@@ -33,6 +62,17 @@ dev api_port=env("PORT", "8080") ui_port="5173":
         if [[ "$ORIN_PUBLIC_URL" != "http://localhost:$UI_PORT" ]]; then
             echo "Google sign-in uses $ORIN_PUBLIC_URL. Check the UI port and registered callback."
         fi
+    fi
+    # Reuse the configured model server, or start one if nothing is listening.
+    # Squirrel only accepts servers it launched, so let it start the shared one.
+    export ORIN_AI_AUTOSTART="${ORIN_AI_AUTOSTART:-1}"
+    AI_URL=http://127.0.0.1:7342/v1
+    SQUIRREL=""
+    if [[ "$ORIN_AI_AUTOSTART" == 1 && "${ORIN_AI_URL:-$AI_URL}" == "$AI_URL" && "${ORIN_AI_MODEL:-gemma-4-12b-it}" == gemma-4-12b-it \
+        && -z "${ORIN_AI_MODEL_FILE:-}" && -f ../squirrel/data/models/gemma-4-12B-it-qat-UD-Q4_K_XL.gguf ]] \
+        && grep -q '^ai-start' ../squirrel/justfile 2>/dev/null && ! curl -s -m 3 -o /dev/null "$AI_URL/models"; then
+        SQUIRREL=1
+        export ORIN_AI_AUTOSTART=0
     fi
     docker compose up -d --wait db backups
     cleanup() {
@@ -47,6 +87,10 @@ dev api_port=env("PORT", "8080") ui_port="5173":
     trap cleanup INT TERM EXIT
     (cd backend && go run github.com/air-verse/air@latest 2>&1 | sed 's/^/[backend]  /') &
     BACKEND=$!
+    if [[ -n "$SQUIRREL" ]]; then
+        # A clean environment keeps Orin's settings and secrets out of Squirrel
+        (cd ../squirrel && env -i HOME="$HOME" PATH="$PATH" {{quote(just_executable())}} ai-start 2>&1 | sed 's/^/[model]    /') &
+    fi
     (unset GOOGLE_CLIENT_SECRET GOOGLE_CLIENT_ID ORIN_AI_KEY ORIN_AI_PASSWORD ORIN_SERPER_API_KEY DATABASE_URL; cd frontend && npm run dev -- --port $UI_PORT --strictPort 2>&1 | sed 's/^/[frontend] /') &
     FRONTEND=$!
     echo ""

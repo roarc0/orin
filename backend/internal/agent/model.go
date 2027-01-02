@@ -35,7 +35,8 @@ type Provider struct {
 	startingUntil                                             time.Time
 }
 
-func FromEnv(dev bool) (*Provider, error) {
+// FromEnv looks for a local model file only when allowStart is true.
+func FromEnv(allowStart bool) (*Provider, error) {
 	endpoint := strings.TrimRight(os.Getenv("ORIN_AI_URL"), "/")
 	if endpoint == "" {
 		endpoint = defaultEndpoint
@@ -56,7 +57,7 @@ func FromEnv(dev bool) (*Provider, error) {
 	if p.model == "" {
 		p.model = defaultModel
 	}
-	if dev && u.Scheme == "http" && u.Hostname() == "127.0.0.1" && u.Port() != "" && u.Path == "/v1" && p.key == "" && p.username == "" {
+	if allowStart && u.Scheme == "http" && u.Hostname() == "127.0.0.1" && u.Port() != "" && u.Path == "/v1" && p.key == "" && p.username == "" {
 		p.file = os.Getenv("ORIN_AI_MODEL_FILE")
 		if p.file == "" && p.model == defaultModel {
 			home, _ := os.UserHomeDir()

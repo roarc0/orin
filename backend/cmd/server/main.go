@@ -76,9 +76,19 @@ func main() {
 	reviewSvc := reviews.NewService(q)
 	transferSvc := transfers.NewService(sqlDB)
 
-	provider, err := agent.FromEnv(cfg.AuthMode == "dev")
+	autostart := os.Getenv("ORIN_AI_AUTOSTART") == "1"
+	provider, err := agent.FromEnv(cfg.AuthMode == "dev" || autostart)
 	if err != nil {
 		log.Fatal().Err(err).Msg("invalid agent configuration")
+	}
+	if autostart {
+		// Status reuses a running server and only starts one on a free port.
+		m := provider.Status(ctx, true)
+		event := log.Info()
+		if m.Status != "ready" && m.Status != "starting" {
+			event = log.Warn()
+		}
+		event.Str("status", m.Status).Str("model", m.Name).Str("endpoint", m.Endpoint).Msg("agent model")
 	}
 	agentSvc := agent.New(sqlDB, provider)
 	go agentSvc.Run(ctx)

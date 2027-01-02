@@ -7,18 +7,17 @@ Inspired by Anki, built for teams and self-hosters.
 ## Quick Start
 
 ```bash
-cp .env.example .env
-just dev
+just run
 ```
 
-Open http://localhost:5173 (frontend) or http://localhost:8080 (API).
+This starts PostgreSQL, backups, the backend, the frontend and the local model if [configured](#model-setup). The first run also creates `.env` and installs frontend packages. Open the printed UI URL, normally http://localhost:5173. Ctrl-C stops everything except the model.
 
 ## Google sign-in
 
 Open the account menu in the upper right. **Appearance** saves your theme and colors to your account. Choose one of eight accent pairs or open **Custom colors** to set primary and secondary colors separately. **Reset colors** restores the current theme’s palette. **System** follows each device’s color scheme. The local development account imports its old browser theme on first use.
 
 1. Choose **Set up Google sign-in** in the local menu. In [Google Cloud](https://console.cloud.google.com/auth/clients), create an OAuth **Web application** for Orin. Register the exact redirect URI shown in the menu, such as `http://localhost:5175/auth/callback`. For a private installation restrict access in Google’s audience settings. Orin accepts any verified user the OAuth app permits, including access to the configured model.
-2. In the root `.env`, set `AUTH_MODE=google`, `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. Keep the secret on the server. Restart with `just dev 8082 5175` for the example above. Use the printed UI URL. If the port changed, update the registered callback. For a hosted instance set `ORIN_PUBLIC_URL` to its HTTPS origin and serve the frontend, `/auth/` and RPCs on that origin.
+2. In the root `.env`, set `AUTH_MODE=google`, `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. Keep the secret on the server. Set `ORIN_PUBLIC_URL=http://localhost:5175` for the example above and restart with `just run`, which uses that UI port. Use the printed UI URL. If the port changed, update the registered callback. For a hosted instance set `ORIN_PUBLIC_URL` to its HTTPS origin and serve the frontend, `/auth/` and RPCs on that origin.
 3. Choose **Sign in with Google**. The account menu shows your identity and offers **Switch account** and **Sign out**. Orin uses [Google’s stable subject identifier](https://developers.google.com/identity/openid-connect/openid-connect). Each Google identity starts with an empty library. The browser holds an HTTP-only session cookie for up to 30 days. Sign-out revokes that browser session and resets open tabs. Background jobs stay with their owner.
 
 ### Privacy and data
@@ -187,9 +186,9 @@ After generation, use **Send follow-up** to ask for more cards or revise a speci
 
 ### Model setup
 
-Orin checks `http://127.0.0.1:7342/v1/models` for `gemma-4-12b-it` by default. If Squirrel already runs that model, open **Agent** and look for **Online**. Both apps can use the same endpoint. Requests may queue while the other app is generating.
+Orin checks `http://127.0.0.1:7342/v1/models` for `gemma-4-12b-it` by default. If Squirrel already runs that model, open **Agent** and look for **Online**. Both apps can use the same endpoint. `just run` uses a server already running there and otherwise starts one, through the sibling Squirrel checkout if it has the model so both apps can share it. Set `ORIN_AI_AUTOSTART=0` to disable this. Requests may queue while the other app is generating.
 
-For independent startup, install `llama-server` on your PATH and set `ORIN_AI_MODEL_FILE` in the root `.env` to an existing GGUF. For the default model, Orin also checks for `gemma-4-12B-it-qat-UD-Q4_K_XL.gguf` in `~/.local/share/orin/models` and the sibling Squirrel checkout's `data/models`. Restart `just dev` after configuration changes. **Start local model** appears for an available loopback port with no configured credentials. Orin leaves the process running when it exits. When Orin starts the model first, point Squirrel at the shared endpoint and disable its own auto-start.
+For independent startup, install `llama-server` on your PATH and set `ORIN_AI_MODEL_FILE` in the root `.env` to an existing GGUF. For the default model, Orin also checks for `gemma-4-12B-it-qat-UD-Q4_K_XL.gguf` in `~/.local/share/orin/models` and the sibling Squirrel checkout's `data/models`. Restart `just run` after configuration changes. **Start local model** appears for an available loopback port with no configured credentials. Orin leaves the process running when it exits. When Orin starts the model first, point Squirrel at the shared endpoint and disable its own auto-start.
 
 For another OpenAI-compatible provider, set `ORIN_AI_URL` (base URL including the API version) and `ORIN_AI_MODEL` (exact model ID). The provider must support `GET /models` and `POST /chat/completions` with JSON object output. Use HTTPS outside loopback. Set `ORIN_AI_KEY` for bearer authentication or `ORIN_AI_USERNAME` and `ORIN_AI_PASSWORD` for Basic authentication. Keep credentials server-side. A remote model receives the material you submit.
 
@@ -207,7 +206,7 @@ Development Agent requests require a loopback connection. For hosted use, choose
 ## Development
 
 ```bash
-just dev         # start everything (see Justfile for details)
+just run         # start everything (same as just dev)
 just test        # run backend tests
 just verify      # disposable PostgreSQL, Go tests and vet, frontend checks, tests and build
 just evaluate    # local Gemma exercises, see docs/agent-evaluation.md
