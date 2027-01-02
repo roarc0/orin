@@ -1,8 +1,8 @@
 <script lang="ts">
   import { invalidateAll } from '$app/navigation';
-  import ArrowRight from '@lucide/svelte/icons/arrow-right';
+  import { page } from '$app/state';
   import Plan from './Plan.svelte';
-  import DailyActions from '#lib/components/DailyActions.svelte';
+  import SessionSetup from './SessionSetup.svelte';
   import EmptyState from '#lib/components/EmptyState.svelte';
   import PageHeader from '#lib/components/PageHeader.svelte';
   import FlaggedNotes from '#lib/components/FlaggedNotes.svelte';
@@ -11,11 +11,9 @@
 
   let { data }: { data: PageData } = $props();
   const deck = $derived(data.decks?.find(d => d.id === data.deckId));
-  const dueDecks = $derived(data.decks?.filter(d => d.dueCount) ?? []);
-  const due = $derived(dueDecks.reduce((sum, d) => sum + d.dueCount, 0));
 </script>
 
-<svelte:head><title>{deck?.name ?? (data.session ? 'Daily review' : 'Review')} | Orin</title></svelte:head>
+<svelte:head><title>{deck?.name ?? (data.session === 'smart' ? 'Study session' : data.session ? 'Daily review' : 'Review')} | Orin</title></svelte:head>
 
 {#if !data.decks}
   <div class="alert" role="alert">
@@ -38,34 +36,15 @@
   {/key}
 {:else}
   <section class="mx-auto max-w-3xl space-y-5">
-    {#if due}
-      <PageHeader eyebrow="Today" title={due === 1 ? '1 card due' : due + ' cards due'}
-        description={dueDecks.length > 1 ? 'Mix cards from ' + dueDecks.length + ' decks or choose one below.' : 'Review at your own pace.'}>
-        {#snippet actions()}<DailyActions {due} />{/snippet}
-      </PageHeader>
-    {:else}
-      <PageHeader eyebrow="Today" title="Nothing due" description="Practice leaves your schedule unchanged." />
-    {/if}
-    <Plan decks={data.decks}/>
-    <a href="/offline" data-sveltekit-reload class="btn btn-soft w-full">Offline review · Save or sync cards</a>
-    <h2 class="pt-3 text-lg font-semibold">Choose a deck</h2>
-    <div class="surface divide-y divide-base-300 rounded-2xl">
-      {#each data.decks as d (d.id)}
-        <div class="flex items-center justify-between gap-3 p-4 sm:p-5">
-          <div class="min-w-0">
-            <h2 class="font-semibold [overflow-wrap:anywhere]">{d.name}</h2>
-            <p class="mt-1 text-sm text-base-content/65">{d.cardCount ? (d.dueCount ? d.dueCount + ' due now' : 'Caught up') : 'No cards yet'}</p>
-          </div>
-          {#if d.cardCount}
-            <a class={['btn shrink-0 btn-primary', { 'btn-soft': !d.dueCount }]} href="/review?deck={d.id}{d.dueCount ? '' : '&practice=1'}">
-              {d.dueCount ? 'Study' : 'Practice'} <ArrowRight size={16} />
-            </a>
-          {:else}
-            <a class="btn" href="/decks/{d.id}">Add note</a>
-          {/if}
-        </div>
-      {/each}
-    </div>
+    <PageHeader eyebrow="Today" title="What do you want to study?" description="Pick a length that fits your day. You can stop or continue when it’s up." />
+    <SessionSetup decks={data.decks} owner={page.data.user!.id}/>
+    <details>
+      <summary class="btn btn-ghost w-full">More ways to study</summary>
+      <div class="mt-3 space-y-3">
+        <Plan decks={data.decks}/>
+        <a href="/offline" data-sveltekit-reload class="btn btn-soft w-full">Offline review · Save or sync cards</a>
+      </div>
+    </details>
     <FlaggedNotes decks={data.decks} />
   </section>
 {/if}

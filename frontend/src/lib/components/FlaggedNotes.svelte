@@ -7,6 +7,7 @@
   import type { Note } from '$api/note/v1/note_pb.js';
   import { noteClient } from '#lib/api/client.ts';
   import ClozePrompt from './ClozePrompt.svelte';
+  import CardTutor from './CardTutor.svelte';
   import NoteEditor from './NoteEditor.svelte';
 
   let { decks, deckId, onresolved, onrefresh }: {
@@ -44,6 +45,14 @@
     editing = null;
   }
 
+  // Repeated misses suspend and flag a note. Editing or unflagging brings it back.
+  const paused = (n: Note) => n.suspended && n.lapses >= 8;
+
+  function rescued(id: string) {
+    notes = notes.filter(n => n.id !== id);
+    message = 'Card updated and back in your reviews.';
+  }
+
   async function unflag(note: Note) {
     busy = true;
     try {
@@ -66,8 +75,8 @@
       <ul class="surface divide-y divide-base-300">
         {#each notes as note (note.id)}
           {const f = $derived(note.fields)}
-          <li class="flex items-center gap-2 p-3 sm:p-4">
-            <div class="min-w-0 flex-1">
+          <li class="flex flex-wrap items-center gap-2 p-3 sm:p-4">
+            <div class="min-w-0 flex-1 basis-48">
               {#if !deckId}<p class="truncate text-sm text-base-content/65">{decks.find(d => d.id === note.deckId)?.name}</p>{/if}
               <p class="line-clamp-2 font-medium [overflow-wrap:anywhere]">
                 {#if note.cardTypeId === 'cloze'}
@@ -76,9 +85,11 @@
                   <CardText text={f.front || f.field_1 || f.text || ""}/>
                 {/if}
               </p>
+              {#if paused(note)}<p class="mt-1 text-xs text-base-content/70">Paused after {note.lapses} misses. A clearer version may help.</p>{/if}
             </div>
-            <button class="btn btn-soft btn-primary" disabled={busy} onclick={() => editing = note}>Edit</button>
-            <button class="btn btn-ghost" disabled={busy} onclick={() => unflag(note)}>Unflag</button>
+            {#if paused(note)}<CardTutor card={{id:note.hardestCardId,fields:note.fields,cardType:note.cardTypeId}} lapses={note.lapses} onedit={rescued}/>{/if}
+            <button class="btn btn-soft btn-primary btn-sm" disabled={busy} onclick={() => editing = note}>Edit</button>
+            <button class="btn btn-ghost btn-sm" disabled={busy} onclick={() => unflag(note)}>{paused(note) ? 'Resume' : 'Unflag'}</button>
           </li>
         {/each}
       </ul>

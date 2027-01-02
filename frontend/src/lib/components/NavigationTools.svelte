@@ -21,6 +21,7 @@
   const jobs=$derived(activity.jobs.filter(j=>isActive(j)||j.pending||j.status==='planned'));
   const term=$derived(query.trim().toLowerCase());
   const actions=$derived([
+    ['Start a study session','/review'],
     ['Study 10 due cards','/review?session=quick'],
     ['Custom session & scheduling','/review'],
     ['Create a deck','/decks?create=1'],

@@ -40,7 +40,7 @@ Choose **Topics** to assign a topic to several decks, rename it or pick its colo
 
 Move a deck or note to Trash and use **Undo** within ten seconds. Later, restore a deck from **Decks → Trash** or a note from **Browse → Trash**. Restore the deck first if both are in Trash. Schedules and review history survive. Trash has no automatic expiry.
 
-The daily ring tracks your daily goal. Without a goal it compares today's reviews with reviews plus cards due now. The time estimate assumes 15 seconds per card. **Learning** covers previously studied cards with fewer than two consecutive successful reviews. **Mature** measures the share with a successful review and an interval of at least 21 days. Topic filters narrow the library list. The daily session covers all active decks.
+The daily ring tracks your daily goal. It is hidden when no goal is set. **Queue details** shows how many cards are waiting. **Learning** covers previously studied cards with fewer than two consecutive successful reviews. **Mature** measures the share with a successful review and an interval of at least 21 days. Topic filters narrow the library list. The daily session covers all active decks.
 
 Use **Mask image** on a deck page to hide labels on a diagram. Draw up to 12 boxes or enter coordinates. Each box creates one basic card with a masked JPEG on the front and the original diagram plus an optional label on the back. Other labels remain visible. These export as regular Anki image cards. The boxes are baked into the image.
 
@@ -54,7 +54,15 @@ Choose **Plan for an exam** on Decks to set one active deck and target date per 
 
 **Coach picks** offers up to ten practice cards across active decks. It checks the last four scheduled ratings in the past 30 days, weighting recent misses and Again more heavily. Two consecutive Good or Easy ratings clear the recommendation. Practice leaves your schedule and recommendations unchanged.
 
-Open **Decks** or **Review** to study due cards across your decks. With more than ten due, choose **Study 10** for a short session or **Review all** to work through the queue. Previously studied cards come first. To focus on one subject, use **Study** on its deck.
+Open **Review**, pick one or more decks and a length from 1 to 100 minutes. Orin remembers the choice on this device. The session shows the time studied instead of the number of cards waiting. When you reach the goal, stop or add 5 or 10 minutes. The timer pauses in hidden tabs and lets you finish the current card.
+
+Orin picks the cards for a timed session:
+
+- **Due cards** come first, as in Anki. Troublesome cards (recently rated Again or Hard, or missed at least twice), regular reviews and new cards are interleaved. Regular reviews start with the most overdue relative to their interval, similar to Anki's relative overdueness order. Daily new-card limits apply.
+- **Missed cards** return about five cards later, up to twice per session.
+- **Early refreshers** appear after every six due cards and fill the session when nothing is due. They are sampled at random, and each miss makes a card more likely to appear. Easy cards still show up occasionally.
+
+Second tries and early refreshers are practice. Only the first answer to a due card changes its schedule. To work through one deck without a time goal, use **Study** on that deck.
 
 Tap a card or press **Space** to reveal an answer. Press **1–4** to rate it from Again to Easy. Each rating shows the interval calculated for that card. After rating, select **Undo** or press **U** or **Z** to change the last rating, including on the summary screen. This restores the original schedule and brings the answer back. A newer rating in another tab replaces the previous undo.
 
@@ -64,13 +72,15 @@ Use **?** for shortcuts and **E** or the pencil to edit a note in place. The edi
 
 Press **F** or choose **Flag for edit** to keep studying and fix the note later. Flagged notes appear in the session summary and on **Review**. Saving an edit clears the flag. All blanks on a note share the same flag.
 
+A note is suspended and flagged when one of its cards reaches eight misses, then again every four misses. This works like Anki's leeches, but covers every card on the note. **Rescue** in the flagged list asks the model for a clearer version, which you approve or reject. Approving it, saving an edit or choosing **Resume** returns the note to your reviews. **Undo** right after the rating also resumes it.
+
 Choose **Resume** on **Decks** to continue the last session on another device signed in to the same Orin server and account. This includes quick, custom and practice sessions. Wait for **Synced** before switching. Starting a new session replaces the previous bookmark. Orin saves card IDs, mode, elapsed time at checkpoints, ratings, the unfinished typed answer and the most recent undo reference. It loads current card contents and checks that the rating can still be undone. After finishing, **Retry missed** remains available from Decks until you complete it or start another session.
 
 An outdated tab pauses sync if another device has saved changes. Return to Decks to resume the newer session. Browser storage keeps a fallback bookmark without typed answers. Offline packs have their own sync flow.
 
 ### Custom sessions and scheduling
 
-In **Review → Custom session**, set a card count or a time limit and optionally choose a deck topic. **Due now** updates the schedule. **Weak cards** uses cards missed at least twice and **Recent mistakes** uses misses from the last seven days. Both are practice. The timer pauses in hidden tabs and waits for the current rating before ending the session.
+In **Review → More ways to study**, set a card count or a time limit and optionally choose a deck topic. **Due now** updates the schedule. **Weak cards** uses cards missed at least twice and **Recent mistakes** uses misses from the last seven days. Both are practice. The timer pauses in hidden tabs and waits for the current rating before ending the session.
 
 **Goal & scheduling** saves a daily review goal and scheduler per account. Classic remains the default. FSRS uses the library's default weights and replays each card’s logged ratings. Cards without logs start fresh. The comparison counts how many of the next 100 due cards would return within 7 and 30 days if rated Good today. Each card counts once per window. Changing retention or switching back to Classic affects future ratings only. Existing due dates stay in place.
 
@@ -124,7 +134,7 @@ Open **Stats** for daily reviews, current streak, 30-day recall and the next sev
 
 ## Card browser
 
-Open the command palette with **⌘K** or **Ctrl+K** outside a study session. Jump to a deck, study it, audit it, start an Agent request or search cards. **Agent activity** shows background jobs and pending approvals. On mobile, **Study 10** starts a quick session. Find **Import, export & backup** in the account menu. **Difficult** means at least two lapses. **Duplicates** compares fronts across decks after normalizing punctuation, case and whitespace. Use **Filters** for card type, due date, interval, ease and lapses.
+Open the command palette with **⌘K** or **Ctrl+K** outside a study session. Jump to a deck, study it, audit it, start an Agent request or search cards. **Agent activity** shows background jobs and pending approvals. On mobile, **Study** opens the session setup. **Study 10 due cards** in the palette starts a quick session. Find **Import, export & backup** in the account menu. **Difficult** means at least two lapses. **Duplicates** compares fronts across decks after normalizing punctuation, case and whitespace. Use **Filters** for card type, due date, interval, ease and lapses.
 
 Each row represents a note and all its cloze siblings. Use ↑ and ↓ to move and Enter to open the editor. To change the number of blanks, edit in the deck. Select up to 40 notes on the current page to flag, suspend, move, replace text or move to trash. Preview replacements before applying. **Undo** reverses the last browser change while the page is open. If a selected note changed elsewhere, the whole batch is canceled. **Trash** lets you restore notes while the deck exists. If the whole deck is in Trash, restore it from **Decks → Trash** first.
 

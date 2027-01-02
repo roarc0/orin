@@ -7,10 +7,13 @@ export function topicColor(name:string, colors:Record<string,string>={}) {
   return 'oklch(65% 0.16 '+hash%360+')';
 }
 
+// The "smart" focus is the timed daily session. Only it can span several chosen decks.
+export type CustomSession = {focus:string;topic:string;minutes:number;count:number;decks?:string[]};
+
 // Keep card contents off disk. Resume fetches current, account-scoped fields again.
 export type Bookmark = {
   deck:string; practice:boolean; quick:boolean; completed:number; ratings:number[];
-  custom?:{focus:string;topic:string;minutes:number;count:number}|null;
+  custom?:CustomSession|null; extra?:number;
   typed?:string; missed?:string[]; retrying?:boolean;
   last?:{card:string;rating:number;id:string;next:string};
   elapsed?:number; ids:string[]; offset:string; revealed:boolean; mode:string;
@@ -35,13 +38,21 @@ export function parseBookmark(payload:string): Bookmark|undefined {
       || typeof row.deck!=='string' || typeof row.offset!=='string' || typeof (row.typed??'')!=='string'
       || ![row.practice,row.quick,row.revealed,row.retrying??false].every(v=>typeof v==='boolean')
       || !['standard','reverse','listen','write'].includes(row.mode)
-      || !Number.isSafeInteger(row.completed) || row.completed<0 || !Number.isSafeInteger(row.elapsed??0)) return;
-    if(row.custom && (typeof row.custom.topic!=='string' || !['','weak','recent','coach'].includes(row.custom.focus)
+      || !Number.isSafeInteger(row.completed) || row.completed<0 || !Number.isSafeInteger(row.elapsed??0)
+      || !Number.isSafeInteger(row.extra??0)) return;
+    if(row.custom && (typeof row.custom.topic!=='string' || !['','weak','recent','coach','smart'].includes(row.custom.focus)
+      || !ids(row.custom.decks??[])
       || ![row.custom.minutes,row.custom.count].every(n=>Number.isInteger(n) && n>=0 && n<=100))) return;
     if(row.last && (typeof row.last.card!=='string' || typeof row.last.next!=='string'
       || ![1,2,3,4].includes(row.last.rating) || !/^\d{1,19}$/.test(row.last.id))) return;
     return row;
   } catch { /* Ignore invalid or incompatible progress. */ }
+}
+
+export function sessionQuery(minutes:number, decks:string[]=[]) {
+  const params = new URLSearchParams({session:'smart',minutes:String(minutes)});
+  if (decks.length) params.set('decks',decks.join(','));
+  return params.toString();
 }
 
 export function resumeURL(b:Bookmark) {
@@ -50,6 +61,7 @@ export function resumeURL(b:Bookmark) {
     params.set('deck',b.deck);
     if (b.practice) params.set('practice','1');
   }
+  if (b.custom?.focus==='smart') return '/review?resume=1&'+sessionQuery(b.custom.minutes,b.custom.decks);
   if (b.custom) {
     const {focus,topic,minutes,count}=b.custom;
     params.set('session','custom');

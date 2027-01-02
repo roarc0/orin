@@ -21,7 +21,8 @@
   import StudyPrompt from './StudyPrompt.svelte';
   import { page } from '$app/state';
   import { Progress } from '#lib/progress.svelte.ts';
-  import { bookmark, parseBookmark, type Bookmark } from '#lib/library.ts';
+  import { bookmark, parseBookmark, type Bookmark, type CustomSession } from '#lib/library.ts';
+  import { blend, clock, requeue, restoreQueue } from '#lib/session.ts';
   import { grades } from '#lib/ratings.ts';
   import RatingBar from './RatingBar.svelte';
   import { swipe } from '#lib/swipe.ts';
@@ -36,7 +37,7 @@
   let typed=$state('');
 
   let { deck, decks, practice, quick, custom }: {
-    custom: { minutes:number; count:number; focus:string; topic:string } | null;
+    custom: CustomSession | null;
     deck?: Deck;
     decks: Deck[];
     practice: boolean;
@@ -52,7 +53,7 @@
   let completed = $state(0);
   let initialDone=$state(0);
   let remaining = $state(0);
-  let last = $state.raw<{ card: ReviewCard; rating: Rating; id: bigint; next: string } | null>(null);
+  let last = $state.raw<{ card: ReviewCard; rating: Rating; id: bigint; next: string; paused?: boolean } | null>(null);
   let undoError = $state('');
   let undoing = $state(false);
   let ratings = $state<number[]>([]);
@@ -62,10 +63,17 @@
   let flagError = $state('');
   let saving = $state(false);
   let error = $state('');
-  const practiceRound = $derived(practice || retrying);
+  const smart = $derived(custom?.focus === 'smart');
   const card = $derived(cards[0]);
+  // Smart sessions mix due cards with practice: early refreshers and second tries.
+  const practiceRound = $derived(practice || retrying || (smart && !!card && !card.isDue));
+  let refreshers: ReviewCard[] | undefined;
+  const retries = new Map<string, number>();
+  // Cards set aside while a smart session asks whether to stop or continue.
+  let parked = $state.raw<ReviewCard[]>();
+  let extra = $state(0);
   let elapsed = $state(0);
-  const duration = $derived((custom?.minutes ?? 0)*60);
+  const duration = $derived((custom?.minutes ?? 0)*60 + extra);
   const left = $derived(Math.max(0,duration-elapsed));
   const recall = $derived(ratings.reduce((sum,n) => sum+(n||0),0));
   const total = $derived(quick || retrying || custom
@@ -74,7 +82,7 @@
   const checkingRemaining = $derived(quick && completed === 10 && !retrying);
 
   async function restoreExtras(b:Bookmark) {
-    const ids=[...new Set([...(b.missed??[]),...(b.retrying?b.ids:[]),...(b.last?[b.last.card]:[])])];
+    const ids=[...new Set([...(b.missed??[]),...(b.retrying||smart?b.ids:[]),...(b.last?[b.last.card]:[])])];
     const byId=new Map<string,ReviewCard>();
     for(let i=0;i<ids.length;i+=100){
       const res=await reviewClient.getCards({ids:ids.slice(i,i+100)});
@@ -84,17 +92,34 @@
     const prior=b.last && byId.get(b.last.card);
     if(b.last && prior) last={...b.last,id:BigInt(b.last.id),card:prior};
     if(b.retrying) cards=b.ids.flatMap(id=>byId.get(id)??[]);
+    return byId;
+  }
+
+  async function loadSmart(restored?:Map<string,ReviewCard>) {
+    const query = {deckIds:custom?.decks, focus:'smart'};
+    const [due, early] = await Promise.all([
+      reviewClient.getCards({...query, limit:50, filter:ReviewCardFilter.DUE}),
+      refreshers ? undefined : reviewClient.getCards({...query, limit:20, filter:ReviewCardFilter.NOT_DUE})
+    ]);
+    const pool = refreshers ?? early?.cards ?? [];
+    if (saved && restored) {
+      const { ids } = saved;
+      cards = restoreQueue(ids, due.cards, restored);
+      refreshers = pool.filter(c => !ids.includes(c.id));
+      restoreAnswer(saved);
+    } else ({ cards, rest: refreshers } = blend(due.cards, pool));
   }
 
   async function loadCards() {
     loading = true;
     error = '';
     try {
-      if (saved) await restoreExtras(saved);
+      const restored = saved && await restoreExtras(saved);
       if (retrying) {
         if (saved) restoreAnswer(saved);
         return;
       }
+      if (smart) return await loadSmart(restored);
       if (checkingRemaining) {
         const latest = await deckClient.listDecks({});
         remaining = latest.decks.reduce((sum, d) => sum + d.dueCount, 0);
@@ -147,6 +172,7 @@
         ratings=resume.ratings;
         mode=resume.mode;
         elapsed=resume.elapsed ?? 0;
+        extra=resume.extra ?? 0;
         pageToken=resume.offset;
         retrying=!!resume.retrying;
       }
@@ -163,7 +189,7 @@
     const base={deck:deck?.id??'',practice,quick,custom,mode,offset};
     const value:Bookmark|null=card?{
       ...base,completed,ratings,ids:cards.map(c=>c.id),revealed,typed,retrying,
-      missed:missed.map(c=>c.id),elapsed:untrack(()=>elapsed),
+      missed:missed.map(c=>c.id),elapsed:untrack(()=>elapsed),extra,
       last:last?{card:last.card.id,id:String(last.id),rating:last.rating,next:last.next}:undefined
     }:missed.length?{
       ...base,completed:0,ratings:[],ids:missed.map(c=>c.id),revealed:false,retrying:true
@@ -189,8 +215,17 @@
     void loadCards();
   }
 
+  function keepGoing(minutes: number) {
+    extra += minutes*60 + Math.max(0, elapsed-duration);
+    cards = parked ?? [];
+    parked = undefined;
+    window.scrollTo(0, 0);
+    if (!cards.length) void loadCards();
+  }
+
   function retryMissed() {
     clearUndo();
+    parked = undefined;
     retrying = true;
     cards = missed;
     missed = [];
@@ -263,14 +298,16 @@
   }
 
   async function undo() {
-    if (!last || practiceRound || loading || flagging || saving) return;
+    if (!last || practice || retrying || loading || flagging || saving) return;
     const previous = last;
     undoing = saving = true;
     undoError = '';
     try {
       await reviewClient.undoReview({ reviewId: previous.id });
       typed='';
-      cards = [previous.card, ...cards];
+      cards = [previous.card, ...(parked ?? cards).filter(c => c.id !== previous.card.id)];
+      parked = undefined;
+      retries.delete(previous.card.id);
       completed--;
       remaining = 0;
       ratings[previous.rating]--;
@@ -293,7 +330,8 @@
 
   function recordRating(rating: Rating, current=card) {
     ratings[rating] = (ratings[rating] ?? 0) + 1;
-    if (rating === Rating.AGAIN) missed = [...missed, current];
+    if (rating === Rating.AGAIN) missed = [...missed.filter(c => c.id !== current.id), current];
+    else if (smart) missed = missed.filter(c => c.id !== current.id);
   }
 
   async function advance(rating: Rating) {
@@ -303,6 +341,7 @@
     const previousText=typed;
     const ahead=!practiceRound && cards.length>1 && !custom;
     if (practiceRound) {
+      clearUndo();
       recordRating(rating);
     } else {
       saving = true;
@@ -315,10 +354,10 @@
         const result = await reviewClient.submitReview({ cardId: rated.id, rating, expectedDueAt:rated.dueAt });
         clearUndo();
         if (result.reviewId) {
-          const next = result.nextDueAt
+          const next = result.nextDueAt && !result.paused
             ? timestampDate(result.nextDueAt).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
             : '';
-          last = { card:rated, rating, id: result.reviewId, next };
+          last = { card:rated, rating, id: result.reviewId, next, paused: result.paused };
           recordRating(rating,rated);
         } else {
           undoError = 'This card was already rated. Your schedule is unchanged.';
@@ -333,12 +372,27 @@
       }
     }
     flagError = '';
-    if(ahead)return;
+    if(ahead){
+      if (last?.paused) cards = cards.filter(c => c.noteId !== rated.noteId);
+      return;
+    }
     typed='';
     completed++;
     revealed = false;
     const finished = !retrying && custom && (custom.count ? completed>=custom.count : left===0);
-    cards = finished ? [] : cards.slice(1);
+    let queue = cards.slice(1);
+    if (smart && !retrying && rating === Rating.AGAIN) {
+      const count = retries.get(rated.id) ?? 0;
+      queue = requeue(queue, rated, count);
+      retries.set(rated.id, count+1);
+    }
+    if (last?.paused && last.card.id === rated.id) {
+      // The whole note is set aside, including siblings still in the queue.
+      queue = queue.filter(c => c.noteId !== rated.noteId);
+      missed = missed.filter(c => c.noteId !== rated.noteId);
+    }
+    if (smart && finished) parked = queue;
+    cards = finished ? [] : queue;
     window.scrollTo(0, 0);
     if (!cards.length && !finished && !retrying && (!practice || pageToken)) await loadCards();
   }
@@ -405,6 +459,9 @@
       </button>
     </div>
   {/if}
+  {#if last?.paused}
+    <p class="mt-2 text-center text-sm text-base-content/75" role="status">This one keeps slipping away, so it’s set aside for a rewrite. Find it under Flagged.</p>
+  {/if}
   {#if undoError}<p class="mt-2 text-center text-sm text-error" role="alert">{undoError}</p>{/if}
 {/snippet}
 
@@ -412,9 +469,10 @@
 <section class="trainer mx-auto max-w-3xl motion-safe:transition-[max-width]">
   <header class="mb-3 flex items-center justify-between gap-3">
     <a class="btn btn-ghost btn-sm -ml-2" href="/decks" onclick={()=>{if(duration) checkpoint()}}><ArrowLeft size={17} /> Exit</a>
-    <h1 class="truncate text-base font-semibold">{deck?.name ?? (custom ? custom.topic || (custom.focus==='coach'?'Coach picks':practice?'Focused practice':'Custom review') : quick ? 'Quick review' : 'Daily review')}</h1>
+    <h1 class="truncate text-base font-semibold">{deck?.name ?? (smart ? (custom?.decks?.length===1 && names.get(custom.decks[0])) || 'Study session' : custom ? custom.topic || (custom.focus==='coach'?'Coach picks':practice?'Focused practice':'Custom review') : quick ? 'Quick review' : 'Daily review')}</h1>
     <span class="shrink-0 text-sm font-medium tabular-nums text-base-content/70">
-      {#if card && duration && !retrying}{completed} done · {left ? Math.floor(left/60)+':'+String(left%60).padStart(2,'0') : 'Last card'}
+      {#if card && smart && !retrying}<span role="timer" aria-label="Time studied">{clock(elapsed)}</span> / {Math.round(duration/60)} min
+      {:else if card && duration && !retrying}{completed} done · {left ? clock(left) : 'Last card'}
       {:else if card}{completed + 1} of {total}{:else}{completed} done{/if}
     </span>
   </header>
@@ -463,7 +521,7 @@
         </div>
       </div>
       {#if !deck}<p class="mt-3 truncate text-sm font-medium text-primary">{names.get(card.deckId) ?? 'Daily review'}</p>{/if}
-      {#if practiceRound}<p class="mt-2 text-xs text-base-content/65">Practice · ratings count for this round only</p>{/if}
+      {#if practiceRound}<p class="mt-2 text-xs text-base-content/65">{smart && !retrying ? 'Another look · your schedule stays the same' : 'Practice · ratings count for this round only'}</p>{/if}
       <div class="my-auto min-w-0 py-6 [overflow-wrap:anywhere] sm:py-9">
         {#key card.id+mode}
           <StudyPrompt fields={card.fields} template={card.template} {front} {back} {active} {mode} bind:typed bind:revealed deckId={card.deckId} bind:rate/>
@@ -502,6 +560,8 @@
       <CheckCircle2 class="mx-auto mb-5 text-success" size={46} />
       <h2 class="text-3xl font-semibold tracking-tight">
         {#if deck && !deck.cardCount}Add your first card
+        {:else if parked}Goal reached. Nice work!
+        {:else if smart && !retrying}All caught up
         {:else if custom && !completed}No matching cards
         {:else if practiceRound}Practice complete
         {:else if custom}Session complete
@@ -513,7 +573,10 @@
           {completed} {completed === 1 ? 'card' : 'cards'} {practiceRound ? 'practiced' : 'reviewed'}.
           {#if practiceRound}Your schedule is unchanged.{/if}
         {:else if !remaining && (!deck || deck.cardCount)}
-          {custom ? "Try another topic or focus." : "No cards due right now."}
+          {smart ? "Nothing needs your attention right now." : custom ? "Try another topic or focus." : "No cards due right now."}
+        {/if}
+        {#if smart && !retrying && missed.length}
+          {missed.length} still {missed.length === 1 ? 'needs' : 'need'} practice and will come back soon.
         {/if}
         {#if remaining}
           <strong class="text-base-content">{remaining} {remaining === 1 ? 'card' : 'cards'} still due.</strong>
@@ -534,12 +597,17 @@
       {/if}
       {@render previousRating()}
       <div class="mt-7 flex flex-wrap items-center justify-center gap-3">
+        {#if parked}
+          <a class="btn btn-primary" href="/decks">Done for today</a>
+          <button class="btn btn-soft" disabled={saving} onclick={()=>keepGoing(5)}>5 more minutes</button>
+          <button class="btn btn-soft" disabled={saving} onclick={()=>keepGoing(10)}>10 more minutes</button>
+        {/if}
         {#if remaining}
           <button class="btn btn-primary" disabled={saving} onclick={studyMore}>Study {quick ? Math.min(10, remaining) : remaining} more</button>
         {/if}
-        {#if custom}<a class="btn btn-soft" href="/review">Choose another session</a>{/if}
+        {#if custom && !parked}<a class="btn btn-soft" href="/review">Choose another session</a>{/if}
         {#if missed.length}
-          <button class={['btn btn-primary', { 'btn-soft': remaining > 0 }]} disabled={saving} onclick={retryMissed}>Retry missed cards</button>
+          <button class={['btn btn-primary', { 'btn-soft': remaining > 0 || parked }]} disabled={saving} onclick={retryMissed}>Retry missed cards</button>
         {/if}
         {#if next}
           <a class="btn btn-soft btn-primary max-w-full" href="/review?deck={next.id}"><span class="truncate">Study {next.name}</span></a>
@@ -553,7 +621,7 @@
           {#if remaining > 10}
             <a class="btn btn-soft" href="/review?session=all">Review all {remaining}</a>
           {/if}
-          <a class="btn btn-ghost" href="/decks">Finish</a>
+          {#if !parked}<a class="btn btn-ghost" href="/decks">Finish</a>{/if}
         {/if}
       </div>
     </div>

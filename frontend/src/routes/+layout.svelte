@@ -99,9 +99,9 @@
   {#if !studying}
     <nav class="fixed inset-x-0 bottom-0 z-30 flex justify-evenly border-t border-base-300 bg-base-100 pt-2 pb-[max(.5rem,env(safe-area-inset-bottom))]  md:hidden" aria-label="Mobile primary">
       {#each links as link}
-        <a href={link.href==='/review'?'/review?session=quick':link.href} aria-current={page.url.pathname.startsWith(link.href)?'page':undefined}
+        <a href={link.href} aria-current={page.url.pathname.startsWith(link.href)?'page':undefined}
           class={['flex min-h-12 min-w-16 flex-col items-center justify-center gap-1 rounded-2xl text-xs font-medium aria-[current=page]:text-primary',link.href==='/review'?'bg-primary px-4 text-primary-content aria-[current=page]:text-primary-content':'']}>
-          <link.icon size={18}/>{link.href==='/review'?'Study 10':link.title}
+          <link.icon size={18}/>{link.href==='/review'?'Study':link.title}
         </a>
       {/each}
     </nav>

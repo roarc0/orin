@@ -8,7 +8,6 @@
   import { reviewClient } from '#lib/api/client.ts';
   import ExamPlan from './ExamPlan.svelte';
   import Landscape from './Landscape.svelte';
-  import DailyActions from './DailyActions.svelte';
   import Arrow from '@lucide/svelte/icons/arrow-right';
   import Flame from '@lucide/svelte/icons/flame';
   import Wrench from '@lucide/svelte/icons/wrench';
@@ -24,7 +23,7 @@
   const difficult=$derived(stats?.decks.reduce((n,d)=>n+d.difficult,0));
   const result=$derived(summarize(stats?.days ?? []));
   const goal=$derived(stats?.settings?.dailyGoal);
-  const pct=$derived(Math.min(100,Math.round(100*result.today/(goal || Math.max(1,due+result.today)))));
+  const pct=$derived(Math.min(100,goal ? Math.round(100*result.today/goal) : 0));
   const week=$derived(Array.from({length:7},(_,i)=>result.daily.get(6-i)?.reviews ?? 0));
   const selected=$derived(decks.find(d=>d.id===resume?.deck));
   const sync=new Progress('study');
@@ -51,28 +50,31 @@
   <div class="pointer-events-none absolute inset-y-0 right-72 left-0 -z-10 hidden opacity-50 [mask-image:linear-gradient(90deg,transparent_35%,black_65%,transparent)] lg:block"><Landscape/></div>
   <div>
     <div class="flex items-center gap-4">
-      {#if stats}
+      {#if goal}
         <div class="radial-progress shrink-0 bg-primary/10 text-primary" style="--value:{pct};--size:4.5rem;--thickness:5px" role="progressbar" aria-label="Daily progress" aria-valuenow={pct}>
           <span class="font-semibold tabular-nums text-base-content">{pct}%</span>
         </div>
       {/if}
       <div>
         <p class="mb-1 text-xs font-semibold tracking-widest text-base-content/65 uppercase">Today {#if stats}· {result.today}{goal?" / "+goal:""} reviewed{/if}</p>
-        <h1 class="text-2xl font-semibold tracking-tight sm:text-3xl">{due ? due+(due===1?' card left':' cards left') : 'All caught up'}</h1>
-        {#if due}<p class="text-sm text-base-content/65" title="Estimated at 15 seconds per card">About {Math.ceil(due/4)} min</p>{/if}
+        <h1 class="text-2xl font-semibold tracking-tight sm:text-3xl">{!due ? 'All caught up' : result.today ? 'Nice work today' : 'Ready to study?'}</h1>
+        {#if due}<p class="text-sm text-base-content/65">{result.today ? 'Stop here or fit in another session.' : 'Even 10 minutes counts.'}</p>{/if}
       </div>
     </div>
-    <div class="mt-5 flex flex-wrap gap-x-4 gap-y-1 text-sm">
-      {#each [[fresh,'New','bg-primary'],[learning,'Learning','bg-warning'],[due-fresh-learning,'Review','bg-success']] as [n,label,color]}
-        <span class="flex items-center gap-1.5"><span class="size-2 rounded-full {color}"></span><strong>{n}</strong> {label}</span>
-      {/each}
-    </div>
-    {#if held}<p class="mt-2 text-xs text-base-content/70">{held} new {held===1?'card':'cards'} held by daily limits</p>{/if}
+    <details class="mt-4 text-sm">
+      <summary class="cursor-pointer text-base-content/70">Queue details</summary>
+      <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+        {#each [[fresh,'New','bg-primary'],[learning,'Learning','bg-warning'],[due-fresh-learning,'Review','bg-success']] as [n,label,color]}
+          <span class="flex items-center gap-1.5"><span class="size-2 rounded-full {color}"></span><strong>{n}</strong> {label}</span>
+        {/each}
+      </div>
+      {#if held}<p class="mt-2 text-xs text-base-content/70">{held} new {held===1?'card':'cards'} held by daily limits</p>{/if}
+    </details>
     <div class="mt-4 flex flex-wrap gap-2">
       {#if resume && (!resume.deck || selected) && (resume.retrying || resume.practice || (selected?.dueCount ?? due))}
         <a class="btn btn-primary" href={resumeURL(resume)}>{resume.retrying?'Retry '+resume.ids.length+' missed':'Resume · '+resume.completed+' done'} <Arrow size={15}/></a>
         <a class="btn btn-ghost" href="/review">Other sessions</a>
-      {:else if due}<DailyActions {due}/>
+      {:else if due}<a class="btn btn-primary px-5" href="/review">Start studying <Arrow size={17}/></a>
       {:else}<a class="btn btn-soft btn-primary" href="/review">Practice <Arrow size={15}/></a>{/if}
     </div>
   </div>
