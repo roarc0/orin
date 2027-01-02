@@ -5,6 +5,7 @@
   import { speechPlan, localSpeechURL } from '#lib/speech.ts';
   import Pronunciation from './Pronunciation.svelte';
   import Volume from '@lucide/svelte/icons/volume-2';
+  import Sliders from '@lucide/svelte/icons/sliders-horizontal';
   import Stop from '@lucide/svelte/icons/square';
 
   let {text,label,listen=false,deckId,side,rate=$bindable(1),example='',lang=''}:{
@@ -58,7 +59,7 @@
     const controller=new AbortController();
     plan=[];
     error='';
-    if(value && (expanded||listen)) {
+    if(value) {
       void (preferred?Promise.resolve([{lang:preferred,text:value}]):speechPlan(value,controller.signal)).then(result=>{
         if(controller.signal.aborted)return;
         const saved:Record<string,string>={};
@@ -85,6 +86,7 @@
       if(signal.aborted)return;
       stop();
       error='Could not play audio. Try another local voice.';
+      expanded=true;
     };
     try{
       if(endpoint && local(part.lang)){
@@ -114,24 +116,37 @@
   }
   function play(){
     if(playing){stop();return}
-    if(!ready)return;
+    // Without a matching voice, show the voice settings instead.
+    if(!ready){expanded=true;return}
     window.dispatchEvent(new Event('orin-playback'));
     error='';
     playing=true;
     session=new AbortController();
     void next(0,session.signal);
   }
+  function clicked(event:MouseEvent & {currentTarget:HTMLButtonElement}){
+    // After a pointer click, give Space back to the review shortcuts.
+    if(event.detail)event.currentTarget.blur();
+    play();
+  }
 </script>
 
 {#if speech}
   {#if !listen}
-    <button class="btn btn-ghost btn-sm btn-square text-base-content/65" title={label} aria-label={label} aria-expanded={expanded} onclick={()=>expanded=!expanded}><Volume size={17}/></button>
+    <span class="inline-flex items-center">
+      <button class={['btn btn-ghost btn-square',playing?'text-primary':'text-base-content/75']} title={playing?'Stop':label} aria-label={playing?'Stop audio':label} disabled={!plan.length && !playing} onclick={clicked}>
+        {#if playing}<Stop size={17}/>{:else}<Volume size={20}/>{/if}
+      </button>
+      <button class="btn btn-ghost btn-sm btn-square text-base-content/50" title="Voice and speed" aria-label="{label} settings" aria-expanded={expanded} onclick={()=>expanded=!expanded}><Sliders size={14}/></button>
+    </span>
   {/if}
   {#if expanded || listen}
     <div class="mx-auto my-2 flex max-w-lg flex-wrap items-center justify-center gap-2 rounded-xl bg-base-200/70 p-3 text-sm">
-      <button class="btn btn-primary {listen?'btn-lg':'btn-sm btn-soft'}" disabled={!ready && !playing} onclick={play}>
-        {#if playing}<Stop size={16}/> Stop{:else}<Volume size={17}/> {listen?'Play prompt':'Play'}{/if}
-      </button>
+      {#if listen}
+        <button class="btn btn-primary btn-lg" disabled={!ready && !playing} onclick={clicked}>
+          {#if playing}<Stop size={16}/> Stop{:else}<Volume size={17}/> Play prompt{/if}
+        </button>
+      {/if}
       {#each languages as lang}
         {const selected=$derived(chosen(lang))}
         <select class="select select-sm w-44 max-w-full" aria-label="{label} voice{languages.length>1?' '+lang:''}" value={choices[lang]||''} onchange={e=>selectVoice(lang,e.currentTarget.value)}>
