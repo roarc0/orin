@@ -19,6 +19,7 @@ message Note {
   // Included when listing deck notes.
   int32 lapses = 11;
   int32 review_count = 12;
+  string hardest_card_id = 13;
 }
 
 message ListNotesRequest {

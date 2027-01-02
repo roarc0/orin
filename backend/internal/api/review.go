@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -24,6 +25,13 @@ type ReviewHandler struct {
 
 const maxReviewCardsLimit = 100
 
+// IDs travel to SQL as one comma-separated value.
+func validIDs(ids []string) bool {
+	return len(ids) <= maxReviewCardsLimit && !slices.ContainsFunc(ids, func(id string) bool {
+		return id == "" || len(id) > 100 || strings.Contains(id, ",")
+	})
+}
+
 func (h *ReviewHandler) GetCards(
 	ctx context.Context,
 	req *connect.Request[reviewv1.GetCardsRequest],
@@ -37,13 +45,8 @@ func (h *ReviewHandler) GetCards(
 		return nil, connect.NewError(connect.CodeInternal, err)
 	}
 	if ids := req.Msg.Ids; len(ids) > 0 {
-		if len(ids) > maxReviewCardsLimit {
-			return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("too many cards"))
-		}
-		for _, id := range ids {
-			if id == "" || len(id) > 100 || strings.Contains(id, ",") {
-				return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("invalid card id"))
-			}
+		if !validIDs(ids) {
+			return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("invalid card ids"))
 		}
 		rows, err := h.reviews.ByIDs(ctx, u.ID, ids)
 		if err != nil {
@@ -68,13 +71,26 @@ func (h *ReviewHandler) GetCards(
 	}
 	filter := normalizeReviewCardFilter(req.Msg.Filter)
 	focus := req.Msg.Focus
-	if focus != "" && ((focus != "weak" && focus != "recent" && focus != "coach") || filter != reviewv1.ReviewCardFilter_REVIEW_CARD_FILTER_ALL) || len(req.Msg.Topic) > 500 {
+	smart := focus == "smart"
+	if smart {
+		if filter == reviewv1.ReviewCardFilter_REVIEW_CARD_FILTER_ALL || req.Msg.DeckId != "" || req.Msg.Topic != "" || offset != 0 || !validIDs(req.Msg.DeckIds) {
+			return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("invalid session"))
+		}
+	} else if len(req.Msg.DeckIds) > 0 {
+		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("deck_ids requires the smart focus"))
+	} else if focus != "" && ((focus != "weak" && focus != "recent" && focus != "coach") || filter != reviewv1.ReviewCardFilter_REVIEW_CARD_FILTER_ALL) || len(req.Msg.Topic) > 500 {
 		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("invalid session"))
 	}
-	if req.Msg.DeckId == "" && focus == "" && filter != reviewv1.ReviewCardFilter_REVIEW_CARD_FILTER_DUE {
+	if !smart && req.Msg.DeckId == "" && focus == "" && filter != reviewv1.ReviewCardFilter_REVIEW_CARD_FILTER_DUE {
 		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("choose a deck for this filter"))
 	}
-	rows, err := h.reviews.Queue(ctx, u.ID, req.Msg.DeckId, int32(filter), limit+1, offset, focus, req.Msg.Topic)
+	var rows []dbsqlc.GetReviewCardsRow
+	if smart {
+		// Grading reshuffles the mix, so callers refetch from the start instead of paging.
+		rows, err = h.reviews.Smart(ctx, u.ID, req.Msg.DeckIds, filter == reviewv1.ReviewCardFilter_REVIEW_CARD_FILTER_DUE, limit)
+	} else {
+		rows, err = h.reviews.Queue(ctx, u.ID, req.Msg.DeckId, int32(filter), limit+1, offset, focus, req.Msg.Topic)
+	}
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInternal, err)
 	}
@@ -132,6 +148,7 @@ func (h *ReviewHandler) SubmitReview(
 	return connect.NewResponse(&reviewv1.SubmitReviewResponse{
 		NextDueAt: timestamppb.New(result.NextDueAt),
 		ReviewId:  result.ReviewID,
+		Paused:    result.Paused,
 	}), nil
 }
 

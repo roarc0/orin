@@ -43,6 +43,10 @@ message GetCardsRequest {
   string focus = 5;
   string topic = 6;
   repeated string ids = 7;
+  // Decks for the "smart" focus. Empty means every active deck.
+  // With the DUE filter, smart mixes troublesome, regular and new cards.
+  // With NOT_DUE, it samples learned cards to refresh early, favoring often-missed ones.
+  repeated string deck_ids = 8;
 }
 
 message GetCardsResponse {
@@ -55,6 +59,8 @@ message SubmitReviewResponse {
   google.protobuf.Timestamp next_due_at = 1;
   // Zero when another request already graded this card.
   int64 review_id = 2;
+  // The note was suspended and flagged because this card keeps being missed.
+  bool paused = 3;
 }
 
 message UndoReviewRequest { int64 review_id = 1; }

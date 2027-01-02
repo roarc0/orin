@@ -148,6 +148,9 @@ func (s *Service) UpdateNote(ctx context.Context, userID int64, publicID, revisi
 	if err := validateFields(kind, fields); err != nil {
 		return nil, err
 	}
+	if err := q.ResumePausedNote(ctx, dbsqlc.ResumePausedNoteParams{UserID: userID, PublicID: publicID}); err != nil {
+		return nil, fmt.Errorf("resume note: %w", err)
+	}
 	n, err := q.UpdateNote(ctx, dbsqlc.UpdateNoteParams{PublicID: publicID, Fields: fieldsJSON})
 	if err != nil {
 		span.RecordError(err)
@@ -180,6 +183,11 @@ func (s *Service) UpdateNote(ctx context.Context, userID int64, publicID, revisi
 }
 
 func (s *Service) SetNoteFlag(ctx context.Context, userID int64, publicID string, flagged bool) error {
+	if !flagged {
+		if err := s.q.ResumePausedNote(ctx, dbsqlc.ResumePausedNoteParams{UserID: userID, PublicID: publicID}); err != nil {
+			return err
+		}
+	}
 	_, err := s.q.SetNoteFlag(ctx, dbsqlc.SetNoteFlagParams{
 		PublicID: publicID, UserID: userID, Flagged: flagged,
 	})

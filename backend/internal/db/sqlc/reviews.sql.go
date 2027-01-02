@@ -70,7 +70,13 @@ WITH previous AS (
         ease_factor = $6, repetitions = $7,
         lapses = $8, last_reviewed_at = $9, updated_at = NOW()
     FROM previous p WHERE c.id = p.id AND c.due_at <= NOW()
-    RETURNING c.id, c.interval_days, c.ease_factor, c.last_reviewed_at
+    RETURNING c.id, c.note_id, c.interval_days, c.ease_factor, c.last_reviewed_at, c.lapses
+), paused AS (
+    -- Like Anki leeches: set the note aside at 8 misses, then again every 4 if it keeps failing.
+    UPDATE notes n SET suspended = TRUE, flagged = TRUE, updated_at = NOW()
+    FROM graded g JOIN previous p ON p.id = g.id
+    WHERE n.id = g.note_id AND g.lapses > p.lapses AND g.lapses >= 8 AND g.lapses % 4 = 0
+    RETURNING n.id
 ), logged AS (
     INSERT INTO review_logs (card_id, rating, interval_days, ease_factor, reviewed_at)
     SELECT id, $10::int, interval_days, ease_factor, last_reviewed_at FROM graded
@@ -84,7 +90,7 @@ ON CONFLICT (user_id) DO UPDATE SET
     interval_days = EXCLUDED.interval_days, ease_factor = EXCLUDED.ease_factor,
     repetitions = EXCLUDED.repetitions, lapses = EXCLUDED.lapses,
     last_reviewed_at = EXCLUDED.last_reviewed_at
-RETURNING review_id
+RETURNING review_id, EXISTS (SELECT 1 FROM paused)::boolean AS paused
 `
 
 type RecordReviewParams struct {
@@ -100,7 +106,12 @@ type RecordReviewParams struct {
 	Rating        int32        `json:"rating"`
 }
 
-func (q *Queries) RecordReview(ctx context.Context, arg RecordReviewParams) (int64, error) {
+type RecordReviewRow struct {
+	ReviewID int64 `json:"review_id"`
+	Paused   bool  `json:"paused"`
+}
+
+func (q *Queries) RecordReview(ctx context.Context, arg RecordReviewParams) (RecordReviewRow, error) {
 	row := q.db.QueryRowContext(ctx, recordReview,
 		arg.PublicID,
 		arg.UserID,
@@ -113,9 +124,9 @@ func (q *Queries) RecordReview(ctx context.Context, arg RecordReviewParams) (int
 		arg.ReviewedAt,
 		arg.Rating,
 	)
-	var review_id int64
-	err := row.Scan(&review_id)
-	return review_id, err
+	var i RecordReviewRow
+	err := row.Scan(&i.ReviewID, &i.Paused)
+	return i, err
 }
 
 const saveStudySettings = `-- name: SaveStudySettings :exec
@@ -296,6 +307,12 @@ WITH target AS (
     FROM target t
     WHERE c.id = t.card_id AND NOT c.retired AND c.last_reviewed_at = t.reviewed_at
     RETURNING t.review_id
+), resumed AS (
+    -- Lapses here predate the restore, so this only matches a rating that added a miss.
+    UPDATE notes n SET suspended = FALSE, flagged = FALSE, updated_at = NOW()
+    FROM target t JOIN cards c ON c.id = t.card_id
+    WHERE n.id = c.note_id AND n.suspended AND n.flagged AND c.lapses > t.lapses AND c.lapses >= 8
+      AND EXISTS (SELECT 1 FROM restored)
 )
 DELETE FROM review_logs WHERE id IN (SELECT review_id FROM restored)
 RETURNING id

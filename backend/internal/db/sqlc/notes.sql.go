@@ -124,6 +124,7 @@ func (q *Queries) GetNoteByPublicID(ctx context.Context, arg GetNoteByPublicIDPa
 const listNotesByDeck = `-- name: ListNotesByDeck :many
 SELECT n.id, n.public_id, n.deck_id, n.card_type_id, n.fields, n.created_at, n.updated_at, n.flagged, n.suspended, n.trashed, ct.name AS card_type_name, d.public_id AS deck_public_id, n.xmin::text AS revision,
     (SELECT coalesce(max(c.lapses),0)::int FROM cards c WHERE c.note_id=n.id AND NOT c.retired) AS lapses,
+    coalesce((SELECT c.public_id FROM cards c WHERE c.note_id=n.id AND NOT c.retired ORDER BY c.lapses DESC, c.id LIMIT 1),'')::text AS hardest_card_id,
     (SELECT count(*)::int FROM cards c JOIN review_logs l ON l.card_id=c.id WHERE c.note_id=n.id) AS review_count
 FROM notes n
 JOIN card_types ct ON ct.id = n.card_type_id
@@ -142,21 +143,22 @@ type ListNotesByDeckParams struct {
 }
 
 type ListNotesByDeckRow struct {
-	ID           int64           `json:"id"`
-	PublicID     string          `json:"public_id"`
-	DeckID       int64           `json:"deck_id"`
-	CardTypeID   int64           `json:"card_type_id"`
-	Fields       json.RawMessage `json:"fields"`
-	CreatedAt    time.Time       `json:"created_at"`
-	UpdatedAt    time.Time       `json:"updated_at"`
-	Flagged      bool            `json:"flagged"`
-	Suspended    bool            `json:"suspended"`
-	Trashed      bool            `json:"trashed"`
-	CardTypeName string          `json:"card_type_name"`
-	DeckPublicID string          `json:"deck_public_id"`
-	Revision     string          `json:"revision"`
-	Lapses       int32           `json:"lapses"`
-	ReviewCount  int32           `json:"review_count"`
+	ID            int64           `json:"id"`
+	PublicID      string          `json:"public_id"`
+	DeckID        int64           `json:"deck_id"`
+	CardTypeID    int64           `json:"card_type_id"`
+	Fields        json.RawMessage `json:"fields"`
+	CreatedAt     time.Time       `json:"created_at"`
+	UpdatedAt     time.Time       `json:"updated_at"`
+	Flagged       bool            `json:"flagged"`
+	Suspended     bool            `json:"suspended"`
+	Trashed       bool            `json:"trashed"`
+	CardTypeName  string          `json:"card_type_name"`
+	DeckPublicID  string          `json:"deck_public_id"`
+	Revision      string          `json:"revision"`
+	Lapses        int32           `json:"lapses"`
+	HardestCardID string          `json:"hardest_card_id"`
+	ReviewCount   int32           `json:"review_count"`
 }
 
 func (q *Queries) ListNotesByDeck(ctx context.Context, arg ListNotesByDeckParams) ([]ListNotesByDeckRow, error) {
@@ -183,6 +185,7 @@ func (q *Queries) ListNotesByDeck(ctx context.Context, arg ListNotesByDeckParams
 			&i.DeckPublicID,
 			&i.Revision,
 			&i.Lapses,
+			&i.HardestCardID,
 			&i.ReviewCount,
 		); err != nil {
 			return nil, err
@@ -196,6 +199,25 @@ func (q *Queries) ListNotesByDeck(ctx context.Context, arg ListNotesByDeckParams
 		return nil, err
 	}
 	return items, nil
+}
+
+const resumePausedNote = `-- name: ResumePausedNote :exec
+UPDATE notes n SET suspended = FALSE, flagged = FALSE
+FROM decks d
+WHERE d.id = n.deck_id AND d.user_id = $1 AND n.public_id = $2
+  AND n.suspended AND n.flagged
+  AND EXISTS (SELECT 1 FROM cards c WHERE c.note_id = n.id AND NOT c.retired AND c.lapses >= 8)
+`
+
+type ResumePausedNoteParams struct {
+	UserID   int64  `json:"user_id"`
+	PublicID string `json:"public_id"`
+}
+
+// Return a note set aside after repeated misses to the queue once it has been dealt with.
+func (q *Queries) ResumePausedNote(ctx context.Context, arg ResumePausedNoteParams) error {
+	_, err := q.db.ExecContext(ctx, resumePausedNote, arg.UserID, arg.PublicID)
+	return err
 }
 
 const setNoteFlag = `-- name: SetNoteFlag :one

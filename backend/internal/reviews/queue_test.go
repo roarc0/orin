@@ -344,3 +344,178 @@ func TestDailyLimitAndArchive(t *testing.T) {
 		t.Fatal(fresh, err)
 	}
 }
+
+func TestSmartQueue(t *testing.T) {
+	url := os.Getenv("DATABASE_URL")
+	if url == "" {
+		t.Skip("DATABASE_URL not set")
+	}
+	ctx := t.Context()
+	conn, err := sql.Open("pgx", url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	q := dbsqlc.New(conn)
+	user, err := users.NewService(q).ProvisionUser(ctx, auth.Principal{Subject: xid.New().String(), Email: "smart@example.test"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	uid := user.ID
+	defer conn.Exec("DELETE FROM users WHERE id=$1", uid)
+	trainer := reviews.NewService(q)
+	addDeck := func(name string, count int, state string) string {
+		t.Helper()
+		d, err := decks.NewService(q).CreateDeck(ctx, uid, name, "", "", "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		for range count {
+			if _, err := notes.NewService(conn).CreateNote(ctx, uid, d.PublicID, "cloze0000000000000000001", map[string]string{"text": "{{c1::One}}"}); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if state != "" {
+			if _, err := conn.ExecContext(ctx, "UPDATE cards SET "+state+" WHERE note_id IN (SELECT n.id FROM notes n JOIN decks d ON d.id=n.deck_id WHERE d.public_id=$1)", d.PublicID); err != nil {
+				t.Fatal(err)
+			}
+		}
+		return d.PublicID
+	}
+	const learned = "last_reviewed_at=now()-interval '9 days', repetitions=2, interval_days=4, "
+	hard := addDeck("Hard", 6, learned+"lapses=5, due_at=now()-interval '1 day'")
+	regular := addDeck("Regular", 6, learned+"due_at=now()-interval '5 days'")
+	fresh := addDeck("Fresh", 6, "")
+	later := addDeck("Later", 2, learned+"lapses=3, due_at=now()+interval '3 days'")
+	addDeck("Easy", 2, learned+"due_at=now()+interval '3 days'")
+
+	rows, err := trainer.Smart(ctx, uid, nil, true, 50)
+	if err != nil || len(rows) != 18 {
+		t.Fatal(len(rows), err)
+	}
+	seen := map[string]int{}
+	for _, r := range rows[:8] {
+		seen[r.DeckPublicID]++
+	}
+	if rows[0].DeckPublicID != regular || seen[hard] < 2 || seen[regular] < 3 || seen[fresh] < 1 {
+		t.Fatal("session is not mixed", seen)
+	}
+	rows, err = trainer.Smart(ctx, uid, []string{hard, fresh}, true, 50)
+	if err != nil || len(rows) != 12 {
+		t.Fatal(len(rows), err)
+	}
+	for _, r := range rows {
+		if r.DeckPublicID == regular {
+			t.Fatal("unselected deck in session")
+		}
+	}
+	rows, err = trainer.Smart(ctx, uid, nil, false, 50)
+	if err != nil || len(rows) != 4 || rows[0].IsDue {
+		t.Fatal("refreshers should be learned cards that are not due", rows, err)
+	}
+	missedFirst := 0
+	for range 60 {
+		rows, err = trainer.Smart(ctx, uid, nil, false, 1)
+		if err != nil || len(rows) != 1 {
+			t.Fatal(rows, err)
+		}
+		if rows[0].DeckPublicID == later {
+			missedFirst++
+		}
+	}
+	if missedFirst <= 30 {
+		t.Fatal("missed cards should be refreshed more often than easy ones", missedFirst)
+	}
+	if rows, err = trainer.Smart(ctx, -1, []string{hard}, true, 50); err != nil || len(rows) != 0 {
+		t.Fatal("foreign deck visible", err)
+	}
+}
+
+func TestRepeatedMissesPauseNote(t *testing.T) {
+	url := os.Getenv("DATABASE_URL")
+	if url == "" {
+		t.Skip("DATABASE_URL not set")
+	}
+	ctx := t.Context()
+	conn, err := sql.Open("pgx", url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	q := dbsqlc.New(conn)
+	user, err := users.NewService(q).ProvisionUser(ctx, auth.Principal{Subject: xid.New().String(), Email: "pause@example.test"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	uid := user.ID
+	defer conn.Exec("DELETE FROM users WHERE id=$1", uid)
+	trainer, editor := reviews.NewService(q), notes.NewService(conn)
+	d, err := decks.NewService(q).CreateDeck(ctx, uid, "Hard", "", "", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	fields := map[string]string{"text": "{{c1::One}}"}
+	note, err := editor.CreateNote(ctx, uid, d.PublicID, "cloze0000000000000000001", fields)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Grade the card as due with the given number of earlier misses.
+	grade := func(lapses int, rating reviews.Rating) reviews.Result {
+		t.Helper()
+		if _, err := conn.ExecContext(ctx, "UPDATE cards SET lapses=$2, due_at=now()-interval '1 hour', last_reviewed_at=now()-interval '1 day' WHERE note_id=$1", note.ID, lapses); err != nil {
+			t.Fatal(err)
+		}
+		rows, err := trainer.Smart(ctx, uid, nil, true, 10)
+		if err != nil || len(rows) != 1 {
+			t.Fatal("card should be available", len(rows), err)
+		}
+		result, err := trainer.SubmitReview(ctx, uid, rows[0].PublicID, rating)
+		if err != nil || result.ReviewID == 0 {
+			t.Fatal(result, err)
+		}
+		return result
+	}
+	check := func(paused bool) {
+		t.Helper()
+		n, err := editor.GetNote(ctx, uid, note.PublicID)
+		if err != nil || n.Suspended != paused || n.Flagged != paused {
+			t.Fatalf("want paused=%v, got suspended=%v flagged=%v: %v", paused, n.Suspended, n.Flagged, err)
+		}
+	}
+	for _, c := range []struct {
+		lapses int
+		rating reviews.Rating
+		paused bool
+	}{{6, reviews.RatingAgain, false}, {8, reviews.RatingGood, false}, {8, reviews.RatingAgain, false}, {7, reviews.RatingAgain, true}} {
+		if got := grade(c.lapses, c.rating); got.Paused != c.paused {
+			t.Fatal(c, got)
+		}
+		check(c.paused)
+	}
+	// Saving an edit returns the note to the queue, and a later miss can pause it again.
+	if _, err := editor.UpdateNote(ctx, uid, note.PublicID, "", fields); err != nil {
+		t.Fatal(err)
+	}
+	check(false)
+	last := grade(11, reviews.RatingAgain)
+	check(true)
+	if err := trainer.UndoReview(ctx, uid, last.ReviewID); err != nil {
+		t.Fatal(err)
+	}
+	check(false)
+	grade(7, reviews.RatingAgain)
+	if err := editor.SetNoteFlag(ctx, uid, note.PublicID, false); err != nil {
+		t.Fatal(err)
+	}
+	check(false)
+	// A note the learner suspended stays suspended after an edit.
+	if _, err := conn.ExecContext(ctx, "UPDATE notes SET suspended=true WHERE id=$1", note.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := editor.UpdateNote(ctx, uid, note.PublicID, "", fields); err != nil {
+		t.Fatal(err)
+	}
+	if n, err := editor.GetNote(ctx, uid, note.PublicID); err != nil || !n.Suspended {
+		t.Fatal("edit resumed a manually suspended note", err)
+	}
+}

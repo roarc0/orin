@@ -249,13 +249,17 @@ func (x *ReviewCard) GetIntervalDays() map[int32]float64 {
 type GetCardsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Omit for a mixed due queue across the current user's decks. Mixed practice requires a focus.
-	DeckId        string           `protobuf:"bytes,1,opt,name=deck_id,json=deckId,proto3" json:"deck_id,omitempty"`
-	Limit         int32            `protobuf:"varint,2,opt,name=limit,proto3" json:"limit,omitempty"`
-	PageToken     string           `protobuf:"bytes,3,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`
-	Filter        ReviewCardFilter `protobuf:"varint,4,opt,name=filter,proto3,enum=review.v1.ReviewCardFilter" json:"filter,omitempty"`
-	Focus         string           `protobuf:"bytes,5,opt,name=focus,proto3" json:"focus,omitempty"`
-	Topic         string           `protobuf:"bytes,6,opt,name=topic,proto3" json:"topic,omitempty"`
-	Ids           []string         `protobuf:"bytes,7,rep,name=ids,proto3" json:"ids,omitempty"`
+	DeckId    string           `protobuf:"bytes,1,opt,name=deck_id,json=deckId,proto3" json:"deck_id,omitempty"`
+	Limit     int32            `protobuf:"varint,2,opt,name=limit,proto3" json:"limit,omitempty"`
+	PageToken string           `protobuf:"bytes,3,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`
+	Filter    ReviewCardFilter `protobuf:"varint,4,opt,name=filter,proto3,enum=review.v1.ReviewCardFilter" json:"filter,omitempty"`
+	Focus     string           `protobuf:"bytes,5,opt,name=focus,proto3" json:"focus,omitempty"`
+	Topic     string           `protobuf:"bytes,6,opt,name=topic,proto3" json:"topic,omitempty"`
+	Ids       []string         `protobuf:"bytes,7,rep,name=ids,proto3" json:"ids,omitempty"`
+	// Decks for the "smart" focus. Empty means every active deck.
+	// With the DUE filter, smart mixes troublesome, regular and new cards.
+	// With NOT_DUE, it samples learned cards to refresh early, favoring often-missed ones.
+	DeckIds       []string `protobuf:"bytes,8,rep,name=deck_ids,json=deckIds,proto3" json:"deck_ids,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -335,6 +339,13 @@ func (x *GetCardsRequest) GetTopic() string {
 func (x *GetCardsRequest) GetIds() []string {
 	if x != nil {
 		return x.Ids
+	}
+	return nil
+}
+
+func (x *GetCardsRequest) GetDeckIds() []string {
+	if x != nil {
+		return x.DeckIds
 	}
 	return nil
 }
@@ -455,7 +466,9 @@ type SubmitReviewResponse struct {
 	state     protoimpl.MessageState `protogen:"open.v1"`
 	NextDueAt *timestamppb.Timestamp `protobuf:"bytes,1,opt,name=next_due_at,json=nextDueAt,proto3" json:"next_due_at,omitempty"`
 	// Zero when another request already graded this card.
-	ReviewId      int64 `protobuf:"varint,2,opt,name=review_id,json=reviewId,proto3" json:"review_id,omitempty"`
+	ReviewId int64 `protobuf:"varint,2,opt,name=review_id,json=reviewId,proto3" json:"review_id,omitempty"`
+	// The note was suspended and flagged because this card keeps being missed.
+	Paused        bool `protobuf:"varint,3,opt,name=paused,proto3" json:"paused,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -502,6 +515,13 @@ func (x *SubmitReviewResponse) GetReviewId() int64 {
 		return x.ReviewId
 	}
 	return 0
+}
+
+func (x *SubmitReviewResponse) GetPaused() bool {
+	if x != nil {
+		return x.Paused
+	}
+	return false
 }
 
 type UndoReviewRequest struct {
@@ -1075,7 +1095,7 @@ const file_review_v1_review_proto_rawDesc = "" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\x1a?\n" +
 	"\x11IntervalDaysEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\x05R\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\x01R\x05value:\x028\x01\"\xd2\x01\n" +
+	"\x05value\x18\x02 \x01(\x01R\x05value:\x028\x01\"\xed\x01\n" +
 	"\x0fGetCardsRequest\x12\x17\n" +
 	"\adeck_id\x18\x01 \x01(\tR\x06deckId\x12\x14\n" +
 	"\x05limit\x18\x02 \x01(\x05R\x05limit\x12\x1d\n" +
@@ -1084,17 +1104,19 @@ const file_review_v1_review_proto_rawDesc = "" +
 	"\x06filter\x18\x04 \x01(\x0e2\x1b.review.v1.ReviewCardFilterR\x06filter\x12\x14\n" +
 	"\x05focus\x18\x05 \x01(\tR\x05focus\x12\x14\n" +
 	"\x05topic\x18\x06 \x01(\tR\x05topic\x12\x10\n" +
-	"\x03ids\x18\a \x03(\tR\x03ids\"g\n" +
+	"\x03ids\x18\a \x03(\tR\x03ids\x12\x19\n" +
+	"\bdeck_ids\x18\b \x03(\tR\adeckIds\"g\n" +
 	"\x10GetCardsResponse\x12+\n" +
 	"\x05cards\x18\x01 \x03(\v2\x15.review.v1.ReviewCardR\x05cards\x12&\n" +
 	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"\x9d\x01\n" +
 	"\x13SubmitReviewRequest\x12\x17\n" +
 	"\acard_id\x18\x01 \x01(\tR\x06cardId\x12)\n" +
 	"\x06rating\x18\x02 \x01(\x0e2\x11.review.v1.RatingR\x06rating\x12B\n" +
-	"\x0fexpected_due_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\rexpectedDueAt\"o\n" +
+	"\x0fexpected_due_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\rexpectedDueAt\"\x87\x01\n" +
 	"\x14SubmitReviewResponse\x12:\n" +
 	"\vnext_due_at\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\tnextDueAt\x12\x1b\n" +
-	"\treview_id\x18\x02 \x01(\x03R\breviewId\"0\n" +
+	"\treview_id\x18\x02 \x01(\x03R\breviewId\x12\x16\n" +
+	"\x06paused\x18\x03 \x01(\bR\x06paused\"0\n" +
 	"\x11UndoReviewRequest\x12\x1b\n" +
 	"\treview_id\x18\x01 \x01(\x03R\breviewId\"\x14\n" +
 	"\x12UndoReviewResponse\"*\n" +

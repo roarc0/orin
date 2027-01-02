@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -49,9 +50,38 @@ func (s *Service) ByIDs(ctx context.Context, userID int64, ids []string) ([]dbsq
 	return s.q.GetReviewCards(ctx, dbsqlc.GetReviewCardsParams{UserID: userID, Filter: 2, Selected: strings.Join(ids, ","), LimitCount: int32(len(ids))})
 }
 
+// Smart returns cards for a timed session. Due cards are mixed by difficulty;
+// otherwise it samples learned cards that are not due yet, favoring missed ones.
+func (s *Service) Smart(ctx context.Context, userID int64, deckIDs []string, due bool, limit int32) ([]dbsqlc.GetReviewCardsRow, error) {
+	scope := strings.Join(deckIDs, ",")
+	var ids []string
+	var err error
+	if due {
+		ids, err = s.q.SmartQueue(ctx, dbsqlc.SmartQueueParams{UserID: userID, Decks: scope, LimitCount: limit})
+	} else {
+		ids, err = s.q.SmartRefreshers(ctx, dbsqlc.SmartRefreshersParams{UserID: userID, Decks: scope, LimitCount: limit})
+	}
+	if err != nil {
+		return nil, fmt.Errorf("smart queue: %w", err)
+	}
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	rows, err := s.ByIDs(ctx, userID, ids)
+	if err != nil {
+		return nil, err
+	}
+	slices.SortFunc(rows, func(a, b dbsqlc.GetReviewCardsRow) int {
+		return slices.Index(ids, a.PublicID) - slices.Index(ids, b.PublicID)
+	})
+	return rows, nil
+}
+
 type Result struct {
 	NextDueAt time.Time
 	ReviewID  int64
+	// Paused reports that repeated misses set the note aside for editing.
+	Paused bool
 }
 
 func (s *Service) SubmitReview(ctx context.Context, userID int64, cardPublicID string, rating Rating) (Result, error) {
@@ -99,7 +129,7 @@ func (s *Service) Grade(ctx context.Context, userID int64, cardPublicID string, 
 	}
 	dueAt := NextDueAt(next, now)
 
-	id, err := s.q.RecordReview(ctx, dbsqlc.RecordReviewParams{
+	recorded, err := s.q.RecordReview(ctx, dbsqlc.RecordReviewParams{
 		UserID:        userID,
 		Rating:        int32(rating),
 		PublicID:      cardPublicID,
@@ -125,7 +155,7 @@ func (s *Service) Grade(ctx context.Context, userID int64, cardPublicID string, 
 		return Result{}, fmt.Errorf("record review: %w", err)
 	}
 
-	return Result{NextDueAt: dueAt, ReviewID: id}, nil
+	return Result{NextDueAt: dueAt, ReviewID: recorded.ReviewID, Paused: recorded.Paused}, nil
 }
 
 func (s *Service) UndoReview(ctx context.Context, userID, reviewID int64) error {

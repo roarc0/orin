@@ -1,6 +1,7 @@
 -- name: ListNotesByDeck :many
 SELECT n.*, ct.name AS card_type_name, d.public_id AS deck_public_id, n.xmin::text AS revision,
     (SELECT coalesce(max(c.lapses),0)::int FROM cards c WHERE c.note_id=n.id AND NOT c.retired) AS lapses,
+    coalesce((SELECT c.public_id FROM cards c WHERE c.note_id=n.id AND NOT c.retired ORDER BY c.lapses DESC, c.id LIMIT 1),'')::text AS hardest_card_id,
     (SELECT count(*)::int FROM cards c JOIN review_logs l ON l.card_id=c.id WHERE c.note_id=n.id) AS review_count
 FROM notes n
 JOIN card_types ct ON ct.id = n.card_type_id
@@ -32,6 +33,14 @@ LIMIT 1 FOR UPDATE OF n;
 UPDATE notes SET fields = $2, flagged = FALSE, updated_at = NOW()
 WHERE public_id = $1 AND NOT trashed
 RETURNING *;
+
+-- name: ResumePausedNote :exec
+-- Return a note set aside after repeated misses to the queue once it has been dealt with.
+UPDATE notes n SET suspended = FALSE, flagged = FALSE
+FROM decks d
+WHERE d.id = n.deck_id AND d.user_id = sqlc.arg(user_id) AND n.public_id = sqlc.arg(public_id)
+  AND n.suspended AND n.flagged
+  AND EXISTS (SELECT 1 FROM cards c WHERE c.note_id = n.id AND NOT c.retired AND c.lapses >= 8);
 
 -- name: SetNoteFlag :one
 UPDATE notes SET flagged = $2

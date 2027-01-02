@@ -231,6 +231,9 @@ func (s *Service) Review(ctx context.Context, uid int64, req *pb.ReviewJobReques
 				if n != 1 {
 					return nil, ErrStale
 				}
+				if err = q.ResumePausedNote(ctx, db.ResumePausedNoteParams{UserID: uid, PublicID: note}); err != nil {
+					return nil, err
+				}
 				d.Applied = note
 			}
 			if err = tx.QueryRowContext(ctx, "SELECT encode(sha256(convert_to(fields::text,'UTF8')),'hex') FROM notes WHERE public_id=$1", d.Applied).Scan(&d.AppliedRevision); err != nil {

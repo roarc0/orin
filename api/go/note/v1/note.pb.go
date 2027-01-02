@@ -35,8 +35,9 @@ type Note struct {
 	Trashed    bool                   `protobuf:"varint,9,opt,name=trashed,proto3" json:"trashed,omitempty"`
 	Revision   string                 `protobuf:"bytes,10,opt,name=revision,proto3" json:"revision,omitempty"`
 	// Included when listing deck notes.
-	Lapses        int32 `protobuf:"varint,11,opt,name=lapses,proto3" json:"lapses,omitempty"`
-	ReviewCount   int32 `protobuf:"varint,12,opt,name=review_count,json=reviewCount,proto3" json:"review_count,omitempty"`
+	Lapses        int32  `protobuf:"varint,11,opt,name=lapses,proto3" json:"lapses,omitempty"`
+	ReviewCount   int32  `protobuf:"varint,12,opt,name=review_count,json=reviewCount,proto3" json:"review_count,omitempty"`
+	HardestCardId string `protobuf:"bytes,13,opt,name=hardest_card_id,json=hardestCardId,proto3" json:"hardest_card_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -153,6 +154,13 @@ func (x *Note) GetReviewCount() int32 {
 		return x.ReviewCount
 	}
 	return 0
+}
+
+func (x *Note) GetHardestCardId() string {
+	if x != nil {
+		return x.HardestCardId
+	}
+	return ""
 }
 
 type ListNotesRequest struct {
@@ -1553,7 +1561,7 @@ var File_note_v1_note_proto protoreflect.FileDescriptor
 
 const file_note_v1_note_proto_rawDesc = "" +
 	"\n" +
-	"\x12note/v1/note.proto\x12\anote.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xde\x03\n" +
+	"\x12note/v1/note.proto\x12\anote.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\x86\x04\n" +
 	"\x04Note\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x17\n" +
 	"\adeck_id\x18\x02 \x01(\tR\x06deckId\x12 \n" +
@@ -1570,7 +1578,8 @@ const file_note_v1_note_proto_rawDesc = "" +
 	"\brevision\x18\n" +
 	" \x01(\tR\brevision\x12\x16\n" +
 	"\x06lapses\x18\v \x01(\x05R\x06lapses\x12!\n" +
-	"\freview_count\x18\f \x01(\x05R\vreviewCount\x1a9\n" +
+	"\freview_count\x18\f \x01(\x05R\vreviewCount\x12&\n" +
+	"\x0fhardest_card_id\x18\r \x01(\tR\rhardestCardId\x1a9\n" +
 	"\vFieldsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"N\n" +

@@ -11,6 +11,7 @@ import (
 	"time"
 
 	pb "github.com/roarc/orin/api/go/note/v1"
+	dbsqlc "github.com/roarc/orin/backend/internal/db/sqlc"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
@@ -180,6 +181,11 @@ func changeNote(ctx context.Context, tx *sql.Tx, uid int64, c *pb.NoteChange) (*
 		}
 		raw, err = json.Marshal(f)
 		if err != nil {
+			return nil, err
+		}
+	}
+	if (c.Front != nil || c.Back != nil) && c.Flagged == nil && c.Suspended == nil {
+		if err = dbsqlc.New(tx).ResumePausedNote(ctx, dbsqlc.ResumePausedNoteParams{UserID: uid, PublicID: c.Id}); err != nil {
 			return nil, err
 		}
 	}

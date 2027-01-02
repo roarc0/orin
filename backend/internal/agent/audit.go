@@ -22,7 +22,8 @@ func (w *work) snapshotDeck(ctx context.Context, q *db.Queries, uid int64) error
 	w.Weak = map[string]bool{}
 	seen := map[string]bool{}
 	for _, row := range rows {
-		if w.WeakOnly && (row.Lapses < 2 || row.Suspended) {
+		// Suspended and flagged notes are waiting for a rewrite.
+		if w.WeakOnly && (row.Lapses < 2 || row.Suspended && !row.Flagged) {
 			continue
 		}
 		var fields map[string]string
