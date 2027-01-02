@@ -33,7 +33,7 @@
     ['Account & theme','account'],
     ...decks.flatMap(d=>[
       ['Open '+d.name,'/decks/'+d.id],
-      ...(!d.archived && d.cardCount ? [[(d.dueCount?'Study ':'Practice ')+d.name,'/review?deck='+d.id+(d.dueCount?'':'&practice=1')],['Audit '+d.name,'/agent?deck='+d.id+'&audit=1']]:[])
+      ...(!d.archived && d.cardCount ? [[(d.dueCount?'Study ':'Practice ')+d.name,d.dueCount?'/review?pick='+d.id:'/review?deck='+d.id+'&practice=1'],['Audit '+d.name,'/agent?deck='+d.id+'&audit=1']]:[])
     ])
   ]);
   const results=$derived([

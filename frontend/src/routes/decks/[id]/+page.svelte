@@ -117,8 +117,8 @@
       <a class="btn btn-soft w-full md:w-auto" href="/agent?deck={data.deck.id}"><Sparkles size={16}/> Improve with AI</a>
     {/if}
     {#if data.deck && data.deck.cardCount > data.deck.suspendedCount}
-      <a class="btn btn-primary w-full md:w-auto" href="/review?deck={data.deck.id}{data.deck.dueCount ? '' : '&practice=1'}">
-        {data.deck.dueCount ? 'Study ' + data.deck.dueCount + ' due' : 'Practice'}
+      <a class="btn btn-primary w-full md:w-auto" href="/review?{data.deck.dueCount ? 'pick='+data.deck.id : 'deck='+data.deck.id+'&practice=1'}">
+        {data.deck.dueCount ? 'Study' : 'Practice'}
       </a>
     {/if}
   </header>

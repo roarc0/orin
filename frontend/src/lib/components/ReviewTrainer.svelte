@@ -73,12 +73,14 @@
   const retries = new Map<string, number>();
   // Cards set aside while a smart session asks whether to stop or continue.
   let parked = $state.raw<ReviewCard[]>();
+  // Added when the learner continues: seconds for a time goal, cards for a card goal.
   let extra = $state(0);
+  const cardGoal = $derived(custom?.count ? custom.count + extra : 0);
   let elapsed = $state(0);
-  const duration = $derived((custom?.minutes ?? 0)*60 + extra);
+  const duration = $derived(custom?.minutes ? custom.minutes*60 + extra : 0);
   const left = $derived(Math.max(0,duration-elapsed));
   const recall = $derived(ratings.reduce((sum,n) => sum+(n||0),0));
-  const total = $derived(quick || retrying || custom
+  const total = $derived(smart && cardGoal && !retrying ? cardGoal : quick || retrying || custom
     ? completed + cards.length
     : Math.max(completed + cards.length, practice && deck ? deck.cardCount - deck.suspendedCount : due+initialDone));
   const checkingRemaining = $derived(quick && completed === 10 && !retrying);
@@ -217,8 +219,8 @@
     void loadCards();
   }
 
-  function keepGoing(minutes: number) {
-    extra += minutes*60 + Math.max(0, elapsed-duration);
+  function keepGoing(amount: number) {
+    extra += cardGoal ? amount : amount*60 + Math.max(0, elapsed-duration);
     cards = parked ?? [];
     parked = undefined;
     window.scrollTo(0, 0);
@@ -381,7 +383,7 @@
     typed='';
     completed++;
     revealed = false;
-    const finished = !retrying && custom && (custom.count ? completed>=custom.count : left===0);
+    const finished = !retrying && custom && (cardGoal ? completed>=cardGoal : left===0);
     let queue = cards.slice(1);
     if (smart && !retrying && rating === Rating.AGAIN) {
       const count = retries.get(rated.id) ?? 0;
@@ -473,7 +475,7 @@
     <a class="btn btn-ghost btn-sm -ml-2" href="/decks" onclick={()=>{if(duration) checkpoint()}}><ArrowLeft size={17} /> Exit</a>
     <h1 class="truncate text-base font-semibold">{deck?.name ?? (smart ? (custom?.decks?.length===1 && names.get(custom.decks[0])) || 'Study session' : custom ? custom.topic || (custom.focus==='coach'?'Coach picks':practice?'Focused practice':'Custom review') : quick ? 'Quick review' : 'Daily review')}</h1>
     <span class="shrink-0 text-sm font-medium tabular-nums text-base-content/70">
-      {#if card && smart && !retrying}<span role="timer" aria-label="Time studied">{clock(elapsed)}</span> / {Math.round(duration/60)} min
+      {#if card && smart && !retrying}<span role="timer" aria-label="Time studied">{clock(elapsed)}</span> {cardGoal ? '· '+(completed+1)+' of '+cardGoal : '/ '+Math.round(duration/60)+' min'}
       {:else if card && duration && !retrying}{completed} done · {left ? clock(left) : 'Last card'}
       {:else if card}{completed + 1} of {total}{:else}{completed} done{/if}
     </span>
@@ -602,8 +604,8 @@
       <div class="mt-7 flex flex-wrap items-center justify-center gap-3">
         {#if parked}
           <a class="btn btn-primary" href="/decks">Done for today</a>
-          <button class="btn btn-soft" disabled={saving} onclick={()=>keepGoing(5)}>5 more minutes</button>
-          <button class="btn btn-soft" disabled={saving} onclick={()=>keepGoing(10)}>10 more minutes</button>
+          <button class="btn btn-soft" disabled={saving} onclick={()=>keepGoing(5)}>5 more {cardGoal ? 'cards' : 'minutes'}</button>
+          <button class="btn btn-soft" disabled={saving} onclick={()=>keepGoing(10)}>10 more {cardGoal ? 'cards' : 'minutes'}</button>
         {/if}
         {#if remaining}
           <button class="btn btn-primary" disabled={saving} onclick={studyMore}>Study {quick ? Math.min(10, remaining) : remaining} more</button>

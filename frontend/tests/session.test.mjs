@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { blend, clock, requeue, restoreQueue } from '../src/lib/session.ts';
+import { blend, clock, loadChoice, requeue, restoreQueue, saveChoice } from '../src/lib/session.ts';
 import { parseBookmark, resumeURL } from '../src/lib/library.ts';
 
 const due=n=>Array.from({length:n},(_,i)=>({id:'d'+i,isDue:true}));
@@ -33,6 +33,22 @@ test('a smart session resumes with its decks and extra time',()=>{
     custom:{focus:'smart',topic:'',minutes:10,count:0,decks:['a','b']}};
   assert.deepEqual(parseBookmark(JSON.stringify(saved)),saved);
   assert.equal(resumeURL(saved),'/review?resume=1&session=smart&minutes=10&decks=a%2Cb');
+  assert.equal(resumeURL({...saved,custom:{focus:'smart',topic:'',minutes:0,count:20}}),'/review?resume=1&session=smart&cards=20');
   assert.equal(parseBookmark(JSON.stringify({...saved,custom:{...saved.custom,decks:'a'}})),undefined);
   assert.equal(clock(65),'1:05');
+});
+
+test('the last goal is remembered per account and damaged storage falls back to defaults',t=>{
+  const storage=new Map();
+  globalThis.localStorage={getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v)};
+  t.after(()=>delete globalThis.localStorage);
+  const defaults={unit:'minutes',minutes:15,cards:20,decks:[]};
+  const choice={unit:'cards',minutes:30,cards:50,decks:['a']};
+  saveChoice('alice',choice);
+  assert.deepEqual(loadChoice('alice'),choice);
+  assert.deepEqual(loadChoice('bob'),defaults);
+  for(const bad of ['{','null','{"unit":"x","minutes":0,"cards":"9","decks":3}']){
+    storage.set('orin:session:bob',bad);
+    assert.deepEqual(loadChoice('bob'),defaults);
+  }
 });

@@ -36,8 +36,8 @@
   {/key}
 {:else}
   <section class="mx-auto max-w-3xl space-y-5">
-    <PageHeader eyebrow="Today" title="What do you want to study?" description="Pick a length that fits your day. You can stop or continue when it’s up." />
-    <SessionSetup decks={data.decks} owner={page.data.user!.id}/>
+    <PageHeader eyebrow="Today" title="What do you want to study?" description="Set a goal that fits your day. You can stop or continue when you reach it." />
+    {#key data.pick}<SessionSetup decks={data.decks} owner={page.data.user!.id} pick={data.pick}/>{/key}
     <details>
       <summary class="btn btn-ghost w-full">More ways to study</summary>
       <div class="mt-3 space-y-3">

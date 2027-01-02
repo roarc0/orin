@@ -54,15 +54,15 @@ Choose **Plan for an exam** on Decks to set one active deck and target date per 
 
 **Coach picks** offers up to ten practice cards across active decks. It checks the last four scheduled ratings in the past 30 days, weighting recent misses and Again more heavily. Two consecutive Good or Easy ratings clear the recommendation. Practice leaves your schedule and recommendations unchanged.
 
-Open **Review**, pick one or more decks and a length from 1 to 100 minutes. Orin remembers the choice on this device. The session shows the time studied instead of the number of cards waiting. When you reach the goal, stop or add 5 or 10 minutes. Finishing a session plays a short chime and animation. The first one each day also counts your streak up. Mute the chime on the summary screen. The animation follows the system setting for reduced motion. The timer pauses in hidden tabs and lets you finish the current card.
+Open **Review**, pick one or more decks and a goal of 1 to 100 minutes or cards. **Study** on a deck opens the same screen with that deck selected. Orin remembers the choice on this device. The session shows the time studied and your goal instead of the number of cards waiting. Second tries count toward a card goal. When you reach the goal, stop or add 5 or 10 minutes or cards. Finishing a session plays a short chime and animation. The first one each day also counts your streak up. Mute the chime on the summary screen. The animation follows the system setting for reduced motion. The timer pauses in hidden tabs and lets you finish the current card.
 
-Orin picks the cards for a timed session:
+Orin picks the cards for these sessions:
 
 - **Due cards** come first, as in Anki. Troublesome cards (recently rated Again or Hard, or missed at least twice), regular reviews and new cards are interleaved. Regular reviews start with the most overdue relative to their interval, similar to Anki's relative overdueness order. Daily new-card limits apply.
 - **Missed cards** return about five cards later, up to twice per session.
 - **Early refreshers** appear after every six due cards and fill the session when nothing is due. They are sampled at random, and each miss makes a card more likely to appear. Easy cards still show up occasionally.
 
-Second tries and early refreshers are practice. Only the first answer to a due card changes its schedule. To work through one deck without a time goal, use **Study** on that deck.
+Second tries and early refreshers are practice. Only the first answer to a due card changes its schedule.
 
 Tap a card or press **Space** to reveal an answer. Press **1–4** to rate it from Again to Easy. Each rating shows the interval calculated for that card. After rating, select **Undo** or press **U** or **Z** to change the last rating, including on the summary screen. This restores the original schedule and brings the answer back. A newer rating in another tab replaces the previous undo.
 
@@ -100,7 +100,7 @@ Each note produces a forward card. **Reverse** shows the answer field as the pro
 
 Standard review is the default for every subject. Choose **Reverse sides** or **Listen first** to practice from the first line of the answer. Cloze cards keep the blank as the prompt. **Type answer** compares your text to the first answer line or the hidden words. You still decide the rating.
 
-Open the speaker to change speed or choose a voice. Orin splits sentences and changes in writing system, then checks each phrase using the browser’s installed language detector when available. A script hint prevents a translated example from switching a term to an unrelated voice. Short phrases and languages sharing a script can be ambiguous. Auto shows the selected local voice and falls back to the browser language for unrecognized text. Manual choices stay on this device by account, deck, side and detected language. Use **Include example** when the reading or mixed-language example was left out.
+Click the speaker to play the text and click again to stop. Open the settings beside it to change speed, choose a voice or record yourself. Orin splits sentences and changes in writing system, then checks each phrase using the browser’s installed language detector when available. A script hint prevents a translated example from switching a term to an unrelated voice. Short phrases and languages sharing a script can be ambiguous. Auto shows the selected local voice and falls back to the browser language for unrecognized text. Manual choices stay on this device by account, deck, side and detected language. Use **Include example** when the reading or mixed-language example was left out.
 
 **Record yourself** requests microphone permission for up to 15 seconds. Listen to the recording, compare it with the original, and discard it. Leaving the card clears it. Recording requires a supported browser on localhost or HTTPS. Orin never uploads the clip.
 

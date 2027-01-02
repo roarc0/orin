@@ -147,7 +147,7 @@
       <a class="btn btn-ghost" href="/decks/{deck.id}">Manage</a>
     {:else if deck.cardCount}
       <a class="btn btn-soft btn-primary flex-1"
-        href="/review?deck={deck.id}{deck.dueCount ? '' : '&practice=1'}">
+        href="/review?{deck.dueCount ? 'pick='+deck.id : 'deck='+deck.id+'&practice=1'}">
         {deck.dueCount ? 'Study' : 'Practice'} <ArrowRight size={16} />
       </a>
       <a class="btn btn-ghost" href="/decks/{deck.id}" aria-label="Manage {deck.name}">Manage</a>

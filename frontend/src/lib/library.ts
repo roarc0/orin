@@ -7,7 +7,7 @@ export function topicColor(name:string, colors:Record<string,string>={}) {
   return 'oklch(65% 0.16 '+hash%360+')';
 }
 
-// The "smart" focus is the timed daily session. Only it can span several chosen decks.
+// The "smart" focus is the daily session with a time or card goal. Only it can span several chosen decks.
 export type CustomSession = {focus:string;topic:string;minutes:number;count:number;decks?:string[]};
 
 // Keep card contents off disk. Resume fetches current, account-scoped fields again.
@@ -49,8 +49,8 @@ export function parseBookmark(payload:string): Bookmark|undefined {
   } catch { /* Ignore invalid or incompatible progress. */ }
 }
 
-export function sessionQuery(minutes:number, decks:string[]=[]) {
-  const params = new URLSearchParams({session:'smart',minutes:String(minutes)});
+export function sessionQuery({minutes,count,decks=[]}:Pick<CustomSession,'minutes'|'count'|'decks'>) {
+  const params = new URLSearchParams({session:'smart',[count?'cards':'minutes']:String(count||minutes)});
   if (decks.length) params.set('decks',decks.join(','));
   return params.toString();
 }
@@ -61,7 +61,7 @@ export function resumeURL(b:Bookmark) {
     params.set('deck',b.deck);
     if (b.practice) params.set('practice','1');
   }
-  if (b.custom?.focus==='smart') return '/review?resume=1&'+sessionQuery(b.custom.minutes,b.custom.decks);
+  if (b.custom?.focus==='smart') return '/review?resume=1&'+sessionQuery(b.custom);
   if (b.custom) {
     const {focus,topic,minutes,count}=b.custom;
     params.set('session','custom');
