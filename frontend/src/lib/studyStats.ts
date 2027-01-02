@@ -17,3 +17,13 @@ export function summarize(days:Day[]) {
   while (daily.has(start + streak)) streak++;
   return {daily, total, streak, today:daily.get(0)?.reviews ?? 0, retention:recall(total,missed)};
 }
+
+/** True once per study day, so the streak only counts up after the day's first session. */
+export function firstFinishToday(owner:string, today:string) {
+  const key = 'orin:streak-shown:'+owner;
+  try {
+    if (localStorage.getItem(key)===today) return false;
+    localStorage.setItem(key,today);
+    return true;
+  } catch { return false; }
+}

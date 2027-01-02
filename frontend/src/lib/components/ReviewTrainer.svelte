@@ -10,6 +10,8 @@
   import Pencil from '@lucide/svelte/icons/pencil';
   import Keyboard from '@lucide/svelte/icons/keyboard';
   import Flag from '@lucide/svelte/icons/flag';
+  import Celebration from './Celebration.svelte';
+  import StreakGain from './StreakGain.svelte';
   import CardTutor from './CardTutor.svelte';
   import FlaggedNotes from './FlaggedNotes.svelte';
   import type { Note } from '$api/note/v1/note_pb.js';
@@ -556,8 +558,8 @@
       {@render previousRating()}
     </div>
   {:else}
-    <div class="surface rounded-3xl px-5 py-12 text-center">
-      <CheckCircle2 class="mx-auto mb-5 text-success" size={46} />
+    <div class="surface relative rounded-3xl px-5 py-12 text-center">
+      {#if completed}<Celebration/>{:else}<CheckCircle2 class="mx-auto mb-5 text-success" size={46} />{/if}
       <h2 class="text-3xl font-semibold tracking-tight">
         {#if deck && !deck.cardCount}Add your first card
         {:else if parked}Goal reached. Nice work!
@@ -594,6 +596,7 @@
             </div>
           {/each}
         </dl>
+        <StreakGain {owner}/>
       {/if}
       {@render previousRating()}
       <div class="mt-7 flex flex-wrap items-center justify-center gap-3">

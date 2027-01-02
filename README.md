@@ -54,7 +54,7 @@ Choose **Plan for an exam** on Decks to set one active deck and target date per 
 
 **Coach picks** offers up to ten practice cards across active decks. It checks the last four scheduled ratings in the past 30 days, weighting recent misses and Again more heavily. Two consecutive Good or Easy ratings clear the recommendation. Practice leaves your schedule and recommendations unchanged.
 
-Open **Review**, pick one or more decks and a length from 1 to 100 minutes. Orin remembers the choice on this device. The session shows the time studied instead of the number of cards waiting. When you reach the goal, stop or add 5 or 10 minutes. The timer pauses in hidden tabs and lets you finish the current card.
+Open **Review**, pick one or more decks and a length from 1 to 100 minutes. Orin remembers the choice on this device. The session shows the time studied instead of the number of cards waiting. When you reach the goal, stop or add 5 or 10 minutes. Finishing a session plays a short chime and animation. The first one each day also counts your streak up. Mute the chime on the summary screen. The animation follows the system setting for reduced motion. The timer pauses in hidden tabs and lets you finish the current card.
 
 Orin picks the cards for a timed session:
 
